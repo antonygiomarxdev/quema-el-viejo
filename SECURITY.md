@@ -8,7 +8,7 @@ Nos importan sobre todo estas cosas:
 
 - Ver o cambiar un viejo sin tener su link.
 - Saber quién hizo un viejo o dónde está.
-- Hacer que la página corra código de otra persona, por ejemplo dentro de un SVG.
+- Hacer que la página corra código de otra persona, por ejemplo dentro de un cartel o un mensaje.
 - Tumbar la página la noche del 31.
 
 Solo tiene arreglos la última versión publicada.

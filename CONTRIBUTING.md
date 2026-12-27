@@ -44,11 +44,13 @@ Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su 
 Necesitás [Node](https://nodejs.org) 22.23.4 o más nuevo, y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
 
 ```bash
-git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
+git clone -b develop https://github.com/antonygiomarxdev/quema-el-viejo.git
 cd quema-el-viejo
 pnpm install
 pnpm dev
 ```
+
+Si vas a mandar cambios, hacé primero tu fork en GitHub, sin marcar **Copy the main branch only**, y cloná el tuyo.
 
 La primera vez pregunta si aplica los cambios a la base local: respondé que sí. Después abrí `http://localhost:4321`. Cada parte tiene su página para probarla sola:
 

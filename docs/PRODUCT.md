@@ -6,7 +6,7 @@ Status: Draft
 
 Quemá el Viejo es una página web para armar un viejo, solo o en grupo, y verlo reventar a la medianoche del 31 de diciembre en Nicaragua. Es para familias y amigos que quieren quemarlo juntos aunque estén lejos. Las reglas que más importan: todos ven la explosión en el mismo instante, nadie necesita cuenta, y lo que se escribe solo se ve con el link.
 
-Last change: 2026-12-27, con los mensajes de la pólvora y los viejos en el mapa
+Last change: 2026-12-27, con el cartel del viejo
 
 Decisiones que faltan pasar a su documento: [DECISIONS.md](DECISIONS.md). Palabras del proyecto: [GLOSSARY.md](GLOSSARY.md).
 
@@ -45,12 +45,12 @@ flowchart LR
 | ID | Nombre | Descripción |
 |---|---|---|
 | UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y recibe un link de armar, un link de ver y un código privado. |
-| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. Con la pólvora puede ir un mensaje de hasta 60 letras: qué se va con el viejo. |
+| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. Una de las partes es el cartel, con hasta 34 letras, que se lee desde que se pone. Con la pólvora puede ir un mensaje de hasta 60 letras: qué se va con el viejo. |
 | UC-3 | Esperar la medianoche | Cualquiera con un link ve el viejo y cuánto falta. |
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los mensajes. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |
-| UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. Al tocar un departamento se ven los muñecos de quienes aceptaron salir, sin nombres, textos ni links. |
-| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, con su frase y sus mensajes, y uno reportado se puede ocultar. |
+| UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. Al tocar un departamento se ven los muñecos de quienes aceptaron salir, sin nombres, cartel, textos ni links. |
+| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, con su frase, su cartel y sus mensajes, y uno reportado se puede ocultar. |
 
 ## 6. Alcance
 
