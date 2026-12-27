@@ -12,3 +12,4 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-6 | 2026-12-27 | Es un proyecto comunitario con licencia de código abierto. | docs/PRODUCT.md |
 | D-7 | 2026-12-27 | Se trabaja con Git Flow y Conventional Commits, sin líneas de coautoría. | CONTRIBUTING.md |
 | D-8 | 2026-12-27 | Primero van la landing, el design system y el logo. | docs/guia-visual.md |
+| D-9 | 2026-12-27 | Los dibujos llevan licencia CC BY 4.0, y el código, MIT. | LICENSE-ART.md |
