@@ -1,0 +1,104 @@
+[
+  {
+    "id": 1,
+    "name": "Boaco",
+    "burnsAt": 1798783200000,
+    "gunpowder": 40
+  },
+  {
+    "id": 2,
+    "name": "Carazo",
+    "burnsAt": 1798783200000,
+    "gunpowder": 120
+  },
+  {
+    "id": 3,
+    "name": "Chinandega",
+    "burnsAt": 1798783200000,
+    "gunpowder": 310
+  },
+  {
+    "id": 4,
+    "name": "Chontales",
+    "burnsAt": 1798783200000,
+    "gunpowder": 65
+  },
+  {
+    "id": 5,
+    "name": "Estelí",
+    "burnsAt": 1798783200000,
+    "gunpowder": 280
+  },
+  {
+    "id": 6,
+    "name": "Granada",
+    "burnsAt": 1798783200000,
+    "gunpowder": 190
+  },
+  {
+    "id": 7,
+    "name": "Jinotega",
+    "burnsAt": 1798783200000,
+    "gunpowder": 90
+  },
+  {
+    "id": 8,
+    "name": "León",
+    "burnsAt": 1798783200000,
+    "gunpowder": 340
+  },
+  {
+    "id": 9,
+    "name": "Madriz",
+    "burnsAt": 1798783200000,
+    "gunpowder": 30
+  },
+  {
+    "id": 10,
+    "name": "Managua",
+    "burnsAt": 1798783200000,
+    "gunpowder": 2150
+  },
+  {
+    "id": 11,
+    "name": "Masaya",
+    "burnsAt": 1798783200000,
+    "gunpowder": 720
+  },
+  {
+    "id": 12,
+    "name": "Matagalpa",
+    "burnsAt": 1798783200000,
+    "gunpowder": 260
+  },
+  {
+    "id": 13,
+    "name": "Nueva Segovia",
+    "burnsAt": 1798783200000,
+    "gunpowder": 55
+  },
+  {
+    "id": 14,
+    "name": "Río San Juan",
+    "burnsAt": 1798783200000,
+    "gunpowder": 12
+  },
+  {
+    "id": 15,
+    "name": "Rivas",
+    "burnsAt": 1798783200000,
+    "gunpowder": 145
+  },
+  {
+    "id": 16,
+    "name": "Costa Caribe Norte",
+    "burnsAt": 1798783200000,
+    "gunpowder": 70
+  },
+  {
+    "id": 17,
+    "name": "Costa Caribe Sur",
+    "burnsAt": 1798783200000,
+    "gunpowder": 85
+  }
+]

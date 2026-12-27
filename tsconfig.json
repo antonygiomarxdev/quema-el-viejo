@@ -12,6 +12,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "pruebas", "vite.config.ts", "vitest.config.ts"],
-  "exclude": ["pruebas/worker.test.ts"]
+  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"],
+  "exclude": ["tests/worker.test.ts"]
 }

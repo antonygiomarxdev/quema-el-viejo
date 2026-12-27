@@ -1,0 +1,71 @@
+name: Revisión
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Código y piezas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  documents:
+    name: Documentos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: antonygiomarxdev/scriptorium
+          ref: v0.19.0
+          path: .ci/scriptorium
+      - uses: oven-sh/setup-bun@v2
+      - name: Reglas de Scriptorium
+        run: |
+          for rule in lint "check status" "check drift" trace; do
+            bun .ci/scriptorium/scripts/cli.ts $rule .
+          done
+
+  branches:
+    name: Rama y título
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: A main solo llegan release y hotfix
+        if: github.base_ref == 'main'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            release/*|hotfix/*) ;;
+            *) echo "::error::Este pull request va contra develop, no contra main."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: El título sigue Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | pnpm commitlint

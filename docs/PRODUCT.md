@@ -61,8 +61,8 @@ En esta versión: Nicaragua, a la medianoche de Managua del 31 de diciembre de 2
 | Parte | Carpeta | Qué cubre | Casos de uso |
 |---|---|---|---|
 | viejo | `docs/viejo/` (por escribir) | Crear, armar en grupo, esperar y cuidar | UC-1, UC-2, UC-3, UC-7 |
-| quema | `docs/quema/` (por escribir) | Explosión, cenizas y repetición | UC-4, UC-5 |
-| mapa | `docs/mapa/` (por escribir) | Pólvora por departamento | UC-6 |
+| quema | `docs/burn/` (por escribir) | Explosión, cenizas y repetición | UC-4, UC-5 |
+| mapa | `docs/map/` (por escribir) | Pólvora por departamento | UC-6 |
 
 ## 8. Cómo sabremos que salió bien
 

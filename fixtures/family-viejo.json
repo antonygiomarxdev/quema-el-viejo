@@ -1,0 +1,50 @@
+{
+  "id": "example",
+  "name": "Don Chepe",
+  "phrase": "Que se lleve las deudas y los lunes",
+  "burnsAt": 1798783200000,
+  "contributions": [
+    {
+      "n": 1,
+      "author": "Juan",
+      "part": "head",
+      "piece": "placeholder"
+    },
+    {
+      "n": 2,
+      "author": "Juan",
+      "part": "hat",
+      "piece": "placeholder"
+    },
+    {
+      "n": 3,
+      "author": "María",
+      "part": "shirt",
+      "piece": "placeholder"
+    },
+    {
+      "n": 4,
+      "author": "Tía Lucía",
+      "part": "pants",
+      "piece": "placeholder"
+    },
+    {
+      "n": 5,
+      "author": "Pedro",
+      "part": "accessory",
+      "piece": "placeholder"
+    },
+    {
+      "n": 6,
+      "author": "María",
+      "part": "gunpowder",
+      "piece": "firecracker"
+    },
+    {
+      "n": 7,
+      "author": "Pedro",
+      "part": "gunpowder",
+      "piece": "firecracker"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
     client: {
       build: {
         rollupOptions: {
-          input: ["index.html", "demo/piezas.html", "demo/quema.html", "demo/mapa.html"],
+          input: ["index.html", "demo/pieces.html", "demo/burn.html", "demo/map.html"],
         },
       },
     },

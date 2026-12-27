@@ -1,10 +1,10 @@
 {
   "name": "quema-el-viejo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Armá tu año viejo, solo o con tu familia, y quemalo a la medianoche del 31",
-  "license": "MIT",
+  "license": "(MIT AND CC-BY-4.0)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/antonygiomarxdev/quema-el-viejo.git"
@@ -14,14 +14,14 @@
   },
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "dev": "pnpm base:local && vite",
-    "base:local": "wrangler d1 migrations apply quema-el-viejo --local",
+    "dev": "pnpm db:local && vite",
+    "db:local": "wrangler d1 migrations apply quema-el-viejo --local",
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "lint": "biome check .",
-    "formato": "biome check --write .",
+    "format": "biome check --write .",
     "test": "vitest run",
-    "revisar": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "hono": "^5.0.6"
