@@ -13,3 +13,4 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-7 | 2026-12-27 | Se trabaja con Git Flow y Conventional Commits, sin líneas de coautoría. | CONTRIBUTING.md |
 | D-8 | 2026-12-27 | Primero van la landing, el design system y el logo. | docs/visual-guide.md |
 | D-9 | 2026-12-27 | Los dibujos llevan licencia CC BY 4.0, y el código, MIT. | LICENSE-ART.md |
+| D-10 | 2026-12-27 | Los nombres de archivos, carpetas, ramas, código y etiquetas van en inglés; el contenido, en español. | CONTRIBUTING.md |

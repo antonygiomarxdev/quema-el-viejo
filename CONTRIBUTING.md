@@ -5,6 +5,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Tomar una tarea](#tomar-una-tarea)
 - [Si no programás](#si-no-programás)
 - [Correr el proyecto](#correr-el-proyecto)
+- [Nombres en inglés, contenido en español](#nombres-en-inglés-contenido-en-español)
 - [Ramas](#ramas)
 - [Commits](#commits)
 - [Mandar tu parte](#mandar-tu-parte)
@@ -60,6 +61,28 @@ Abrí la dirección que sale en la terminal. Cada parte tiene su página para pr
 Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm format` lo arregla solo.
 
 Lo que cada pieza tiene que cumplir está en el [contrato](docs/contract.md).
+
+## Nombres en inglés, contenido en español
+
+Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la gente va en español.
+
+| En inglés | En español |
+|---|---|
+| Archivos y carpetas: `src/pieces/hat/straw.svg` | README, guías y documentos |
+| Código: funciones, variables, tipos, clases de CSS, tablas y rutas | Los textos de la página |
+| Ramas: `feature/straw-hat` | Las tareas y los pull requests |
+| Etiquetas y el alcance de un commit: `feat(hat)` | La descripción del commit, los comentarios y los nombres de las pruebas |
+
+`viejo` se queda igual en todos lados, también en el código: es el nombre de la costumbre y no tiene traducción. Estas son las palabras que más se repiten:
+
+| En el código | Qué es |
+|---|---|
+| `piece`, `part` | La pieza, y la parte del viejo donde va |
+| `head`, `hat`, `shirt`, `pants`, `accessory` | Cabeza, sombrero, camisa, pantalón y accesorio |
+| `gunpowder` | La pólvora |
+| `contribution`, `author` | El aporte, y quién lo puso |
+| `burn`, `burnsAt` | La quema, y el instante en que empieza |
+| `phrase`, `place` | La frase, y el lugar del mapa |
 
 ## Ramas
 
