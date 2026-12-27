@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!**/.wrangler", "!**/*.md", "!pnpm-lock.yaml", "!**/*.svg"],
+    "includes": ["**", "!**/dist", "!**/.astro", "!**/.cloudflare", "!**/*.md", "!pnpm-lock.yaml", "!**/*.svg"],
     "ignoreUnknown": true
   },
   "formatter": {
@@ -9,5 +9,18 @@
     "indentWidth": 2,
     "lineEnding": "lf",
     "lineWidth": 120
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -48,7 +48,4 @@ Short path: package.json
 Short path: pnpm-lock.yaml
 Short path: pnpm-workspace.yaml
 Short path: tsconfig.json
-Short path: tsconfig.worker.json
-Short path: vite.config.ts
 Short path: vitest.config.ts
-Short path: wrangler.jsonc
