@@ -9,9 +9,9 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/pieces/<part>/` | Un SVG por pieza |
 | `src/burn/` | Explosión, cenizas y sonido |
 | `src/map/` | Dibujo de Nicaragua y su animación |
-| `src/demo/` y `demo/` | Páginas para probar cada parte por separado |
+| `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
-| `worker/` | Páginas y API |
+| `src/pages/` | Páginas y API: cada archivo es una dirección |
 | `migrations/` | Cambios de la base, en orden |
 | `tests/` | Lo que se revisa en cada pull request |
 

@@ -12,3 +12,4 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-8 | 2026-12-27 | Primero van la landing, el design system y el logo. | docs/visual-guide.md |
 | D-9 | 2026-12-27 | Los dibujos llevan licencia CC BY 4.0, y el código, MIT. | LICENSE-ART.md |
 | D-10 | 2026-12-27 | Los nombres de archivos, carpetas, ramas, código y etiquetas van en inglés; el contenido, en español. | CONTRIBUTING.md |
+| D-14 | 2026-12-27 | La página se hace con Astro en Cloudflare Workers y D1. Lo fijo se genera al construir; la página del viejo y la API, al pedirlas. | docs/tp/TP.md |
