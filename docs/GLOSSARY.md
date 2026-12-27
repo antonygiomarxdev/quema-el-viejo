@@ -7,6 +7,8 @@ Una palabra para cada cosa. La revisión falla si una palabra de `Avoid` aparece
 | Viejo | El muñeco que se arma y se quema el 31. | monigote, avatar |
 | Pieza | Algo que se pone en una parte del viejo, como un sombrero. | sticker, skin |
 | Aporte | Lo que una persona pone en un viejo: una pieza o pólvora. | contribución |
+| Cartel | Lo que el viejo lleva escrito en el pecho. Lo pone una persona, como cualquier pieza. | letrero, rótulo |
+| Frase | Lo que escribe quien crea el viejo. | lema |
 | Pólvora | Lo que hace más grande la explosión; se suma sin límite de piezas. | puntos, likes |
 | Mensaje | Lo que alguien escribe con su pólvora: qué se va con el viejo. Se abre a medianoche. | comentario, nota |
 | Quema | Los 90 segundos que siguen a la medianoche, de la mecha al humo. | show, evento |
