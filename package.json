@@ -1,0 +1,41 @@
+{
+  "name": "quema-el-viejo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Armá tu año viejo, solo o con tu familia, y quemalo a la medianoche del 31",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/antonygiomarxdev/quema-el-viejo.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm base:local && vite",
+    "base:local": "wrangler d1 migrations apply quema-el-viejo --local",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
+    "lint": "biome check .",
+    "formato": "biome check --write .",
+    "test": "vitest run",
+    "revisar": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "hono": "^5.0.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

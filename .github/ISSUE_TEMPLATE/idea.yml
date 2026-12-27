@@ -1,0 +1,23 @@
+name: Una idea
+description: Proponé algo para Quemá el Viejo
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué hace falta hoy
+      description: El problema, antes que la solución.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Tu idea
+    validations:
+      required: true
+  - type: dropdown
+    id: cuando
+    attributes:
+      label: Hace falta la noche del 31
+      options: [Puede esperar, Sí]
+    validations:
+      required: true

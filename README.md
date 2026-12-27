@@ -1,94 +1,134 @@
 # Quemá el Viejo
 
-Armá tu año viejo con tu familia, desde el teléfono de cada quien, y mírenlo reventar juntos a la medianoche del 31 de diciembre.
+**Armá tu año viejo, solo o con tu familia, y mírenlo reventar juntos a la medianoche del 31.**
 
-En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el año. Mucha gente lo arma en grupo: uno trae la camisa, otro el sombrero, y entre todos compran la pólvora. Esta es esa misma idea, en una página web.
+[![Revisión](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml/badge.svg?branch=develop)](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml) [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE) [![Conventional Commits](https://img.shields.io/badge/commits-convencionales-orange)](https://www.conventionalcommits.org/es/v1.0.0/)
+
+En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el año. Se arma entre varios: uno trae la camisa, otro el sombrero, y todos compran la pólvora. Esta es esa misma costumbre en una página web, para que también ponga su parte quien está lejos.
+
+[Cómo funciona](#cómo-funciona) · [Quiero ayudar](#quiero-ayudar) · [Correrlo en tu computadora](#correrlo-en-tu-computadora) · [Cómo está hecho](#cómo-está-hecho) · [Preguntas](#preguntas)
+
+> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Hoy existe la base, con dibujos de relleno.
 
 ## Cómo funciona
 
 ```mermaid
 flowchart LR
     A["Uno crea el viejo"] --> B["Pasa el link de armar"]
-    B --> C["Cada quien pone una pieza<br/>y mete pólvora"]
+    B --> C["Cada quien pone una pieza y mete pólvora"]
     C --> D["Cuenta regresiva"]
-    D --> E["Medianoche:<br/>revienta en todos los teléfonos"]
-    E --> F["Cenizas y mapa<br/>por departamento"]
+    D --> E["Medianoche: revienta en todos los teléfonos"]
+    E --> F["Cenizas y mapa por departamento"]
 ```
 
-Son cinco pantallas:
-
 1. **Inicio:** la cuenta regresiva y el botón para hacer tu viejo.
-2. **Armar:** cabeza, camisa, pantalón, sombrero, accesorios y pólvora. Solo o en grupo.
-3. **La página del viejo:** el muñeco, quién puso qué y cuánto falta.
-4. **Quema y cenizas:** a medianoche explota, y con más pólvora la explosión es más grande.
+2. **Armar:** cabeza, camisa, pantalón, sombrero, accesorios y pólvora. Se ve quién puso qué.
+3. **La página del viejo:** el muñeco y cuánto falta.
+4. **Quema y cenizas:** con más pólvora, la explosión es más grande.
 5. **Mapa:** Nicaragua por departamento, solo con quien quiso salir.
 
-Este año es solo Nicaragua. Otros países, cada uno a su medianoche, quedan para después.
+No hace falta cuenta ni instalar nada. Lo que se escribe solo lo ve quien tiene el link.
 
 ## Quiero ayudar
 
 Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un teléfono para probar.
 
 1. Leé [cómo participar](CONTRIBUTING.md). Toma dos minutos.
-2. Elegí una tarea de la lista y comentá en ella "la tomo".
+2. Elegí una [tarea que se puede empezar ya](https://github.com/antonygiomarxdev/quema-el-viejo/issues?q=is%3Aissue+is%3Aopen+label%3A%22se+puede+empezar+ya%22) y comentá "la tomo".
 
-La guía visual va primero, porque las piezas tienen que verse como un solo muñeco. Mientras tanto ya se puede avanzar en otras.
+### Lo primero: cómo se ve
 
-```mermaid
-flowchart TB
-    G["Guía visual (1)"] --> D["Piezas del viejo (10 a 14)"]
-    G --> L["Imagen del link (15) y cenizas (16)"]
-    B["Base y reloj (2, 3)"] --> N["Crear, armar en grupo y editor (17, 18, 19)"]
-    D --> N
-    Y["Se puede empezar ya:<br/>explosión, mapa, compartir,<br/>textos, sonido y carga (4 a 9)"] --> P["Pruebas (21, 22)"]
-    N --> P
-    P --> S["Salir al público (23)"]
-    S --> E["Ensayo general (24)"]
-```
+El logo, el design system y la landing marcan la línea para todo lo demás. Ya se están diseñando, así que estas tres no hace falta tomarlas.
+
+| Tarea | Prioridad |
+|---|---|
+| [Design system y silueta del viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/1) | Crítica |
+| [Logo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/26) | Crítica |
+| [Landing](https://github.com/antonygiomarxdev/quema-el-viejo/issues/27) | Crítica |
 
 ### Se puede empezar ya
 
-| Tarea | Para quien sabe | Para cuándo |
-|---|---|---|
-| [La explosión](../../issues/4) | Canvas o animación | Martes 29 |
-| [El mapa de Nicaragua por departamento](../../issues/5) | SVG y algo de TypeScript | Martes 29 |
-| [Botón de compartir](../../issues/6) | TypeScript, buena primera tarea | Lunes 28 |
-| [Los textos de la página](../../issues/7) | Escribir | Martes 29 |
-| [El sonido de la pólvora](../../issues/8) | Audio, o buscar bien | Miércoles 30 |
-| [Guion de la prueba de carga](../../issues/9) | k6 o algo parecido | Miércoles 30 |
+| Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
+|---|---|---|---|---|
+| [Reloj corregido y cuenta regresiva](https://github.com/antonygiomarxdev/quema-el-viejo/issues/3) | Crítica | Media | TypeScript | Lunes 28 |
+| [La explosión](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | Canvas o animación | Martes 29 |
+| [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | Alta | Fácil | TypeScript | Lunes 28 |
+| [Los textos de la página](https://github.com/antonygiomarxdev/quema-el-viejo/issues/7) | Alta | Fácil | Escribir | Martes 29 |
+| [El mapa por departamento](https://github.com/antonygiomarxdev/quema-el-viejo/issues/5) | Media | Media | SVG | Martes 29 |
+| [Guion de la prueba de carga](https://github.com/antonygiomarxdev/quema-el-viejo/issues/9) | Alta | Media | k6 o algo parecido | Miércoles 30 |
+| [El sonido de la pólvora](https://github.com/antonygiomarxdev/quema-el-viejo/issues/8) | Baja | Media | Audio, o buscar bien | Miércoles 30 |
 
-### Esperan la [guía visual](../../issues/1)
+### Esperan el design system
 
-| Tarea | Para quien sabe | Para cuándo |
-|---|---|---|
-| [5 cabezas](../../issues/10) | Dibujo vectorial | Lunes 28 |
-| [5 sombreros](../../issues/11) | Dibujo vectorial | Lunes 28 |
-| [5 camisas](../../issues/12) | Dibujo vectorial | Lunes 28 |
-| [4 pantalones con zapatos](../../issues/13) | Dibujo vectorial | Martes 29 |
-| [6 accesorios](../../issues/14) | Dibujo vectorial | Martes 29 |
-| [La imagen que sale al compartir el link](../../issues/15) | Diseño | Lunes 28 |
-| [La pantalla de cenizas](../../issues/16) | HTML y CSS | Martes 29 |
+| Tarea | Prioridad | Dificultad | Para cuándo |
+|---|---|---|---|
+| [5 cabezas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/10), [5 sombreros](https://github.com/antonygiomarxdev/quema-el-viejo/issues/11) y [5 camisas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/12) | Alta | Media | Lunes 28 |
+| [4 pantalones con zapatos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/13) | Alta | Media | Martes 29 |
+| [6 accesorios](https://github.com/antonygiomarxdev/quema-el-viejo/issues/14) | Media | Media | Martes 29 |
+| [La imagen que sale al compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Alta | Fácil | Lunes 28 |
+| [La pantalla de cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) | Alta | Media | Martes 29 |
 
-### Esperan otra tarea
+Todas, con su prioridad y su dificultad, están en [las tareas del repo](https://github.com/antonygiomarxdev/quema-el-viejo/issues). Las que dicen `núcleo` las lleva quien mantiene el proyecto.
 
-| Tarea | Espera a | Para cuándo |
-|---|---|---|
-| [El mapa revienta a medianoche](../../issues/20) | [El mapa](../../issues/5) | Miércoles 30 |
-| [Que lo pueda usar cualquiera](../../issues/21) | [El editor](../../issues/19) | Miércoles 30 |
-| [Probarlo en tu teléfono](../../issues/22) | [El editor](../../issues/19) | Miércoles 30 |
+## Correrlo en tu computadora
 
-### Después del 31
+Necesitás [Node](https://nodejs.org) 22.19 o más nuevo y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
 
-[Que los colores sigan la hora del día en tu teléfono](../../issues/25). La primera versión sale solo de noche, así que esta puede esperar.
+```bash
+git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
+cd quema-el-viejo
+pnpm install
+pnpm dev
+```
 
-Las tareas con la etiqueta `núcleo` son el camino crítico y las lleva quien mantiene el proyecto.
+| Comando | Qué hace |
+|---|---|
+| `pnpm dev` | Levanta la página, el servidor y una base local |
+| `pnpm test` | Revisa las piezas, los datos y el servidor |
+| `pnpm revisar` | Todo lo que se revisa en un pull request |
+| `pnpm formato` | Arregla el formato solo |
 
-## Con qué está hecho
+Para trabajar en una sola parte están `/demo/piezas`, `/demo/quema` y `/demo/mapa`.
 
-TypeScript y Vite en el navegador, y un Worker de Cloudflare con Hono y la base D1. A medianoche el servidor no avisa a nadie: cada teléfono corrige su hora con la del servidor al abrir la página, y revienta solo.
+## Cómo está hecho
 
-Todavía no hay código. La primera entrega es la [base del proyecto](../../issues/2).
+A medianoche el servidor no avisa a nadie. Cada teléfono corrige su hora con la del servidor al abrir la página, y revienta solo. Es como un concierto sin director: todos tocan por su cuenta, pero antes afinan con la misma nota.
+
+```mermaid
+flowchart TB
+    subgraph T["Teléfono"]
+        P["Página: Vite y TypeScript"]
+    end
+    subgraph C["Cloudflare"]
+        E["Archivos estáticos: piezas y mapa"]
+        W["Worker con Hono: API"]
+        B[("Base D1")]
+    end
+    P --> E
+    P --> W
+    W --> B
+```
+
+| Carpeta | Qué hay |
+|---|---|
+| `src/` | La página, las piezas, la quema y el mapa |
+| `worker/` | El servidor |
+| `migraciones/` | Los cambios de la base |
+| `datos-de-prueba/` | Un viejo y un mapa inventados |
+| `docs/` | [El producto](docs/PRODUCT.md), [las decisiones](docs/DECISIONS.md) y [el contrato](docs/contrato.md) entre las piezas |
+
+Los documentos están organizados con [Scriptorium](https://github.com/antonygiomarxdev/scriptorium): primero se escribe qué hace el producto, y después el código.
+
+## Preguntas
+
+**¿Por qué solo Nicaragua?** Porque quedan pocos días y es mejor que salga bien en un lugar. Otros países, cada uno a su medianoche, vienen después.
+
+**¿Puedo hacer el viejo de un político o de alguien que conozco?** Con las piezas no: no hay personas reales, partidos ni marcas.
+
+**¿Qué se sabe de mí si salgo en el mapa?** Solo el departamento que elegiste. No se pide permiso de ubicación.
+
+**¿Y si llego tarde?** Si va a la mitad, la ves desde ahí. Si ya pasó, ves las cenizas y la podés repetir.
 
 ## Licencia
 
-Por definir.
+[MIT](LICENSE). Lo que viene de otras personas está en [CREDITOS.md](CREDITOS.md).
