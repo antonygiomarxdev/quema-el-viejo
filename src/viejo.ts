@@ -1,30 +1,46 @@
-import { type Contribution, LAYERS } from "./contract";
+import type { Contribution } from "./contract";
 
-const files = import.meta.glob<string>("./pieces/*/*.svg", { eager: true, query: "?url", import: "default" });
-
-export interface CatalogPiece {
-  part: string;
-  piece: string;
-  url: string;
+/** El muñeco como lo entiende la escena de design/doll.js. */
+export interface Doll {
+  face: string;
+  hair: string;
+  hat: string;
+  hatColor: string;
+  shirt: string;
+  shirtColor: string;
+  pants: string;
+  pantsColor: string;
+  shoes: string;
+  props: string[];
+  sign: string;
+  gifts: { type: string }[];
 }
 
-/** Todas las piezas que hay en src/pieces. Un archivo nuevo aparece solo. */
-export const catalog: CatalogPiece[] = Object.entries(files).map(([path, url]) => {
-  const [part = "", file = ""] = path.split("/").slice(-2);
-  return { part, piece: file.replace(".svg", ""), url };
-});
+/** Lo que lleva un viejo mientras nadie le pone nada. */
+export const BARE_DOLL: Doll = {
+  face: "happy",
+  hair: "none",
+  hat: "none",
+  hatColor: "powder",
+  shirt: "cotona",
+  shirtColor: "white",
+  pants: "solid",
+  pantsColor: "indigo",
+  shoes: "flipFlops",
+  props: [],
+  sign: "",
+  gifts: [],
+};
 
-/** Apila las piezas de un viejo dentro de un elemento con la clase "viejo". */
-export function drawViejo(container: HTMLElement, contributions: Pick<Contribution, "part" | "piece">[]) {
-  container.replaceChildren();
-  for (const layer of LAYERS) {
-    for (const { piece } of contributions.filter((c) => c.part === layer)) {
-      const drawing = catalog.find((c) => c.part === layer && c.piece === piece);
-      if (!drawing) continue;
-      const image = new Image(400, 600);
-      image.src = drawing.url;
-      image.alt = "";
-      container.append(image);
-    }
+/** Convierte los aportes de un viejo en su muñeco. */
+export function toDoll(contributions: Pick<Contribution, "part" | "piece" | "color" | "text">[]): Doll {
+  const doll: Doll = { ...BARE_DOLL, props: [], gifts: [] };
+  for (const { part, piece, color, text } of contributions) {
+    if (part === "gunpowder") doll.gifts.push({ type: piece });
+    else if (part === "props") doll.props.push(piece);
+    else if (part === "sign") doll.sign = text ?? "";
+    else doll[part] = piece;
+    if (color && (part === "hat" || part === "shirt" || part === "pants")) doll[`${part}Color`] = color;
   }
+  return doll;
 }

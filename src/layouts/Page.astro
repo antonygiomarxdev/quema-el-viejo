@@ -1,5 +1,6 @@
 ---
 import "../styles.css";
+import Base from "./Base.astro";
 
 interface Props {
   title?: string;
@@ -8,15 +9,6 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<!doctype html>
-<html lang="es-NI">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>{title ? `${title} | Quemá el Viejo` : "Quemá el Viejo"}</title>
-  </head>
-  <body>
-    <main><slot /></main>
-  </body>
-</html>
+<Base title={title}>
+  <main><slot /></main>
+</Base>
