@@ -59,6 +59,14 @@ jobs:
             *) echo "::error::Este pull request va contra develop, no contra main."; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+      - name: Una versión no deja notas de cambio sin juntar
+        if: github.base_ref == 'main'
+        run: |
+          pending=$(find .changeset -name '*.md' ! -name README.md)
+          if [ -n "$pending" ]; then
+            echo "::error::Falta correr pnpm release:version. Quedan notas sin juntar: $pending"
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -69,3 +77,26 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$TITLE" | pnpm commitlint
+
+  # Solo recuerda: nunca frena un pull request
+  changeset:
+    name: Nota de cambio
+    if: github.event_name == 'pull_request' && github.base_ref == 'develop' && !startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recordar la nota si cambia lo que ve la gente
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          if ! echo "$changed" | grep -qE '^(src|public|migrations|design/.+[.](js|css))'; then
+            echo "No cambia la página: no hace falta nota." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif echo "$changed" | grep -E '^[.]changeset/.+[.]md$' | grep -qv README.md; then
+            echo "Este pull request ya trae su nota de cambio." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice title=Falta la nota de cambio::Si sabés cómo, corré pnpm changeset y subí el archivo. Si no, la escribe quien revisa."
+            echo "Falta la nota de cambio. No frena nada: si no sabés hacerla, la escribe quien revisa." >> "$GITHUB_STEP_SUMMARY"
+          fi

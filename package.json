@@ -21,11 +21,14 @@
     "lint": "biome check --diagnostic-level=error .",
     "format": "biome check --write .",
     "test": "astro build && vitest run",
+    "changeset": "changeset",
+    "release:version": "changeset version && node scripts/changelog.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@biomejs/biome": "^2.6.12",
+    "@changesets/cli": "^3.2.0",
     "@cloudflare/test-server": "^0.3.2",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
