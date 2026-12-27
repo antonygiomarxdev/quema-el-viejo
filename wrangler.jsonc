@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quema-el-viejo",
+  "main": "./worker/index.ts",
+  "send_metrics": false,
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // Todo lo demás son archivos estáticos, que no gastan la cuota del Worker
+    "run_worker_first": ["/api/*", "/v/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "BASE",
+      "database_name": "quema-el-viejo",
+      // En tu computadora no hace falta una base real
+      "database_id": "local",
+      "migrations_dir": "migraciones"
+    }
+  ]
+}
