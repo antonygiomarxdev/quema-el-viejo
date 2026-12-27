@@ -37,7 +37,7 @@ Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el 
 
 ## Si no programás
 
-Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te pone en los créditos. También podés subirlo desde la página de GitHub, con **Add file**. En los dos casos aceptás la [licencia de los dibujos](LICENSE-ART.md).
+Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te pone en los créditos. Si es una pieza del viejo, mandá el dibujo de frente y, si podés, de lado, aunque sea a mano: alguien la pasa a 3D. También podés subirlo desde la página de GitHub, con **Add file**. En los dos casos aceptás la [licencia de los dibujos](LICENSE-ART.md).
 
 ## Correr el proyecto
 
@@ -54,7 +54,7 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 
 | Página | Para qué |
 |---|---|
-| `/demo/pieces` | Ver tu dibujo puesto sobre el viejo |
+| `/demo/pieces` | Ver cada pieza y ponérsela al viejo |
 | `/demo/burn` | Mover la explosión con una barra |
 | `/demo/map` | Probar el mapa con datos inventados |
 
@@ -65,6 +65,7 @@ La página está hecha con [Astro](https://docs.astro.build/es/getting-started/)
 - **Una página:** un archivo `.astro` en `src/pages/`. Se genera al construir y sale como archivo.
 - **Una ruta de la API:** un archivo `.ts` en `src/pages/api/`, con `export const prerender = false`. La base se usa con `env.DB`, como en `src/pages/api/map.ts`.
 - **Un cambio en la base:** un archivo nuevo en `migrations/`, con el número que sigue. Los que ya están no se tocan.
+- **Una pieza del viejo:** una función en `PIECES`, dentro de `design/doll.js`. Copiá una parecida y cambiala. En [`design/`](design/README.md) está cómo verla.
 - **Lo que corre en el teléfono:** TypeScript en `src/`, y la página lo carga con un `<script>`.
 
 Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm format` lo arregla solo.
@@ -77,8 +78,8 @@ Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la
 
 | En inglés | En español |
 |---|---|
-| Archivos y carpetas: `src/pieces/hat/straw.svg` | README, guías y documentos |
-| Código: funciones, variables, tipos, clases de CSS, tablas y rutas | Los textos de la página |
+| Archivos y carpetas: `src/map/drawMap.ts` | README, guías y documentos |
+| Código: funciones, variables, tipos, piezas como `strawHat`, clases de CSS, tablas y rutas | Los textos de la página |
 | Ramas: `feature/straw-hat` | Las tareas y los pull requests |
 | Etiquetas y el alcance de un commit: `feat(hat)` | La descripción del commit, los comentarios y los nombres de las pruebas |
 
@@ -87,7 +88,9 @@ Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la
 | En el código | Qué es |
 |---|---|
 | `piece`, `part` | La pieza, y la parte del viejo donde va |
-| `head`, `hat`, `shirt`, `pants`, `accessory` | Cabeza, sombrero, camisa, pantalón y accesorio |
+| `face`, `hair`, `hat` | Cara, pelo y sombrero |
+| `shirt`, `pants`, `shoes` | Camisa, pantalón y zapatos |
+| `props`, `sign` | Accesorios y cartel |
 | `gunpowder` | La pólvora |
 | `contribution`, `author` | El aporte, y quién lo puso |
 | `burn`, `burnsAt` | La quema, y el instante en que empieza |

@@ -6,25 +6,40 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/pieces/<part>/` | Un SVG por pieza |
 | `src/burn/` | Explosión, cenizas y sonido |
 | `src/map/` | Dibujo de Nicaragua y su animación |
+| `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
+| `design/` | Colores, letra, logo y el viejo en 3D con sus piezas, en `doll.js`. La página los toma de aquí |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
 | `src/pages/` | Páginas y API: cada archivo es una dirección |
 | `migrations/` | Cambios de la base, en orden |
 | `tests/` | Lo que se revisa en cada pull request |
 
-## Piezas dibujadas
+## Piezas
 
-- SVG con `viewBox="0 0 400 600"`, dibujado en su sitio sobre la silueta de `src/pieces/template.svg`. La silueta llega con la guía visual; mientras tanto, los archivos `placeholder.svg` marcan dónde va cada parte.
-- Todo lo que no es la pieza queda transparente.
-- Menos de 20 KB, sin texto, sin imágenes incrustadas y sin código.
-- El archivo se llama como la pieza, en inglés, en minúsculas y con guiones: `src/pieces/hat/straw.svg`.
+El viejo es en 3D, y cada pieza es una función en `PIECES`, dentro de [`design/doll.js`](../design/doll.js). Devuelve formas de three.js ya puestas en su lugar.
 
-Las piezas se apilan en este orden, de atrás hacia adelante: pantalón (`pants`), camisa (`shirt`), cabeza (`head`), sombrero (`hat`) y accesorios (`accessory`).
+| Parte | Qué es | Cuántas | Color a elegir |
+|---|---|---|---|
+| `face` | Cara | Una | |
+| `hair` | Pelo, bigote o barba | Una | |
+| `hat` | Sombrero | Una | Sí |
+| `shirt` | Camisa | Una | Sí |
+| `pants` | Pantalón | Una | Sí |
+| `shoes` | Zapatos | Una | |
+| `props` | Accesorios | Varias | |
+| `sign` | El cartel, con hasta 34 letras | Uno | |
+| `gunpowder` | Pólvora, de las que hay en `POWDER` | Sin límite | |
 
-Las reglas se revisan solas con `pnpm test`, y `/demo/pieces` muestra cada dibujo puesto sobre el viejo.
+- El nombre de la pieza va en inglés y pegado, como `strawHat`. El que lee la gente va en español, de hasta 16 letras.
+- Se arma con formas y con los materiales de `M`. No carga modelos, fotos ni nada de otros sitios.
+- Entra en el espacio del viejo: 2 unidades a cada lado, y hasta 5.5 de alto.
+- Tiene menos de 20 000 triángulos, para que un teléfono modesto pueda con todo.
+- Si la parte lleva color, usa el que recibe la función. Los colores están en `CLOTH_COLORS`.
+- `none` es la forma de no llevar nada. No se manda como aporte.
+
+Las reglas se revisan solas con `pnpm test`, y `/demo/pieces` muestra cada pieza y te deja ponérsela al viejo.
 
 ## Tipos
 
@@ -32,13 +47,16 @@ Están en `src/contract.ts`:
 
 ```ts
 export type Part =
-  | "head" | "hat" | "shirt" | "pants" | "accessory" | "gunpowder";
+  | "face" | "hair" | "hat" | "shirt" | "pants"
+  | "shoes" | "props" | "sign" | "gunpowder";
 
 export interface Contribution {
   n: number;
   author: string; // hasta 20 letras
   part: Part;
-  piece: string; // nombre del archivo, sin .svg
+  piece: string; // nombre de la pieza; en el cartel, "sign"
+  color?: string; // solo en sombrero, camisa y pantalón
+  text?: string; // solo en el cartel, hasta 34 letras
   message?: string | null; // solo con pólvora, hasta 60 letras
 }
 
@@ -58,11 +76,15 @@ export interface MapPoint {
 }
 
 export interface MapFigure {
-  pieces: Pick<Contribution, "part" | "piece">[];
+  pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 ```
 
 `message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado.
+
+El cartel no es la frase. El cartel lo lleva puesto el viejo y lo aporta una persona; la frase la escribe quien crea el viejo. En el mapa no sale ninguno de los dos.
+
+`toDoll`, en `src/viejo.ts`, convierte los aportes en el muñeco que entiende la escena 3D. Lo que nadie ha puesto sale con la ropa básica.
 
 La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
 
@@ -77,13 +99,15 @@ Es `fixtures/family-viejo.json`:
   "phrase": "Que se lleve las deudas y los lunes",
   "burnsAt": 1798783200000,
   "contributions": [
-    { "n": 1, "author": "Juan", "part": "head", "piece": "placeholder" },
-    { "n": 2, "author": "Juan", "part": "hat", "piece": "placeholder" },
-    { "n": 3, "author": "María", "part": "shirt", "piece": "placeholder" },
-    { "n": 4, "author": "Tía Lucía", "part": "pants", "piece": "placeholder" },
-    { "n": 5, "author": "Pedro", "part": "accessory", "piece": "placeholder" },
-    { "n": 6, "author": "María", "part": "gunpowder", "piece": "firecracker" },
-    { "n": 7, "author": "Pedro", "part": "gunpowder", "piece": "firecracker" }
+    { "n": 1, "author": "Juan", "part": "face", "piece": "happy" },
+    { "n": 2, "author": "Juan", "part": "hat", "piece": "strawHat", "color": "powder" },
+    { "n": 3, "author": "María", "part": "shirt", "piece": "plaid", "color": "teal" },
+    { "n": 4, "author": "Tía Lucía", "part": "pants", "piece": "solid", "color": "indigo" },
+    { "n": 5, "author": "Tía Lucía", "part": "shoes", "piece": "flipFlops" },
+    { "n": 6, "author": "Pedro", "part": "props", "piece": "radio" },
+    { "n": 7, "author": "Pedro", "part": "sign", "piece": "sign", "text": "Me voy debiendo" },
+    { "n": 8, "author": "María", "part": "gunpowder", "piece": "crackle", "message": null },
+    { "n": 9, "author": "Pedro", "part": "gunpowder", "piece": "rocket", "message": null }
   ]
 }
 ```
@@ -124,7 +148,7 @@ Hoy existen `GET /api/map` y `GET /api/health`. Las demás son lo acordado para 
 | `DELETE /api/viejos/:id/contributions/:n` | Quien lo creó quita una pieza | No |
 | `DELETE /api/viejos/:id` | Borra el viejo con el código privado | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
-| `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos de quienes aceptaron salir en ese lugar | 60 s |
+| `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 

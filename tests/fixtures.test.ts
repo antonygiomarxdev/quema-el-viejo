@@ -1,8 +1,7 @@
-import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import viejo from "../fixtures/family-viejo.json";
 import map from "../fixtures/map.json";
-import { LAYERS, NICARAGUA_MIDNIGHT, PARTS, type Part, REPEATABLE_PARTS } from "../src/contract";
+import { NICARAGUA_MIDNIGHT, PARTS, type Part, REPEATABLE_PARTS } from "../src/contract";
 
 it("la medianoche es la de Managua", () => {
   const format = new Intl.DateTimeFormat("es-NI", {
@@ -19,10 +18,9 @@ it("el viejo de ejemplo cumple el contrato", () => {
   expect(viejo.phrase.length).toBeLessThanOrEqual(100);
   const unique = viejo.contributions.map((c) => c.part as Part).filter((p) => !REPEATABLE_PARTS.includes(p));
   expect(new Set(unique).size).toBe(unique.length);
-  for (const { author, part, piece } of viejo.contributions) {
+  for (const { author, part } of viejo.contributions) {
     expect(author.length).toBeLessThanOrEqual(20);
     expect(PARTS).toContain(part);
-    if ((LAYERS as readonly string[]).includes(part)) expect(existsSync(`src/pieces/${part}/${piece}.svg`)).toBe(true);
   }
 });
 

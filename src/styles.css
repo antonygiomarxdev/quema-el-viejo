@@ -1,10 +1,6 @@
-/* Colores de relleno. Los de verdad salen de la guía visual. */
+/* Las páginas de prueba. Los colores salen de design/tokens.css. */
 :root {
   color-scheme: dark;
-  --night: #10142b;
-  --text: #f4efe6;
-  --muted: #aeb4d0;
-  --ember: #ffb454;
 }
 
 * {
@@ -16,10 +12,8 @@ body {
   max-width: 44rem;
   padding: 1.5rem;
   background: var(--night);
-  color: var(--text);
-  font:
-    1.0625rem / 1.5 system-ui,
-    sans-serif;
+  color: var(--paper);
+  font: 1.0625rem / 1.5 var(--font-body);
 }
 
 a {
@@ -27,30 +21,7 @@ a {
 }
 
 .note {
-  color: var(--muted);
-}
-
-.viejo {
-  position: relative;
-  width: min(100%, 14rem);
-  aspect-ratio: 2 / 3;
-  margin: 1rem auto;
-}
-
-.viejo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
-  text-align: center;
+  color: var(--paper-2);
 }
 
 canvas,

@@ -1,0 +1,27 @@
+---
+import "@fontsource/bagel-fat-one/latin-400.css";
+import "@fontsource/figtree/latin-400.css";
+import "@fontsource/figtree/latin-500.css";
+import "@fontsource/figtree/latin-600.css";
+import "@fontsource/figtree/latin-700.css";
+import "../../design/tokens.css";
+
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-NI">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b272e" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>{title ? `${title} | Quemá el Viejo` : "Quemá el Viejo"}</title>
+  </head>
+  <body><slot /></body>
+</html>
