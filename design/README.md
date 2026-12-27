@@ -2,7 +2,7 @@
 
 La landing, el sistema de diseño y un prototipo para probar cómo se siente la web. De aquí salen los colores, la letra, el logo, el muñeco y los textos.
 
-Es una referencia: el prototipo no guarda nada, y las cantidades del mapa y los nombres son de ejemplo.
+La página ya usa de aquí `tokens.css`, `styles.css`, `logo.js`, `doll.js` y `map-data.js`; lo que cambiés en esos archivos cambia la portada. El prototipo sigue siendo una referencia: no guarda nada, y las cantidades del mapa y los nombres son de ejemplo.
 
 ## Verlo
 
@@ -43,6 +43,8 @@ flowchart LR
 ## Agregar una pieza
 
 No hay modelos ni fotos que descargar: cada pieza es una función en `doll.js` que devuelve formas. Copiá una parecida dentro de `PIECES`, cambiale el nombre y miralo en **Sistema de diseño**, donde sale sola en el catálogo. Ahí también están las medidas del muñeco y las reglas para que calce.
+
+Con el proyecto corriendo, `/demo/pieces` te deja ponérsela al viejo, y `pnpm test` revisa que cumpla el [contrato](../docs/contract.md).
 
 ## De dónde sale cada cosa
 

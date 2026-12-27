@@ -28,6 +28,7 @@ El diseño ya estaba en `design/`, pero la página del proyecto seguía con dibu
 
 Aceptada el 27 de diciembre de 2026, por el camino corto:
 
+Short path: design/README.md
 Short path: design/doll.js
 Short path: design/index.html
 Short path: design/logo.js

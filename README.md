@@ -1,4 +1,9 @@
-# Quemá el Viejo
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/logo/logo-horizontal.svg">
+    <img src="design/logo/logo-horizontal-on-paper.svg" alt="Quemá el Viejo" width="420">
+  </picture>
+</h1>
 
 **Armá tu año viejo, solo o con tu familia, y mírenlo reventar juntos a la medianoche del 31.**
 
@@ -8,7 +13,7 @@ En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el 
 
 [Cómo funciona](#cómo-funciona) · [Quiero ayudar](#quiero-ayudar) · [Correrlo en tu computadora](#correrlo-en-tu-computadora) · [Cómo está hecho](#cómo-está-hecho) · [Preguntas](#preguntas)
 
-> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Hoy existe la base, con dibujos de relleno.
+> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Hoy existen la base, la portada y el sistema de diseño. Falta poder armar un viejo y quemarlo.
 
 ## Cómo funciona
 
@@ -38,11 +43,11 @@ Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un telé
 
 ### Lo primero: cómo se ve
 
-El logo, el design system y la landing marcan la línea para todo lo demás. Ya se están diseñando, así que estas tres no hace falta tomarlas.
+El logo, el design system y la landing marcan la línea para todo lo demás. Ya tienen su primera versión en [`design/`](design/README.md), así que estas tres no hace falta tomarlas.
 
 | Tarea | Prioridad |
 |---|---|
-| [Design system y silueta del viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/1) | Crítica |
+| [Design system y el viejo en 3D](https://github.com/antonygiomarxdev/quema-el-viejo/issues/1) | Crítica |
 | [Logo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/26) | Crítica |
 | [Landing](https://github.com/antonygiomarxdev/quema-el-viejo/issues/27) | Crítica |
 
@@ -62,8 +67,8 @@ El logo, el design system y la landing marcan la línea para todo lo demás. Ya 
 
 | Tarea | Prioridad | Dificultad | Para cuándo |
 |---|---|---|---|
-| [5 cabezas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/10), [5 sombreros](https://github.com/antonygiomarxdev/quema-el-viejo/issues/11) y [5 camisas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/12) | Alta | Media | Lunes 28 |
-| [4 pantalones con zapatos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/13) | Alta | Media | Martes 29 |
+| [5 caras](https://github.com/antonygiomarxdev/quema-el-viejo/issues/10), [5 sombreros](https://github.com/antonygiomarxdev/quema-el-viejo/issues/11) y [5 camisas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/12) | Alta | Media | Lunes 28 |
+| [4 pantalones y zapatos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/13) | Alta | Media | Martes 29 |
 | [6 accesorios](https://github.com/antonygiomarxdev/quema-el-viejo/issues/14) | Media | Media | Martes 29 |
 | [La imagen que sale al compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Alta | Fácil | Lunes 28 |
 | [La pantalla de cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) | Alta | Media | Martes 29 |
@@ -100,12 +105,14 @@ A medianoche el servidor no avisa a nadie. Cada teléfono corrige su hora con la
 flowchart TB
     subgraph T["Teléfono"]
         P["Página: Astro y TypeScript"]
+        D["El viejo en 3D: three.js, llega después del texto"]
     end
     subgraph C["Cloudflare"]
-        E["Archivos estáticos: portada, piezas y mapa"]
+        E["Archivos estáticos: portada, 3D y mapa"]
         W["Astro en un Worker: página del viejo y API"]
         B[("Base D1")]
     end
+    P --> D
     P --> E
     P --> W
     W --> B
@@ -115,7 +122,8 @@ La portada y las páginas fijas se generan una sola vez y salen como archivos, q
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/` | La página, las piezas, la quema y el mapa |
+| `src/` | La página, la quema y el mapa |
+| `design/` | [El sistema de diseño](design/README.md): colores, letra, logo, el viejo en 3D con sus piezas y un prototipo |
 | `src/pages/` | Cada archivo es una dirección; las de `api/` son el servidor |
 | `migrations/` | Los cambios de la base |
 | `fixtures/` | Un viejo y un mapa inventados |
