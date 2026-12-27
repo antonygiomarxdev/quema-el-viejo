@@ -9,19 +9,26 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/piezas/<parte>/` | Un SVG por pieza |
 | `src/quema/` | Explosión, cenizas y sonido |
 | `src/mapa/` | Dibujo de Nicaragua y su animación |
+| `src/demo/` y `demo/` | Páginas para probar cada parte por separado |
 | `datos-de-prueba/` | Viejos y mapa inventados |
-| `worker/` | Páginas, API y base |
+| `worker/` | Páginas y API |
+| `migraciones/` | Cambios de la base, en orden |
+| `pruebas/` | Lo que se revisa en cada pull request |
 
 ## Piezas dibujadas
 
-- SVG con `viewBox="0 0 400 600"`, dibujado en su sitio sobre la silueta `src/piezas/plantilla.svg`.
+- SVG con `viewBox="0 0 400 600"`, dibujado en su sitio sobre la silueta de `src/piezas/plantilla.svg`. La silueta llega con la guía visual; mientras tanto, los archivos `relleno.svg` marcan dónde va cada parte.
 - Todo lo que no es la pieza queda transparente.
 - Menos de 20 KB, sin texto, sin imágenes incrustadas y sin código.
 - El archivo se llama como la pieza, en minúsculas y con guiones: `src/piezas/sombrero/de-paja.svg`.
 
 Las piezas se apilan en este orden, de atrás hacia adelante: pantalón, camisa, cabeza, sombrero y accesorios.
 
+Las reglas se revisan solas con `pnpm test`, y `/demo/piezas` muestra cada dibujo puesto sobre el viejo.
+
 ## Tipos
+
+Están en `src/contrato.ts`:
 
 ```ts
 export type Parte =
@@ -54,6 +61,8 @@ La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
 
 ## Un viejo de ejemplo
 
+Es `datos-de-prueba/viejo-familia.json`:
+
 ```json
 {
   "id": "ejemplo",
@@ -61,12 +70,13 @@ La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
   "frase": "Que se lleve las deudas y los lunes",
   "quemaEn": 1798783200000,
   "aportes": [
-    { "n": 1, "quien": "Juan", "parte": "cabeza", "pieza": "con-bigote" },
-    { "n": 2, "quien": "Juan", "parte": "sombrero", "pieza": "de-paja" },
-    { "n": 3, "quien": "María", "parte": "camisa", "pieza": "cotona" },
-    { "n": 4, "quien": "Tía Lucía", "parte": "pantalon", "pieza": "remendado" },
-    { "n": 5, "quien": "María", "parte": "polvora", "pieza": "triquitraque" },
-    { "n": 6, "quien": "Pedro", "parte": "polvora", "pieza": "triquitraque" }
+    { "n": 1, "quien": "Juan", "parte": "cabeza", "pieza": "relleno" },
+    { "n": 2, "quien": "Juan", "parte": "sombrero", "pieza": "relleno" },
+    { "n": 3, "quien": "María", "parte": "camisa", "pieza": "relleno" },
+    { "n": 4, "quien": "Tía Lucía", "parte": "pantalon", "pieza": "relleno" },
+    { "n": 5, "quien": "Pedro", "parte": "accesorio", "pieza": "relleno" },
+    { "n": 6, "quien": "María", "parte": "polvora", "pieza": "triquitraque" },
+    { "n": 7, "quien": "Pedro", "parte": "polvora", "pieza": "triquitraque" }
   ]
 }
 ```
@@ -96,6 +106,8 @@ La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
 
 ## Rutas
 
+Hoy existen `GET /api/mapa` y `GET /api/salud`. Las demás son lo acordado para quien las construya.
+
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
@@ -105,6 +117,7 @@ La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
 | `DELETE /api/viejos/:id/aportes/:n` | Quien lo creó quita una pieza | No |
 | `DELETE /api/viejos/:id` | Borra el viejo con el código privado | No |
 | `GET /api/mapa` | Responde una lista de `PuntoMapa` | 30 s |
+| `GET /api/salud` | Dice si el servidor está vivo | No |
 | `GET /api/hora` | Hora del servidor, en milisegundos | Nunca |
 
 ## Armar entre varios
