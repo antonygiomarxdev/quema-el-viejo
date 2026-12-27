@@ -1,19 +1,153 @@
 ---
-import Page from "../layouts/Page.astro";
+import "../../design/styles.css";
+import { LOGO } from "../../design/logo.js";
+import points from "../../fixtures/map.json";
+import Countdown from "../landing/Countdown.astro";
+import { SHOWCASE } from "../landing/dolls";
+import { VOLCANO } from "../landing/volcano";
+import Base from "../layouts/Base.astro";
+import { mapSvg } from "../map/mapSvg";
+
+const REPO = "https://github.com/antonygiomarxdev/quema-el-viejo";
+const NOTES = [
+  ["Las deudas del súper", "Tía Nubia"],
+  ["La clase de mate", "Kevin, el primo"],
+  ["El dolor de rodilla", "La abuela"],
+  ["El ex", "Anónimo de la cuadra"],
+];
 ---
 
-<Page>
-  <h1>Quemá el Viejo</h1>
-  <p>Armá tu año viejo, solo o con tu familia, y quemalo a la medianoche del 31.</p>
-  <div id="viejo" class="viejo" role="img" aria-label="Un viejo de ejemplo"></div>
-  <p class="note">Esta es la base del proyecto, con dibujos de relleno. Para trabajar en tu pieza:</p>
-  <ul>
-    <li><a href="/demo/pieces">Piezas dibujadas</a></li>
-    <li><a href="/demo/burn">La quema</a></li>
-    <li><a href="/demo/map">El mapa</a></li>
-  </ul>
-</Page>
+<Base>
+  <main id="landing">
+    <header class="hero" data-light="waiting">
+      <div class="sky"></div>
+      <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true" set:html={VOLCANO} />
+      <div class="copy">
+        <h1>
+          <span class="logo-narrow" set:html={LOGO.stacked()} />
+          <span class="logo-wide" set:html={LOGO.horizontal()} />
+        </h1>
+        <p>Armalo con tu gente. A las doce del 31, revientan todos.</p>
+      </div>
+      <div class="knockout" id="hero-slot"></div>
+      <div class="bottom">
+        <Countdown />
+        <button class="primary" type="button" disabled>Muy pronto armás el tuyo</button>
+        <a class="text-link" href={REPO}>Ayudá a hacerla</a>
+      </div>
+    </header>
+
+    <section class="band band-paper how-it-works" id="how-it-works">
+      <h2>Así se quema un viejo</h2>
+      <ol>
+        <li>
+          <div class="frame" data-light="waiting">
+            <div class="sky"></div>
+            <img data-photo="dress" alt="Una vieja con pañuelo mango, lentes rojos y blusa floreada" />
+          </div>
+          <h3>Vestilo</h3>
+          <p>Cara, sombrero, ropa de paca y un cartel que diga lo que tenga que decir.</p>
+        </li>
+        <li>
+          <div class="frame" data-light="waiting">
+            <div class="sky"></div>
+            <img data-photo="powder" alt="El viejo con pólvora asomando por los hombros" />
+          </div>
+          <h3>Metele pólvora</h3>
+          <p>Pasás el link y cada quien mete la suya, con lo que quiere dejar atrás.</p>
+        </li>
+        <li>
+          <div class="frame" data-light="midnight">
+            <div class="sky"></div>
+            <img data-photo="burn" alt="El viejo reventando a medianoche" />
+          </div>
+          <h3>Quemalo a las doce</h3>
+          <p>Revienta solo, a la misma hora que todos los demás.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="band band-ember together">
+      <div>
+        <h2>Un viejo se arma entre varios</h2>
+        <p>
+          Los primos, los vecinos, la abuela. Cada quien mete su parte y escribe qué se va con el viejo. Nadie lo lee
+          hasta las doce.
+        </p>
+        <p>También podés hacerlo solo, para vos.</p>
+      </div>
+      <ul aria-label="Mensajes de ejemplo">
+        {NOTES.map(([what, who]) => <li>{what}<small>{who}</small></li>)}
+      </ul>
+    </section>
+
+    <section class="band band-mid gallery">
+      <h2>Ninguno sale igual</h2>
+      <div class="showcase" tabindex="0" role="group" aria-label="Viejos de ejemplo">
+        {SHOWCASE.map(({ name }, i) => (
+          <figure>
+            <div class="frame" data-light="waiting">
+              <div class="sky"></div>
+              <img data-photo={`showcase-${i}`} alt={`${name}, viejo de ejemplo`} />
+            </div>
+            <figcaption>{name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="map-section band-night">
+      <div class="map-copy">
+        <h2>Toda Nicaragua, a la misma hora</h2>
+        <p>Si querés, ponés el tuyo en el mapa. Solo se ve el departamento, nunca tu casa.</p>
+        <button class="secondary" type="button" id="explode-map">Ver cómo revienta</button>
+        <p class="hint">Cantidades de ejemplo.</p>
+      </div>
+      <div id="map-section"><div class="map" set:html={mapSvg(points)} /></div>
+    </section>
+
+    <section class="band band-paper open-source">
+      <h2>Hecho en Nicaragua, entre todos</h2>
+      <p>El proyecto es abierto. Si dibujás, programás o escribís, aquí hay campo.</p>
+      <a class="secondary dark" href={REPO}>Ver cómo se hace</a>
+    </section>
+
+    <section class="final-cta" data-light="waiting">
+      <div class="sky"></div>
+      <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true" set:html={VOLCANO} />
+      <div>
+        <h2>El 2026 ya casi se va</h2>
+        <Countdown />
+      </div>
+      <footer>
+        <span set:html={LOGO.horizontal()} />
+        <p>Hecho en Nicaragua. Aquí la pólvora no quema a nadie.</p>
+      </footer>
+    </section>
+  </main>
+</Base>
 
 <script>
-  import "../main";
+  import "../landing/main";
 </script>
+
+<style is:global>
+  /* La portada no lleva las pestañas de design/index.html */
+  body {
+    padding-top: 0;
+  }
+  .hero {
+    height: clamp(600px, 100svh, 940px);
+  }
+  .logo-wide {
+    display: none;
+  }
+  @media (min-width: 760px) {
+    .logo-narrow {
+      display: none;
+    }
+    .logo-wide {
+      display: inline;
+    }
+  }
+</style>

@@ -31,12 +31,6 @@ Short path: src/demo/map.ts
 Short path: src/demo/pieces.ts
 Short path: src/demo/burn.ts
 Short path: src/styles.css
-Short path: src/main.ts
 Short path: src/map/drawMap.ts
-Short path: src/pieces/accessory/placeholder.svg
-Short path: src/pieces/head/placeholder.svg
-Short path: src/pieces/shirt/placeholder.svg
-Short path: src/pieces/pants/placeholder.svg
-Short path: src/pieces/hat/placeholder.svg
 Short path: src/burn/drawBurn.ts
 Short path: src/viejo.ts

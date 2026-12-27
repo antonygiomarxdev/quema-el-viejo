@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <title>Quemá el Viejo</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400..800&display=swap"
+    >
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <nav class="view-tabs" aria-label="Vistas">
+      <a href="#landing">Landing</a><a href="#design-system">Sistema de diseño</a><a href="#build">Prototipo</a>
+    </nav>
+
+    <main id="landing">
+      <header class="hero" data-light="waiting">
+        <div class="sky"></div>
+        <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <div class="copy">
+          <h1 id="hero-logo" aria-label="Quemá el Viejo"></h1>
+          <p>Armalo con tu gente. A las doce del 31, revientan todos.</p>
+        </div>
+        <div class="knockout" id="hero-slot"></div>
+        <div class="bottom">
+          <div class="countdown" data-countdown></div>
+          <a class="primary" href="#build">Armar mi viejo</a
+          ><a class="text-link" href="#powder" data-guest>Me pasaron un link</a>
+        </div>
+      </header>
+
+      <section class="band band-paper how-it-works">
+        <h2>Así se quema un viejo</h2>
+        <ol>
+          <li>
+            <div class="frame" data-light="waiting">
+              <div class="sky"></div>
+              <img id="step-photo-1" alt="Una vieja con pañuelo mango, lentes rojos y blusa floreada">
+            </div>
+            <h3>Vestilo</h3>
+            <p>Cara, sombrero, ropa de paca y un cartel que diga lo que tenga que decir.</p>
+          </li>
+          <li>
+            <div class="frame" data-light="waiting">
+              <div class="sky"></div>
+              <img id="step-photo-2" alt="El viejo con pólvora asomando por los hombros">
+            </div>
+            <h3>Metele pólvora</h3>
+            <p>Pasás el link y cada quien mete la suya, con lo que quiere dejar atrás.</p>
+          </li>
+          <li>
+            <div class="frame" data-light="midnight">
+              <div class="sky"></div>
+              <img id="step-photo-3" alt="El viejo reventando a medianoche">
+            </div>
+            <h3>Quemalo a las doce</h3>
+            <p>Revienta solo, a la misma hora que todos los demás.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="band band-ember together">
+        <div>
+          <h2>Un viejo se arma entre varios</h2>
+          <p>
+            Los primos, los vecinos, la abuela. Cada quien mete su parte y escribe qué se va con el viejo. Nadie lo lee
+            hasta las doce.
+          </p>
+          <p>También podés hacerlo solo, para vos.</p>
+        </div>
+        <ul aria-label="Mensajes de ejemplo" id="sample-notes"></ul>
+      </section>
+
+      <section class="band band-mid gallery">
+        <h2>Ninguno sale igual</h2>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: se desliza de lado, y así también con el teclado -->
+        <!-- biome-ignore lint/a11y/useSemanticElements: no es un formulario -->
+        <div class="showcase" id="showcase" tabindex="0" role="group" aria-label="Viejos de ejemplo"></div>
+      </section>
+
+      <section class="map-section band-night">
+        <div class="map-copy">
+          <h2>Toda Nicaragua, a la misma hora</h2>
+          <p>Si querés, el tuyo sale en el mapa. Se ven el muñeco y el departamento, nunca tu nombre ni tu casa.</p>
+          <button class="secondary" type="button" id="explode-map-button">Ver cómo revienta</button>
+          <p class="hint">Cantidades de ejemplo.</p>
+        </div>
+        <div id="map-section"></div>
+      </section>
+
+      <section class="band band-paper open-source">
+        <h2>Hecho en Nicaragua, entre todos</h2>
+        <p>El proyecto es abierto. Si dibujás, programás o escribís, aquí hay campo.</p>
+        <a class="secondary dark" href="#design-system">Ver cómo se hace</a>
+      </section>
+
+      <section class="final-cta" data-light="waiting">
+        <div class="sky"></div>
+        <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <div>
+          <h2>El 2026 ya casi se va</h2>
+          <div class="countdown" data-countdown></div>
+          <a class="primary" href="#build">Armar mi viejo</a>
+        </div>
+        <footer>
+          <span id="footer-logo"></span>
+          <p>Hecho en Nicaragua. Aquí la pólvora no quema a nadie.</p>
+        </footer>
+      </section>
+    </main>
+
+    <main id="design-system" hidden>
+      <header class="ds-header band-night">
+        <span id="ds-logo"></span>
+        <h1>Sistema de diseño</h1>
+        <p>Lo que necesitás para que lo tuyo se vea de la misma casa.</p>
+      </header>
+      <nav class="section-nav" aria-label="Secciones">
+        <a href="#idea">La idea</a><a href="#logo">Logo</a><a href="#colors">Colores</a><a href="#light">Luz</a
+        ><a href="#type-samples">Letra</a><a href="#doll">El muñeco</a><a href="#powder-types">Pólvora</a
+        ><a href="#controls">Controles</a><a href="#motion">Movimiento</a><a href="#voice">Cómo hablamos</a
+        ><a href="#countries">Otros países</a><a href="#contribute">Colaborar</a>
+      </nav>
+
+      <section class="band band-paper" id="idea">
+        <h2>Un viejo bien hecho, solo, en la noche</h2>
+        <p class="lead"><span>Todas las decisiones salen de estas cuatro. Si dudás, volvé aquí.</span></p>
+        <ul class="ideas">
+          <li><b>Un solo viejo, al centro</b>Fondo tranquilo y un botón por pantalla. Nada compite con él.</li>
+          <li><b>Se nota la mano</b>Saco, tela de paca, paja, mecate y madera. Las costuras se ven.</li>
+          <li><b>De noche, con luz tibia</b>El fondo es frío y oscuro para que la pólvora brille cuando le toque.</li>
+          <li>
+            <b>Tierno hasta cuando revienta</b>Vuelan trapos y papel. Nada de dolor, y nada de caras de personas reales.
+          </li>
+        </ul>
+      </section>
+
+      <section class="band band-night" id="logo">
+        <h2>El logo es una mecha prendida</h2>
+        <p class="lead"><span>Va siempre completo, con la chispa encendida.</span></p>
+        <div id="logos"></div>
+        <h3>Cómo se usa</h3>
+        <ul class="checklist">
+          <li>En pantallas anchas va en una línea. En el teléfono, en dos.</li>
+          <li>Alrededor lleva libre el alto de una letra e.</li>
+          <li>De noche la chispa es brasa. Sobre papel es roja, y en un solo color va como la letra.</li>
+          <li>Lo más chico: 120 píxeles de ancho. Menos que eso, usá el icono.</li>
+          <li>No le quitamos la mecha ni le ponemos otra tilde.</li>
+        </ul>
+      </section>
+
+      <section class="band band-mid" id="colors">
+        <h2>Noche petróleo, papel y una sola cosa roja</h2>
+        <p class="lead">
+          <span
+            >El rojo es la acción: uno por pantalla. La brasa es luz, tiempo y selección. Tocá un color para
+            copiarlo.</span
+          >
+        </p>
+        <div class="swatches" id="swatches"></div>
+        <h3>¿Otra noche?</h3>
+        <div class="row" id="nights">
+          <button type="button" class="secondary night-option" data-n="" aria-pressed="true">Petróleo</button
+          ><button type="button" class="secondary night-option" data-n="plum" aria-pressed="false">Ciruela</button
+          ><button type="button" class="secondary night-option" data-n="indigo" aria-pressed="false">Añil</button>
+        </div>
+        <p class="hint" style="margin-top: 12px;">
+          La noche elegida es la petróleo. Las otras dos quedan de prueba: al tocar una cambia toda la página, prototipo
+          incluido.
+        </p>
+        <h3>Telas para el muñeco</h3>
+        <div class="row" id="ds-cloths" style="gap: 16px;"></div>
+        <h3>Para el código</h3>
+        <div class="code-block">
+          <pre id="code-tokens">:root {
+  --night: #0b272e;      /* fondo */
+  --night-2: #123a42;    /* paneles */
+  --night-3: #1c4f57;    /* fichas y campos */
+  --horizon: #1f6266;  /* cielo, abajo */
+  --paper: #fbf1de;      /* texto y selección */
+  --paper-2: #b9cfca;    /* texto secundario */
+  --ink: #1d1524;      /* texto sobre papel */
+  --powder: #d8322c;    /* la acción */
+  --powder-dark: #9d1d20;  /* su canto */
+  --ember: #ffb84d;      /* luz y cuenta regresiva */
+}</pre>
+          <button type="button" class="secondary" data-copy="code-tokens">Copiar</button>
+        </div>
+      </section>
+
+      <section class="band band-night" id="light">
+        <h2>La luz cuenta en qué momento estamos</h2>
+        <p class="lead">
+          <span>El viejo es el mismo. Cambian el cielo y cuatro luces: el foco, el cielo, el piso y la contraluz.</span>
+        </p>
+        <div class="three-col">
+          <figure>
+            <div class="frame" data-light="waiting">
+              <div class="sky"></div>
+              <img id="shot-waiting" alt="El viejo en su mecedora con luz tibia sobre noche petróleo">
+            </div>
+            <figcaption>
+              <b>La espera</b>Foco tibio arriba a la izquierda, contraluz fría. Es la luz de casi toda la web.
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="frame" data-light="midnight">
+              <div class="sky"></div>
+              <img id="shot-midnight" alt="El viejo reventando, con luz roja y naranja">
+            </div>
+            <figcaption><b>Las doce</b>Todo se pone naranja y rojo. Dura lo que dura la pólvora.</figcaption>
+          </figure>
+          <figure>
+            <div class="frame" data-light="dawn">
+              <div class="sky"></div>
+              <img
+                id="shot-dawn"
+                alt="La mecedora vacía con el sombrero encima y papel rojo en el piso, con luz de mañana"
+              >
+            </div>
+            <figcaption><b>Primero de enero</b>Mañana clara, papel rojo en el piso y la mecedora vacía.</figcaption>
+          </figure>
+        </div>
+        <p class="hint" style="margin-top: 26px; max-width: 62ch; margin-left: auto; margin-right: auto;">
+          Más adelante la luz puede seguir la hora del teléfono. Cada hora sería un bloque más en <code>LIGHTS</code>,
+          sin tocar el muñeco. Para el 31 basta con estas tres.
+        </p>
+      </section>
+
+      <section class="band band-paper" id="type-samples">
+        <h2>Una letra rellena y otra que no estorba</h2>
+        <div class="type-samples">
+          <div>
+            <div class="sample-display">2027</div>
+            <p style="margin-top: 12px;">
+              <b>Bagel Fat One</b> para títulos, números y el cartel. Parece embutida, igual que el viejo. Nunca en
+              párrafos.
+            </p>
+          </div>
+          <div>
+            <div class="sample-body">Año</div>
+            <p style="margin-top: 12px;">
+              <b>Figtree</b> para todo lo demás: 400 al leer, 600 en opciones, 700 en el botón rojo.
+            </p>
+          </div>
+        </div>
+        <div class="type-scale">
+          <div>
+            <span style="font: 400 clamp(34px, 6vw, 54px) / 1.05 var(--font-display);">Ninguno sale igual</span
+            ><small>Título de sección, 34 a 54</small>
+          </div>
+          <div>
+            <span style="font: 400 30px / 1.05 var(--font-display);">Metele tu pólvora</span
+            ><small>Título de panel, 25 a 30</small>
+          </div>
+          <div><span>¿Qué se va con el viejo este año?</span><small>Texto, 17</small></div>
+          <div>
+            <span style="font-size: 14px; font-weight: 600;">Cohete de vara</span><small>Lo más chico, 14</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-mid" id="doll">
+        <h2>El muñeco es un molde y piezas que calzan</h2>
+        <p class="lead"><span>El molde no se toca. Por eso cualquier pieza nueva le queda a cualquier viejo.</span></p>
+        <div class="blueprint">
+          <div class="flatten">
+            <img id="flatten" alt="El muñeco base sentado de frente"><span style="left: 50%; top: 15%;">1</span
+            ><span style="left: 50%; top: 31%;">2</span><span style="left: 50%; top: 51%;">3</span
+            ><span style="left: 26%; top: 51%;">4</span><span style="left: 39%; top: 82%;">5</span>
+          </div>
+          <ol class="dots">
+            <li>
+              <b>Cabeza.</b> Centro en (0, 3.5, −0.32), radio 0.68. Es grande a propósito: la cara se tiene que leer en
+              un teléfono.
+            </li>
+            <li>
+              <b>Cara y pecho.</b> Con <code>onFace(x, y)</code> y <code>onChest(x, y)</code> la pieza se pega sola a la
+              superficie.
+            </li>
+            <li><b>Regazo.</b> A 1.77 de alto. Va una cosa a la vez.</li>
+            <li><b>Manos.</b> Siempre de paja, sobre los brazos de la mecedora. No llevan dedos.</li>
+            <li><b>Pies.</b> En x = ±0.46. La suela toca el piso.</li>
+          </ol>
+        </div>
+        <h3>Los materiales</h3>
+        <div class="tiles" id="materials" style="grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));"></div>
+        <h3>Las piezas que ya hay</h3>
+        <div class="catalog" id="catalog"></div>
+        <h3>Cómo se agrega una pieza</h3>
+        <div class="code-block">
+          <pre id="code-piece">// doll.js, dentro de PIECES.hat.op
+beret: ['Boina', (color) =&gt; [
+  // ancho, alto, fondo, material, x, y, z
+  stuffedBall(.8, .3, .78, M.cloth('solid', color), 0, 4.05, -.36),
+  stuffedBall(.05, .07, .05, M.solid(color), 0, 4.36, -.36),
+]],</pre>
+          <button type="button" class="secondary" data-copy="code-piece">Copiar</button>
+        </div>
+        <ul class="checklist" style="margin-top: 28px;">
+          <li>Formas redondas, como rellenas. Sin aristas filosas ni cajas perfectas.</li>
+          <li>Un detalle hecho a mano por pieza: una costura, un nudo o un remiendo.</li>
+          <li>Todo opaco y de tela, paja, madera o hule. Nada de metal brillante.</li>
+          <li>Se tiene que reconocer en una ficha de 64 píxeles.</li>
+        </ul>
+      </section>
+
+      <section class="band band-night" id="powder-types">
+        <h2>Cada pólvora revienta distinto</h2>
+        <p class="lead">
+          <span
+            >Es lo que mete cada primo, cada vecino. Por eso se tiene que notar cuál fue la tuya. Tocá una para
+            probarla.</span
+          >
+        </p>
+        <div class="workshop" data-light="waiting" id="workshop">
+          <div class="sky"></div>
+          <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <div class="knockout" id="workshop-slot" style="position: absolute; inset: 0; z-index: 2;"></div>
+        </div>
+        <div class="powder-cards" id="powder-cards"></div>
+      </section>
+
+      <section class="band band-mid" id="controls">
+        <h2>Pocos controles, siempre los mismos</h2>
+        <div class="kit">
+          <div>
+            <h3>Acción</h3>
+            <button class="primary" type="button">Armar mi viejo</button>
+            <p>Uno por pantalla. Dice lo que pasa al tocarlo. Se hunde al apretar.</p>
+          </div>
+          <div>
+            <h3>Secundario y enlace</h3>
+            <div class="row">
+              <button class="secondary" type="button">Sorpresa</button
+              ><button class="secondary" type="button" disabled>Deshacer</button
+              ><button class="text-link" type="button">Me pasaron un link</button>
+            </div>
+            <p>Para lo que ayuda pero no es el siguiente paso.</p>
+          </div>
+          <div>
+            <h3>Ficha</h3>
+            <div class="tiles" id="kit-tiles" style="grid-template-columns: repeat(3, minmax(0, 1fr));"></div>
+            <p>La elegida se pone color papel. Enseña la pieza de verdad, no un icono.</p>
+          </div>
+          <div>
+            <h3>Campo</h3>
+            <label class="field" for="kit-field"
+              >¿Qué se va con el viejo?<input id="kit-field" maxlength="60" placeholder="Las deudas del súper"></label
+            >
+            <p>La etiqueta va arriba y se queda. El ejemplo suena a una persona.</p>
+          </div>
+          <div>
+            <h3>Cuenta regresiva</h3>
+            <div class="countdown" data-countdown></div>
+            <p>Color brasa. Cada cifra tiene su ancho fijo para que no brinque.</p>
+          </div>
+          <div>
+            <h3>Interruptor</h3>
+            <label class="switch"
+              ><input type="checkbox" checked id="kit-switch"><span></span><span>Ponerlo en el mapa</span></label
+            >
+            <p>Se enciende con brasa. El mapa empieza apagado hasta que la persona lo decide.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-ember" id="motion">
+        <h2>Todo se mece despacio, hasta que no</h2>
+        <p class="lead"><span>La calma de antes es lo que hace grande la explosión.</span></p>
+        <div class="timings">
+          <div>
+            <b>Mecerse</b><span>Un vaivén de 3.2 segundos que no para. Si algo lo sacude, tarda en calmarse.</span>
+          </div>
+          <div><b>Poner una pieza</b><span>Cae de arriba y rebota una vez, en medio segundo.</span></div>
+          <div><b>Tocar un botón</b><span>Baja 5 píxeles en 160 milésimas. Nada más.</span></div>
+          <div><b>Cambiar de luz</b><span>1.8 segundos, sin corte.</span></div>
+        </div>
+        <h3>La medianoche, segundo a segundo</h3>
+        <div class="horizontal">
+          <div><span>Cuenta de 10 a 0</span><i style="--a: 0%; --w: 40%;"></i></div>
+          <div class="r"><span>La pólvora de cada quien</span><i style="--a: 40%; --w: 28%;"></i></div>
+          <div class="r"><span>El trueno final</span><i style="--a: 68%; --w: 4%;"></i></div>
+          <div><span>Cae el sombrero</span><i style="--a: 69%; --w: 12%;"></i></div>
+          <div><span>Amanece</span><i style="--a: 81%; --w: 19%;"></i></div>
+        </div>
+        <p style="margin-top: 26px; max-width: 62ch; margin-inline: auto;">
+          Cada pólvora sale con el nombre de quien la puso y lo que quería dejar atrás. El sombrero cae de último, en la
+          mecedora, que se queda meciendo sola.
+        </p>
+      </section>
+
+      <section class="band band-paper" id="voice">
+        <h2>Hablamos como en la acera</h2>
+        <p class="lead"><span>De vos, corto y con cariño. Lo que se va es el año, no una persona.</span></p>
+        <div class="voice">
+          <div class="head">
+            <p>Así sí</p>
+            <p>Así no</p>
+          </div>
+          <div>
+            <p>Metele tu pólvora</p>
+            <p>Añadir contribución</p>
+          </div>
+          <div>
+            <p>¿Qué se va con el viejo?</p>
+            <p>Escriba su mensaje aquí</p>
+          </div>
+          <div>
+            <p>Se lee a las doce</p>
+            <p>Contenido bloqueado</p>
+          </div>
+          <div>
+            <p>Se ve tu viejo, nunca tu nombre</p>
+            <p>Autorizo el uso de mi ubicación</p>
+          </div>
+          <div>
+            <p>Ya no le cabe más pólvora</p>
+            <p>Error: límite excedido</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-night" id="countries">
+        <h2>Primero Nicaragua, después los demás</h2>
+        <p class="lead">
+          <span
+            >El muñeco se quema en muchos países, a su propia medianoche. Así se ven las doce de cada uno desde
+            Nicaragua:</span
+          >
+        </p>
+        <div class="time-zones">
+          <div>
+            <b>9 PM</b><small>Argentina<i>momo, en La Plata</i></small><small>Chile, en el norte<i>mono</i></small>
+          </div>
+          <div>
+            <b>10 PM</b><small>Venezuela<i>año viejo</i></small>
+          </div>
+          <div>
+            <b>11 PM</b><small>Ecuador<i>año viejo o monigote</i></small><small>Colombia<i>año viejo</i></small
+            ><small>Panamá<i>muñeco de año viejo</i></small>
+          </div>
+          <div>
+            <b>12 AM</b><small>Nicaragua<i>el viejo</i></small><small>Honduras<i>año viejo o monigote</i></small
+            ><small>Veracruz, México<i>el viejo</i></small>
+          </div>
+        </div>
+        <h3>Qué cambia por país y qué no</h3>
+        <div class="two-col">
+          <div style="background: var(--night-2);">
+            <h3>Cambia</h3>
+            <ul>
+              <li>Cómo le dicen al muñeco.</li>
+              <li>El asiento: aquí, la mecedora.</li>
+              <li>Unas pocas piezas: aquí, la cotona, el sombrero de palma y el nacatamal.</li>
+              <li>El mapa y la hora.</li>
+            </ul>
+          </div>
+          <div style="background: var(--night-2);">
+            <h3>No cambia</h3>
+            <ul>
+              <li>El molde del muñeco.</li>
+              <li>Colores, luz y letra.</li>
+              <li>La pólvora y la medianoche.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-paper" id="contribute">
+        <h2>Antes de mandar algo, revisá esto</h2>
+        <ul class="checklist" style="margin-top: 26px;">
+          <li>Lo viste primero en un teléfono de 390 píxeles de ancho.</li>
+          <li>Hay un solo botón rojo en la pantalla.</li>
+          <li>El color sale de un token, no de un código suelto.</li>
+          <li>El texto se lee: contraste de 4.5 a 1 o más.</li>
+          <li>Lo que se toca mide 44 píxeles o más.</li>
+          <li>La pantalla no destella más de 3 veces por segundo.</li>
+          <li>Con movimiento reducido, el viejo no se mece y la explosión lleva menos chispas.</li>
+          <li>La pieza se hace con código, sin descargar modelos ni fotos.</li>
+          <li>El arte es tuyo o es libre. Sin marcas, escudos ni personajes ajenos.</li>
+          <li>No deja identificar a una persona real para burlarse de ella.</li>
+        </ul>
+        <div style="text-align: center; margin-top: 48px;">
+          <a class="primary" href="#build">Probar el prototipo</a>
+        </div>
+      </section>
+    </main>
+
+    <div id="app" hidden data-step="build" data-light="waiting">
+      <div class="sky"></div>
+      <svg class="volcano" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <header class="top-bar">
+        <!-- biome-ignore lint/a11y/useAnchorContent: main.js le pone el logo -->
+        <a class="brand" href="#landing" id="brand" aria-label="Quemá el Viejo, inicio"></a
+        ><button class="icon" id="soundOn" type="button" aria-pressed="true" aria-label="Sonido">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 9.500v5h4l5 4v-13l-5 4z" />
+            <path class="on" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11" />
+            <path class="off" d="M17 10l4 4M21 10l-4 4" />
+          </svg>
+        </button>
+      </header>
+      <div class="stage" id="stage"></div>
+      <section class="panel" id="panel" aria-live="off"></section>
+    </div>
+    <canvas class="live" id="doll-canvas" aria-label="El viejo en 3D. Arrastrá para darle vuelta."></canvas>
+    <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js" } }
+    </script>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

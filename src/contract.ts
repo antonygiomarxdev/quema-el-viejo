@@ -1,21 +1,28 @@
 // Lo que comparten todas las piezas. La explicación está en docs/contract.md.
 
-export const PARTS = ["head", "hat", "shirt", "pants", "accessory", "gunpowder"] as const;
+export const PARTS = ["face", "hair", "hat", "shirt", "pants", "shoes", "props", "sign", "gunpowder"] as const;
 export type Part = (typeof PARTS)[number];
 
-/** Las partes que se dibujan, de atrás hacia adelante. */
-export const LAYERS = ["pants", "shirt", "head", "hat", "accessory"] as const satisfies readonly Part[];
+/** Las partes con piezas en `PIECES`, de design/doll.js. */
+export const WEARABLE_PARTS = ["face", "hair", "hat", "shirt", "pants", "shoes", "props"] as const;
+
+/** Las partes donde quien aporta elige el color de la tela. */
+export const COLORED_PARTS: readonly Part[] = ["hat", "shirt", "pants"];
 
 /** Las partes que se pueden repetir en un mismo viejo. */
-export const REPEATABLE_PARTS: readonly Part[] = ["accessory", "gunpowder"];
+export const REPEATABLE_PARTS: readonly Part[] = ["props", "gunpowder"];
 
 export interface Contribution {
   n: number;
   /** Hasta 20 letras. */
   author: string;
   part: Part;
-  /** Nombre del archivo, sin .svg. */
+  /** Nombre de la pieza en design/doll.js: de `PIECES`, o de `POWDER` si es pólvora. En el cartel es "sign". */
   piece: string;
+  /** Solo en sombrero, camisa y pantalón: un color de `CLOTH_COLORS`. */
+  color?: string;
+  /** Solo en el cartel: lo que dice, hasta 34 letras. */
+  text?: string;
   /** Solo con pólvora, hasta 60 letras. Llega en null hasta que pasa `burnsAt`. */
   message?: string | null;
 }
@@ -38,9 +45,9 @@ export interface MapPoint {
   gunpowder: number;
 }
 
-/** Un viejo en el mapa: solo el muñeco, sin nombre, textos ni link. */
+/** Un viejo en el mapa: solo el muñeco, sin nombre, cartel, textos ni link. */
 export interface MapFigure {
-  pieces: Pick<Contribution, "part" | "piece">[];
+  pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 
 /** La medianoche del 31 de diciembre de 2026 en Nicaragua. */

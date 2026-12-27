@@ -1,13 +1,66 @@
 ---
+import "../../../design/styles.css";
 import Page from "../../layouts/Page.astro";
 ---
 
 <Page title="Piezas">
-  <h1>Piezas dibujadas</h1>
-  <p class="note">Cada archivo de <code>src/pieces</code> aparece aquí, puesto sobre el viejo de relleno.</p>
-  <ul id="gallery" class="gallery"></ul>
+  <h1>Piezas en 3D</h1>
+  <p class="note">Salen de <code>design/doll.js</code>. Tocá una para ponérsela al viejo de ejemplo.</p>
+  <div id="doll"></div>
+  <fieldset id="colors"><legend class="note">Color de la tela</legend></fieldset>
+  <div id="gallery"></div>
 </Page>
 
 <script>
   import "../../demo/pieces";
 </script>
+
+<style is:global>
+  #doll {
+    position: relative;
+    height: min(110vw, 30rem);
+    margin: 1rem 0;
+  }
+  #doll canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #colors {
+    border: 0;
+    padding: 0;
+  }
+  #colors input {
+    appearance: none;
+    width: 44px;
+    height: 44px;
+    margin: 0 0.5rem 0 0;
+    border: 3px solid var(--night-3);
+    border-radius: 50%;
+  }
+  #colors input:checked {
+    border-color: var(--paper);
+  }
+  #gallery ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  #gallery button {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--night-3);
+    border-radius: 1rem;
+    background: var(--night-2);
+    color: var(--paper);
+    font: inherit;
+  }
+  #gallery img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+</style>

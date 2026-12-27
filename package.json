@@ -18,7 +18,7 @@
     "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
     "build": "astro build",
     "typecheck": "astro sync && astro check",
-    "lint": "biome check .",
+    "lint": "biome check --diagnostic-level=error .",
     "format": "biome check --write .",
     "test": "astro build && vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
@@ -30,12 +30,16 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@types/node": "^22.20.8",
+    "@types/three": "0.160.0",
     "cf": "^1.4.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
-    "astro": "^7.5.3"
+    "@fontsource/bagel-fat-one": "^6.0.0",
+    "@fontsource/figtree": "^6.0.0",
+    "astro": "^7.5.3",
+    "three": "0.160.1"
   }
 }

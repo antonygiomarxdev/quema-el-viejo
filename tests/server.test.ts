@@ -22,6 +22,14 @@ it("el mapa sale de la base, con los mismos lugares que los datos de prueba", as
   expect(await response.json()).toEqual(map.map((place) => ({ ...place, gunpowder: 0 })));
 });
 
+it("la portada ya trae el texto, el logo, la cuenta y el mapa, sin esperar al 3D", async () => {
+  const html = await (await server.fetch("/")).text();
+  expect(html).toContain("A las doce del 31, revientan todos.");
+  expect(html.match(/data-countdown/g)).toHaveLength(2);
+  expect(html.match(/class="pin"/g)).toHaveLength(17);
+  expect(html).not.toMatch(/https?:\/\/(cdn|fonts)\./);
+});
+
 it("la portada y las páginas de prueba salen como archivos", async () => {
   for (const path of ["/", "/demo/pieces/", "/demo/burn/", "/demo/map/"]) {
     const response = await server.fetch(path);
