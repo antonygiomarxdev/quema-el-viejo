@@ -40,6 +40,7 @@ Short path: CHANGELOG.md
 Short path: CODE_OF_CONDUCT.md
 Short path: CREDITOS.md
 Short path: LICENSE
+Short path: LICENSE-ART.md
 Short path: SECURITY.md
 Short path: biome.json
 Short path: commitlint.config.js

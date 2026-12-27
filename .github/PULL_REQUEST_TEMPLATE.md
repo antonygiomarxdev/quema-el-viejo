@@ -14,5 +14,6 @@ Tarea: #
 
 - [ ] El pull request va contra `develop`
 - [ ] `pnpm revisar` pasa, o no toqué código
+- [ ] Si mandé un dibujo, mi nombre está en `CREDITOS.md` y acepto que quede con licencia CC BY 4.0
 - [ ] Lo que no hice yo está en `CREDITOS.md`, con su licencia
 - [ ] No hay personas reales, partidos ni marcas

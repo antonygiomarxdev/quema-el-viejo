@@ -34,7 +34,7 @@ Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el 
 
 ## Si no programás
 
-Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te da el crédito. También podés subirlo desde la página de GitHub, con **Add file**.
+Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te pone en los créditos. Al mandarlo aceptás la [licencia de los dibujos](LICENSE-ART.md). También podés subirlo desde la página de GitHub, con **Add file**.
 
 ## Correr el proyecto
 
@@ -117,7 +117,7 @@ Hacé commits pequeños, uno por idea, sin líneas de `Co-Authored-By` ni firmas
 - Tiene que andar bien en un Android modesto con datos móviles.
 - Nada destella más de 3 veces por segundo, para no dañar a personas con epilepsia fotosensible.
 
-Lo que mandás queda bajo la [licencia MIT](LICENSE) del proyecto. También vale el [código de conducta](CODE_OF_CONDUCT.md).
+Tus dibujos quedan con licencia [CC BY 4.0](LICENSE-ART.md): cualquiera los puede usar, pero tiene que nombrarte. Poné tu nombre en [CREDITOS.md](CREDITOS.md) al mandarlos. Todo lo demás queda con la [licencia MIT](LICENSE) del proyecto. También vale el [código de conducta](CODE_OF_CONDUCT.md).
 
 ### Cuidá tu nombre y tu correo
 

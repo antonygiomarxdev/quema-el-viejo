@@ -2,7 +2,7 @@
 
 **Armá tu año viejo, solo o con tu familia, y mírenlo reventar juntos a la medianoche del 31.**
 
-[![Revisión](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml/badge.svg?branch=develop)](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml) [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE) [![Conventional Commits](https://img.shields.io/badge/commits-convencionales-orange)](https://www.conventionalcommits.org/es/v1.0.0/)
+[![Revisión](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml/badge.svg?branch=develop)](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml) [![Código: MIT](https://img.shields.io/badge/código-MIT-blue)](LICENSE) [![Dibujos: CC BY 4.0](https://img.shields.io/badge/dibujos-CC_BY_4.0-blue)](LICENSE-ART.md) [![Conventional Commits](https://img.shields.io/badge/commits-convencionales-orange)](https://www.conventionalcommits.org/es/v1.0.0/)
 
 En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el año. Se arma entre varios: uno trae la camisa, otro el sombrero, y todos compran la pólvora. Esta es esa misma costumbre en una página web, para que también ponga su parte quien está lejos.
 
@@ -131,4 +131,4 @@ Los documentos están organizados con [Scriptorium](https://github.com/antonygio
 
 ## Licencia
 
-[MIT](LICENSE). Lo que viene de otras personas está en [CREDITOS.md](CREDITOS.md).
+El código va con [MIT](LICENSE) y los dibujos con [CC BY 4.0](LICENSE-ART.md), para que siempre se nombre a quien los hizo. Los nombres están en [CREDITOS.md](CREDITOS.md).

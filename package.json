@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Armá tu año viejo, solo o con tu familia, y quemalo a la medianoche del 31",
-  "license": "MIT",
+  "license": "(MIT AND CC-BY-4.0)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/antonygiomarxdev/quema-el-viejo.git"
