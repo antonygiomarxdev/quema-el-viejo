@@ -4,8 +4,6 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 
 | ID | Date | Decision | Goes into |
 |---|---|---|---|
-| D-1 | 2026-12-27 | El proyecto se llama Quemá el Viejo y es una página web. | docs/PRODUCT.md |
-| D-2 | 2026-12-27 | Se arranca con Nicaragua; otros países vienen después. | docs/PRODUCT.md |
 | D-3 | 2026-12-27 | Un viejo se arma solo o en grupo: familia, cuadra, barrio o comunidad. | docs/viejo/PRD.md |
 | D-4 | 2026-12-27 | Hay una cuenta regresiva hasta la medianoche. | docs/viejo/PRD.md |
 | D-5 | 2026-12-27 | La página es de noche, bonita y cuidada. Los colores según la hora del teléfono quedan para después del 31. | docs/visual-guide.md |

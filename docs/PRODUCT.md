@@ -6,7 +6,7 @@ Status: Draft
 
 Quemá el Viejo es una página web para armar un viejo, solo o en grupo, y verlo reventar a la medianoche del 31 de diciembre en Nicaragua. Es para familias y amigos que quieren quemarlo juntos aunque estén lejos. Las reglas que más importan: todos ven la explosión en el mismo instante, nadie necesita cuenta, y lo que se escribe solo se ve con el link.
 
-Last change: 2026-12-27, primer borrador
+Last change: 2026-12-27, con las respuestas sobre la medianoche, la frase y las piezas repetidas
 
 Decisiones que faltan pasar a su documento: [DECISIONS.md](DECISIONS.md). Palabras del proyecto: [GLOSSARY.md](GLOSSARY.md).
 
@@ -33,7 +33,7 @@ flowchart LR
 
 ## 4. Principios
 
-1. **La medianoche es una sola.** Todos ven reventar el mismo viejo en el mismo instante, aunque su teléfono tenga mal la hora.
+1. **La medianoche es una sola.** Es la de Nicaragua, también para quien vive fuera: en Miami sería la 1 AM. Todos ven reventar el viejo en el mismo instante, aunque su teléfono tenga mal la hora.
 2. **Entrar no cuesta nada.** Nadie crea una cuenta, instala algo ni da su correo.
 3. **El viejo es del grupo.** Quien lo creó decide quién entra, y lo que se escribe solo se ve con el link.
 4. **El mapa no señala casas.** Un viejo sale solo si quien lo creó quiere, y nunca más cerca que su departamento.
@@ -44,13 +44,13 @@ flowchart LR
 
 | ID | Nombre | Descripción |
 |---|---|---|
-| UC-1 | Crear un viejo | Alguien le pone nombre y recibe un link de armar, un link de ver y un código privado. |
-| UC-2 | Armarlo en grupo | Cada quien pone una pieza libre o mete pólvora, y se ve quién puso qué. |
+| UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y recibe un link de armar, un link de ver y un código privado. |
+| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. |
 | UC-3 | Esperar la medianoche | Cualquiera con un link ve el viejo y cuánto falta. |
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |
 | UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. |
-| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo. |
+| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, y uno reportado se puede ocultar. |
 
 ## 6. Alcance
 
@@ -80,6 +80,4 @@ En esta versión: Nicaragua, a la medianoche de Managua del 31 de diciembre de 2
 
 ## 10. Open questions
 
-- Q-1 (Owner: define la experiencia de quien vive fuera): ¿el viejo de alguien en Miami revienta a la medianoche de Nicaragua? Recomendación: sí, para que la familia lo vea junta.
-- Q-2 (Owner: define qué se publica): ¿la gente puede escribir una frase libre? Recomendación: sí, visible solo con el link.
-- Q-3 (Owner: define el juego en grupo): si dos quieren poner el sombrero, ¿gana el primero? Recomendación: sí, y quien creó el viejo puede quitarlo.
+Ninguna.
