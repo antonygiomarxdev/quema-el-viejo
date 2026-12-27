@@ -14,14 +14,14 @@
   },
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "dev": "pnpm base:local && vite",
-    "base:local": "wrangler d1 migrations apply quema-el-viejo --local",
+    "dev": "pnpm db:local && vite",
+    "db:local": "wrangler d1 migrations apply quema-el-viejo --local",
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "lint": "biome check .",
-    "formato": "biome check --write .",
+    "format": "biome check --write .",
     "test": "vitest run",
-    "revisar": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "hono": "^5.0.6"

@@ -5,6 +5,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Tomar una tarea](#tomar-una-tarea)
 - [Si no programás](#si-no-programás)
 - [Correr el proyecto](#correr-el-proyecto)
+- [Nombres en inglés, contenido en español](#nombres-en-inglés-contenido-en-español)
 - [Ramas](#ramas)
 - [Commits](#commits)
 - [Mandar tu parte](#mandar-tu-parte)
@@ -13,7 +14,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 
 ## Tomar una tarea
 
-1. Elegí una sin dueño con la etiqueta `se puede empezar ya` y comentá "la tomo". Una por persona a la vez.
+1. Elegí una sin dueño con la etiqueta `ready` y comentá "la tomo". Una por persona a la vez.
 2. Si en 12 horas no hay un avance, la tarea queda libre otra vez. Avisar que no podés también ayuda.
 3. Si algo no se entiende, preguntá en la misma tarea. La respuesta le sirve al siguiente.
 
@@ -23,18 +24,20 @@ Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el 
 
 | Etiqueta | Qué te dice |
 |---|---|
-| `prioridad: crítica` | Sin esto no hay noche del 31 |
-| `prioridad: alta` | Se nota mucho si falta |
-| `prioridad: media` | Mejora la noche, pero se puede vivir sin ella |
-| `prioridad: baja` | Puede esperar |
-| `dificultad: fácil`, `media`, `difícil` | Cuánto cuesta para quien ya conoce el tema |
-| `tipo: ...` | Si es código, diseño, dibujo, animación, textos, sonido o pruebas |
-| `sin programar` | No hace falta saber código |
-| `espera guía visual`, `espera otra tarea` | Todavía no se puede terminar |
+| `priority: critical` | Sin esto no hay noche del 31 |
+| `priority: high` | Se nota mucho si falta |
+| `priority: medium` | Mejora la noche, pero se puede vivir sin ella |
+| `priority: low` | Puede esperar |
+| `difficulty: easy`, `medium`, `hard` | Cuánto cuesta para quien ya conoce el tema |
+| `type: ...` | De qué es: `code`, `design`, `art` (dibujo), `animation`, `copy` (textos), `sound` o `testing` |
+| `ready` | No espera a nadie: se puede empezar ya |
+| `core` | La lleva quien mantiene el proyecto |
+| `no code` | No hace falta saber código |
+| `blocked: design system`, `blocked: other task` | Todavía no se puede terminar |
 
 ## Si no programás
 
-Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te pone en los créditos. Al mandarlo aceptás la [licencia de los dibujos](LICENSE-ART.md). También podés subirlo desde la página de GitHub, con **Add file**.
+Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te pone en los créditos. También podés subirlo desde la página de GitHub, con **Add file**. En los dos casos aceptás la [licencia de los dibujos](LICENSE-ART.md).
 
 ## Correr el proyecto
 
@@ -51,13 +54,35 @@ Abrí la dirección que sale en la terminal. Cada parte tiene su página para pr
 
 | Página | Para qué |
 |---|---|
-| `/demo/piezas` | Ver tu dibujo puesto sobre el viejo |
-| `/demo/quema` | Mover la explosión con una barra |
-| `/demo/mapa` | Probar el mapa con datos inventados |
+| `/demo/pieces` | Ver tu dibujo puesto sobre el viejo |
+| `/demo/burn` | Mover la explosión con una barra |
+| `/demo/map` | Probar el mapa con datos inventados |
 
-Antes de mandar tu parte, corré `pnpm revisar`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm formato` lo arregla solo.
+Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm format` lo arregla solo.
 
-Lo que cada pieza tiene que cumplir está en el [contrato](docs/contrato.md).
+Lo que cada pieza tiene que cumplir está en el [contrato](docs/contract.md).
+
+## Nombres en inglés, contenido en español
+
+Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la gente va en español.
+
+| En inglés | En español |
+|---|---|
+| Archivos y carpetas: `src/pieces/hat/straw.svg` | README, guías y documentos |
+| Código: funciones, variables, tipos, clases de CSS, tablas y rutas | Los textos de la página |
+| Ramas: `feature/straw-hat` | Las tareas y los pull requests |
+| Etiquetas y el alcance de un commit: `feat(hat)` | La descripción del commit, los comentarios y los nombres de las pruebas |
+
+`viejo` se queda igual en todos lados, también en el código: es el nombre de la costumbre y no tiene traducción. Estas son las palabras que más se repiten:
+
+| En el código | Qué es |
+|---|---|
+| `piece`, `part` | La pieza, y la parte del viejo donde va |
+| `head`, `hat`, `shirt`, `pants`, `accessory` | Cabeza, sombrero, camisa, pantalón y accesorio |
+| `gunpowder` | La pólvora |
+| `contribution`, `author` | El aporte, y quién lo puso |
+| `burn`, `burnsAt` | La quema, y el instante en que empieza |
+| `phrase`, `place` | La frase, y el lugar del mapa |
 
 ## Ramas
 
@@ -65,19 +90,19 @@ Usamos Git Flow. Tu rama sale de `develop` y vuelve a `develop`.
 
 ```mermaid
 flowchart LR
-    F["feature/tu-tarea"] --> D["develop"]
+    F["feature/your-task"] --> D["develop"]
     D --> R["release/x.y.z"]
     R --> M["main: lo publicado"]
-    M --> H["hotfix/arreglo-urgente"]
+    M --> H["hotfix/urgent-fix"]
     H --> M
     M --> D
 ```
 
 | Rama | Sale de | Vuelve a | Quién |
 |---|---|---|---|
-| `feature/<nombre>` | `develop` | `develop` | Cualquiera |
+| `feature/<name>` | `develop` | `develop` | Cualquiera |
 | `release/<x.y.z>` | `develop` | `main` y `develop` | Quien mantiene el proyecto |
-| `hotfix/<nombre>` | `main` | `main` y `develop` | Quien mantiene el proyecto |
+| `hotfix/<name>` | `main` | `main` y `develop` | Quien mantiene el proyecto |
 
 A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, como `v0.1.0`.
 
@@ -86,8 +111,8 @@ A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, com
 Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en español y en minúscula:
 
 ```text
-feat(sombrero): agregar sombrero de paja
-fix(mapa): pintar la Costa Caribe Sur
+feat(hat): agregar sombrero de paja
+fix(map): pintar la Costa Caribe Sur
 docs: explicar cómo probar un dibujo
 ```
 
@@ -103,21 +128,21 @@ Hacé commits pequeños, uno por idea, sin líneas de `Co-Authored-By` ni firmas
 
 ## Mandar tu parte
 
-1. Hacé un fork y una rama `feature/<nombre>` desde `develop`.
+1. Hacé un fork y una rama `feature/<name>` desde `develop`.
 2. Abrí el pull request contra `develop`, con una captura o un video corto si se ve en pantalla.
-3. Escribí el título como un commit: `feat(sombrero): agregar sombrero de paja`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
+3. Escribí el título como un commit: `feat(hat): agregar sombrero de paja`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
 4. Esperá la revisión. Si algo falla, el mensaje dice qué arreglar.
 
 ## Reglas para todos
 
 - Sin personas reales, partidos, marcas ni personajes con dueño. El viejo es de todos.
-- Mandá solo dibujos, textos y sonidos hechos por vos, o con licencia libre y anotados en [CREDITOS.md](CREDITOS.md).
+- Mandá solo dibujos, textos y sonidos hechos por vos, o con licencia libre y anotados en [CREDITS.md](CREDITS.md).
 - Nada de claves ni datos de personas en el repo.
 - Los textos van en español de Nicaragua, con vos.
 - Tiene que andar bien en un Android modesto con datos móviles.
 - Nada destella más de 3 veces por segundo, para no dañar a personas con epilepsia fotosensible.
 
-Tus dibujos quedan con licencia [CC BY 4.0](LICENSE-ART.md): cualquiera los puede usar, pero tiene que nombrarte. Poné tu nombre en [CREDITOS.md](CREDITOS.md) al mandarlos. Todo lo demás queda con la [licencia MIT](LICENSE) del proyecto. También vale el [código de conducta](CODE_OF_CONDUCT.md).
+Tus dibujos quedan con licencia [CC BY 4.0](LICENSE-ART.md): cualquiera los puede usar, pero tiene que nombrarte. Poné tu nombre en [CREDITS.md](CREDITS.md) al mandarlos. Todo lo demás queda con la [licencia MIT](LICENSE) del proyecto. También vale el [código de conducta](CODE_OF_CONDUCT.md).
 
 ### Cuidá tu nombre y tu correo
 

@@ -1,20 +1,20 @@
 import { Hono } from "hono";
-import { MEDIANOCHE_NICARAGUA, type PuntoMapa } from "../src/contrato";
+import { type MapPoint, NICARAGUA_MIDNIGHT } from "../src/contract";
 
-export interface Entorno {
-  BASE: D1Database;
+export interface Env {
+  DB: D1Database;
 }
 
-const app = new Hono<{ Bindings: Entorno }>();
+const app = new Hono<{ Bindings: Env }>();
 
-app.get("/api/salud", (c) => c.json({ bien: true }));
+app.get("/api/health", (c) => c.json({ ok: true }));
 
-app.get("/api/mapa", async (c) => {
-  const { results } = await c.env.BASE.prepare("SELECT id, nombre, polvora FROM lugares ORDER BY id").all<
-    Pick<PuntoMapa, "id" | "nombre" | "polvora">
+app.get("/api/map", async (c) => {
+  const { results } = await c.env.DB.prepare("SELECT id, name, gunpowder FROM places ORDER BY id").all<
+    Pick<MapPoint, "id" | "name" | "gunpowder">
   >();
   c.header("Cache-Control", "public, max-age=30");
-  return c.json(results.map((lugar): PuntoMapa => ({ ...lugar, quemaEn: MEDIANOCHE_NICARAGUA })));
+  return c.json(results.map((place): MapPoint => ({ ...place, burnsAt: NICARAGUA_MIDNIGHT })));
 });
 
 export default app;

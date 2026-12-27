@@ -8,7 +8,7 @@ Cubre las imágenes de este repo: las piezas del viejo, la silueta, el logo, el 
 
 Usarlos, cambiarlos y compartirlos, también para ganar dinero, si nombrás a quien los hizo, enlazás la licencia y decís si los cambiaste.
 
-El crédito puede ir así, con el nombre que está en [CREDITOS.md](CREDITOS.md):
+El crédito puede ir así, con el nombre que está en [CREDITS.md](CREDITS.md):
 
 > "Sombrero de paja", de Nombre Apellido, para Quemá el Viejo. CC BY 4.0.
 

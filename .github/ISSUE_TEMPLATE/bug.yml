@@ -1,0 +1,23 @@
+name: Algo falla
+description: Contanos qué no funciona
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué salió. Una captura ayuda mucho.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Teléfono o computadora, y navegador
+      placeholder: Samsung A14, Chrome
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: En qué pantalla
+      options: [Inicio, Armar el viejo, La página del viejo, Quema y cenizas, Mapa, Otra]
