@@ -6,7 +6,6 @@ Tienen licencia [CC BY 4.0](LICENSE-ART.md): quien los use tiene que nombrar a q
 
 | Dibujo | Quién lo hizo |
 |---|---|
-| Piezas de relleno | Quemá el Viejo |
 | Logo "La tilde encendida" | Quemá el Viejo |
 | El viejo en 3D y sus piezas | Quemá el Viejo |
 

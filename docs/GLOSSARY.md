@@ -5,7 +5,7 @@ Una palabra para cada cosa. La revisión falla si una palabra de `Avoid` aparece
 | Term | Meaning | Avoid |
 |---|---|---|
 | Viejo | El muñeco que se arma y se quema el 31. | monigote, avatar |
-| Pieza | Un dibujo que se pone en una parte del viejo, como un sombrero. | sticker, skin |
+| Pieza | Algo que se pone en una parte del viejo, como un sombrero. | sticker, skin |
 | Aporte | Lo que una persona pone en un viejo: una pieza o pólvora. | contribución |
 | Pólvora | Lo que hace más grande la explosión; se suma sin límite de piezas. | puntos, likes |
 | Mensaje | Lo que alguien escribe con su pólvora: qué se va con el viejo. Se abre a medianoche. | comentario, nota |

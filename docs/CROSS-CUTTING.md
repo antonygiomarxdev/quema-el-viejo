@@ -8,4 +8,4 @@ Cada FRD responde fila por fila: aplica, y cómo, o "n/a" con su razón.
 | CC-2 | Privacidad | No se guarda la dirección IP ni la ubicación. El lugar es opcional y nunca es más fino que un departamento. El servidor no manda el texto de un mensaje antes de la medianoche, ni nombres o textos al mapa. | |
 | CC-3 | Accesibilidad | Se usa con teclado y con lector de pantalla, y nada destella más de 3 veces por segundo. | |
 | CC-4 | Idioma | Español de Nicaragua, con vos. Los textos viven en un solo archivo. | |
-| CC-5 | Rendimiento | Una pieza pesa menos de 20 KB, y la quema va fluida en un Android modesto. | `pnpm test` |
+| CC-5 | Rendimiento | El texto y la cuenta regresiva salen sin esperar al 3D, una pieza tiene menos de 20 000 triángulos, y la quema va fluida en un Android modesto. | `pnpm test` |

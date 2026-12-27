@@ -7,44 +7,62 @@
     {
       "n": 1,
       "author": "Juan",
-      "part": "head",
-      "piece": "placeholder"
+      "part": "face",
+      "piece": "happy"
     },
     {
       "n": 2,
       "author": "Juan",
       "part": "hat",
-      "piece": "placeholder"
+      "piece": "strawHat",
+      "color": "powder"
     },
     {
       "n": 3,
       "author": "María",
       "part": "shirt",
-      "piece": "placeholder"
+      "piece": "plaid",
+      "color": "teal"
     },
     {
       "n": 4,
       "author": "Tía Lucía",
       "part": "pants",
-      "piece": "placeholder"
+      "piece": "solid",
+      "color": "indigo"
     },
     {
       "n": 5,
-      "author": "Pedro",
-      "part": "accessory",
-      "piece": "placeholder"
+      "author": "Tía Lucía",
+      "part": "shoes",
+      "piece": "flipFlops"
     },
     {
       "n": 6,
-      "author": "María",
-      "part": "gunpowder",
-      "piece": "firecracker"
+      "author": "Pedro",
+      "part": "props",
+      "piece": "radio"
     },
     {
       "n": 7,
       "author": "Pedro",
+      "part": "sign",
+      "piece": "sign",
+      "text": "Me voy debiendo"
+    },
+    {
+      "n": 8,
+      "author": "María",
       "part": "gunpowder",
-      "piece": "firecracker"
+      "piece": "crackle",
+      "message": null
+    },
+    {
+      "n": 9,
+      "author": "Pedro",
+      "part": "gunpowder",
+      "piece": "rocket",
+      "message": null
     }
   ]
 }
