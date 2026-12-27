@@ -2,7 +2,7 @@
 
 **Armá tu año viejo, solo o con tu familia, y mírenlo reventar juntos a la medianoche del 31.**
 
-[![Revisión](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml/badge.svg?branch=develop)](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/revision.yml) [![Código: MIT](https://img.shields.io/badge/código-MIT-blue)](LICENSE) [![Dibujos: CC BY 4.0](https://img.shields.io/badge/dibujos-CC_BY_4.0-blue)](LICENSE-ART.md) [![Conventional Commits](https://img.shields.io/badge/commits-convencionales-orange)](https://www.conventionalcommits.org/es/v1.0.0/)
+[![Revisión](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/antonygiomarxdev/quema-el-viejo/actions/workflows/ci.yml) [![Código: MIT](https://img.shields.io/badge/código-MIT-blue)](LICENSE) [![Dibujos: CC BY 4.0](https://img.shields.io/badge/dibujos-CC_BY_4.0-blue)](LICENSE-ART.md) [![Conventional Commits](https://img.shields.io/badge/commits-convencionales-orange)](https://www.conventionalcommits.org/es/v1.0.0/)
 
 En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el año. Se arma entre varios: uno trae la camisa, otro el sombrero, y todos compran la pólvora. Esta es esa misma costumbre en una página web, para que también ponga su parte quien está lejos.
 
@@ -34,7 +34,7 @@ No hace falta cuenta ni instalar nada. Lo que se escribe solo lo ve quien tiene 
 Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un teléfono para probar.
 
 1. Leé [cómo participar](CONTRIBUTING.md). Toma dos minutos.
-2. Elegí una [tarea que se puede empezar ya](https://github.com/antonygiomarxdev/quema-el-viejo/issues?q=is%3Aissue+is%3Aopen+label%3A%22se+puede+empezar+ya%22) y comentá "la tomo".
+2. Elegí una [tarea que se puede empezar ya](https://github.com/antonygiomarxdev/quema-el-viejo/issues?q=is%3Aissue+is%3Aopen+label%3Aready) y comentá "la tomo".
 
 ### Lo primero: cómo se ve
 
@@ -68,7 +68,7 @@ El logo, el design system y la landing marcan la línea para todo lo demás. Ya 
 | [La imagen que sale al compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Alta | Fácil | Lunes 28 |
 | [La pantalla de cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) | Alta | Media | Martes 29 |
 
-Todas, con su prioridad y su dificultad, están en [las tareas del repo](https://github.com/antonygiomarxdev/quema-el-viejo/issues). Las que dicen `núcleo` las lleva quien mantiene el proyecto.
+Todas, con su prioridad y su dificultad, están en [las tareas del repo](https://github.com/antonygiomarxdev/quema-el-viejo/issues). Las que dicen `core` las lleva quien mantiene el proyecto.
 
 ## Correrlo en tu computadora
 
@@ -85,10 +85,10 @@ pnpm dev
 |---|---|
 | `pnpm dev` | Levanta la página, el servidor y una base local |
 | `pnpm test` | Revisa las piezas, los datos y el servidor |
-| `pnpm revisar` | Todo lo que se revisa en un pull request |
-| `pnpm formato` | Arregla el formato solo |
+| `pnpm check` | Todo lo que se revisa en un pull request |
+| `pnpm format` | Arregla el formato solo |
 
-Para trabajar en una sola parte están `/demo/piezas`, `/demo/quema` y `/demo/mapa`.
+Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`.
 
 ## Cómo está hecho
 
@@ -113,9 +113,9 @@ flowchart TB
 |---|---|
 | `src/` | La página, las piezas, la quema y el mapa |
 | `worker/` | El servidor |
-| `migraciones/` | Los cambios de la base |
-| `datos-de-prueba/` | Un viejo y un mapa inventados |
-| `docs/` | [El producto](docs/PRODUCT.md), [las decisiones](docs/DECISIONS.md) y [el contrato](docs/contrato.md) entre las piezas |
+| `migrations/` | Los cambios de la base |
+| `fixtures/` | Un viejo y un mapa inventados |
+| `docs/` | [El producto](docs/PRODUCT.md), [las decisiones](docs/DECISIONS.md) y [el contrato](docs/contract.md) entre las piezas |
 
 Los documentos están organizados con [Scriptorium](https://github.com/antonygiomarxdev/scriptorium): primero se escribe qué hace el producto, y después el código.
 
@@ -131,4 +131,4 @@ Los documentos están organizados con [Scriptorium](https://github.com/antonygio
 
 ## Licencia
 
-El código va con [MIT](LICENSE) y los dibujos con [CC BY 4.0](LICENSE-ART.md), para que siempre se nombre a quien los hizo. Los nombres están en [CREDITOS.md](CREDITOS.md).
+El código va con [MIT](LICENSE) y los dibujos con [CC BY 4.0](LICENSE-ART.md), para que siempre se nombre a quien los hizo. Los nombres están en [CREDITS.md](CREDITS.md).

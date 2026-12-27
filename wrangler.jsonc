@@ -10,11 +10,11 @@
   },
   "d1_databases": [
     {
-      "binding": "BASE",
+      "binding": "DB",
       "database_name": "quema-el-viejo",
       // En tu computadora no hace falta una base real
       "database_id": "local",
-      "migrations_dir": "migraciones"
+      "migrations_dir": "migrations"
     }
   ]
 }

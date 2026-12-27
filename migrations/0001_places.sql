@@ -1,13 +1,13 @@
--- Los 15 departamentos y las 2 regiones de Nicaragua. El número es el mismo de docs/contrato.md.
-CREATE TABLE lugares (
+-- Los 15 departamentos y las 2 regiones de Nicaragua. El número es el mismo de docs/contract.md.
+CREATE TABLE places (
   id INTEGER PRIMARY KEY,
-  nombre TEXT NOT NULL,
-  pais TEXT NOT NULL,
-  zona TEXT NOT NULL,
-  polvora INTEGER NOT NULL DEFAULT 0
+  name TEXT NOT NULL,
+  country TEXT NOT NULL,
+  time_zone TEXT NOT NULL,
+  gunpowder INTEGER NOT NULL DEFAULT 0
 );
 
-INSERT INTO lugares (id, nombre, pais, zona) VALUES
+INSERT INTO places (id, name, country, time_zone) VALUES
   (1, 'Boaco', 'NI', 'America/Managua'),
   (2, 'Carazo', 'NI', 'America/Managua'),
   (3, 'Chinandega', 'NI', 'America/Managua'),
