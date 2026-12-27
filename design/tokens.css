@@ -1,0 +1,37 @@
+/* Quemá el Viejo · tokens. Every color comes from here. */
+:root {
+  --night: #0b272e; /* page background */
+  --night-2: #123a42; /* panels */
+  --night-3: #1c4f57; /* tiles and fields */
+  --horizon: #1f6266; /* lower sky */
+  --paper: #fbf1de; /* text and selected state */
+  --paper-2: #b9cfca; /* secondary text */
+  --ink: #1d1524; /* text on paper */
+  --powder: #d8322c; /* primary action, one per screen */
+  --powder-dark: #9d1d20; /* its edge */
+  --ember: #ffb84d; /* light, countdown, focus */
+
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, sans-serif;
+
+  --radius-tile: 14px;
+  --radius-panel: 26px;
+  --fast: 160ms;
+  --spring: 500ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  --light: 1.8s ease;
+}
+/* Another night: only the backgrounds change */
+:root[data-night="plum"] {
+  --night: #24121f;
+  --night-2: #3a1d31;
+  --night-3: #532c47;
+  --horizon: #6b3550;
+  --paper-2: #dcc3cd;
+}
+:root[data-night="indigo"] {
+  --night: #111a3c;
+  --night-2: #1b2a59;
+  --night-3: #2a3d78;
+  --horizon: #33508f;
+  --paper-2: #c0cbe6;
+}
