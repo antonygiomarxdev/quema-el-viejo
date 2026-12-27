@@ -2,32 +2,134 @@
 
 Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 
+- [Tomar una tarea](#tomar-una-tarea)
+- [Si no programás](#si-no-programás)
+- [Correr el proyecto](#correr-el-proyecto)
+- [Ramas](#ramas)
+- [Commits](#commits)
+- [Mandar tu parte](#mandar-tu-parte)
+- [Reglas para todos](#reglas-para-todos)
+- [Documentos del producto](#documentos-del-producto)
+
 ## Tomar una tarea
 
-1. Elegí una sin dueño y comentá "la tomo". Una por persona a la vez.
+1. Elegí una sin dueño con la etiqueta `se puede empezar ya` y comentá "la tomo". Una por persona a la vez.
 2. Si en 12 horas no hay un avance, la tarea queda libre otra vez. Avisar que no podés también ayuda.
-3. Mandá un pull request pequeño, con una captura o un video corto de cómo se ve.
-4. Si algo no se entiende, preguntá en la misma tarea. La respuesta le sirve al siguiente.
+3. Si algo no se entiende, preguntá en la misma tarea. La respuesta le sirve al siguiente.
 
 Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el mediodía del jueves 31 solo entran arreglos urgentes.
 
+### Qué dicen las etiquetas
+
+| Etiqueta | Qué te dice |
+|---|---|
+| `prioridad: crítica` | Sin esto no hay noche del 31 |
+| `prioridad: alta` | Se nota mucho si falta |
+| `prioridad: media` | Mejora la noche, pero se puede vivir sin ella |
+| `prioridad: baja` | Puede esperar |
+| `dificultad: fácil`, `media`, `difícil` | Cuánto cuesta para quien ya conoce el tema |
+| `tipo: ...` | Si es código, diseño, dibujo, animación, textos, sonido o pruebas |
+| `sin programar` | No hace falta saber código |
+| `espera guía visual`, `espera otra tarea` | Todavía no se puede terminar |
+
 ## Si no programás
 
-Podés subir tu archivo desde la página de GitHub, con **Add file**, o arrastrarlo a un comentario de la tarea. Alguien lo pasa a su lugar y te da el crédito.
+Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su lugar y te da el crédito. También podés subirlo desde la página de GitHub, con **Add file**.
+
+## Correr el proyecto
+
+Necesitás [Node](https://nodejs.org) 22.19 o más nuevo, y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
+
+```bash
+git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
+cd quema-el-viejo
+pnpm install
+pnpm dev
+```
+
+Abrí la dirección que sale en la terminal. Cada parte tiene su página para probarla sola:
+
+| Página | Para qué |
+|---|---|
+| `/demo/piezas` | Ver tu dibujo puesto sobre el viejo |
+| `/demo/quema` | Mover la explosión con una barra |
+| `/demo/mapa` | Probar el mapa con datos inventados |
+
+Antes de mandar tu parte, corré `pnpm revisar`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm formato` lo arregla solo.
+
+Lo que cada pieza tiene que cumplir está en el [contrato](docs/contrato.md).
+
+## Ramas
+
+Usamos Git Flow. Tu rama sale de `develop` y vuelve a `develop`.
+
+```mermaid
+flowchart LR
+    F["feature/tu-tarea"] --> D["develop"]
+    D --> R["release/x.y.z"]
+    R --> M["main: lo publicado"]
+    M --> H["hotfix/arreglo-urgente"]
+    H --> M
+    M --> D
+```
+
+| Rama | Sale de | Vuelve a | Quién |
+|---|---|---|---|
+| `feature/<nombre>` | `develop` | `develop` | Cualquiera |
+| `release/<x.y.z>` | `develop` | `main` y `develop` | Quien mantiene el proyecto |
+| `hotfix/<nombre>` | `main` | `main` y `develop` | Quien mantiene el proyecto |
+
+A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, como `v0.1.0`.
+
+## Commits
+
+Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en español y en minúscula:
+
+```text
+feat(sombrero): agregar sombrero de paja
+fix(mapa): pintar la Costa Caribe Sur
+docs: explicar cómo probar un dibujo
+```
+
+| Tipo | Para qué |
+|---|---|
+| `feat` | Algo nuevo |
+| `fix` | Un arreglo |
+| `docs` | Documentos |
+| `test` | Pruebas |
+| `build`, `ci`, `chore` | Configuración |
+
+Hacé commits pequeños, uno por idea, sin líneas de `Co-Authored-By` ni firmas de herramientas.
+
+## Mandar tu parte
+
+1. Hacé un fork y una rama `feature/<nombre>` desde `develop`.
+2. Abrí el pull request contra `develop`, con una captura o un video corto si se ve en pantalla.
+3. Escribí el título como un commit: `feat(sombrero): agregar sombrero de paja`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
+4. Esperá la revisión. Si algo falla, el mensaje dice qué arreglar.
 
 ## Reglas para todos
 
 - Sin personas reales, partidos, marcas ni personajes con dueño. El viejo es de todos.
-- Mandá solo dibujos, textos y sonidos hechos por vos, o con licencia libre y su enlace en `CREDITOS.md`.
+- Mandá solo dibujos, textos y sonidos hechos por vos, o con licencia libre y anotados en [CREDITOS.md](CREDITOS.md).
 - Nada de claves ni datos de personas en el repo.
 - Los textos van en español de Nicaragua, con vos.
 - Tiene que andar bien en un Android modesto con datos móviles.
-- Nada parpadea más de 3 veces por segundo, para no dañar a personas con epilepsia fotosensible.
+- Nada destella más de 3 veces por segundo, para no dañar a personas con epilepsia fotosensible.
 
-## Cuidá tu nombre y tu correo
+Lo que mandás queda bajo la [licencia MIT](LICENSE) del proyecto. También vale el [código de conducta](CODE_OF_CONDUCT.md).
+
+### Cuidá tu nombre y tu correo
 
 Lo que mandás queda público con el nombre y el correo que tengas en Git. Si no querés que se vean, usá el correo privado que te da GitHub en **Settings > Emails**.
 
-## Commits
+## Documentos del producto
 
-Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en commits pequeños. Por ejemplo: `feat(sombrero): agregar sombrero de paja`.
+Qué construimos y por qué está en [`docs/`](docs/PRODUCT.md), organizado con [Scriptorium](https://github.com/antonygiomarxdev/scriptorium): primero se escribe el producto y después el código. Un documento en `Draft` todavía se puede discutir; solo quien mantiene el proyecto lo aprueba.
+
+Para tomar una tarea no necesitás instalar nada de esto: la tarea y el contrato alcanzan. Si vas a cambiar un documento de `docs/`, la revisión del pull request te avisa si algo falta. Para correrla en tu computadora hace falta [Bun](https://bun.sh) y una copia de Scriptorium:
+
+```bash
+bun <scriptorium>/scripts/cli.ts lint .
+bun <scriptorium>/scripts/cli.ts status .
+```
