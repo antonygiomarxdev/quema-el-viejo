@@ -2,6 +2,12 @@
 
 Lo que cambia en cada versión, de la más nueva a la más vieja. Usa el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Sin publicar]
+
+### Agregado
+
+- El producto suma el cartel del viejo, con hasta 34 letras.
+
 ## [0.4.0] - 2026-12-27
 
 ### Agregado
