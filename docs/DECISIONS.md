@@ -14,3 +14,5 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-10 | 2026-12-27 | Los nombres de archivos, carpetas, ramas, código y etiquetas van en inglés; el contenido, en español. | CONTRIBUTING.md |
 | D-14 | 2026-12-27 | La página se hace con Astro en Cloudflare Workers y D1. Lo fijo se genera al construir; la página del viejo y la API, al pedirlas. | docs/tp/TP.md |
 | D-17 | 2026-12-27 | Las piezas del viejo se hacen en 3D, como funciones de `design/doll.js`; quien dibuja manda su dibujo y alguien lo pasa. | docs/contract.md |
+| D-19 | 2026-12-27 | Nadie sube directo a `main`, tampoco quien mantiene el proyecto. Todo entra por pull request, con las pruebas en verde y la revisión de quien mantiene el proyecto. | CONTRIBUTING.md |
+| D-20 | 2026-12-27 | Cada cambio trae su línea para la lista de cambios, con Changesets, y con esas líneas se arma la versión. | CONTRIBUTING.md |
