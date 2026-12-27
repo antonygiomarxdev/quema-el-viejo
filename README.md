@@ -72,7 +72,7 @@ Todas, con su prioridad y su dificultad, están en [las tareas del repo](https:/
 
 ## Correrlo en tu computadora
 
-Necesitás [Node](https://nodejs.org) 22.19 o más nuevo y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
+Necesitás [Node](https://nodejs.org) 22.23.4 o más nuevo y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
 
 ```bash
 git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
@@ -80,6 +80,8 @@ cd quema-el-viejo
 pnpm install
 pnpm dev
 ```
+
+La primera vez pregunta si aplica los cambios a la base local: respondé que sí. Después abrí `http://localhost:4321`.
 
 | Comando | Qué hace |
 |---|---|
@@ -97,11 +99,11 @@ A medianoche el servidor no avisa a nadie. Cada teléfono corrige su hora con la
 ```mermaid
 flowchart TB
     subgraph T["Teléfono"]
-        P["Página: Vite y TypeScript"]
+        P["Página: Astro y TypeScript"]
     end
     subgraph C["Cloudflare"]
-        E["Archivos estáticos: piezas y mapa"]
-        W["Worker con Hono: API"]
+        E["Archivos estáticos: portada, piezas y mapa"]
+        W["Astro en un Worker: página del viejo y API"]
         B[("Base D1")]
     end
     P --> E
@@ -109,10 +111,12 @@ flowchart TB
     W --> B
 ```
 
+La portada y las páginas fijas se generan una sola vez y salen como archivos, que no gastan la cuota del servidor. Solo la página de cada viejo y la API se arman al pedirlas. No hay cuentas: quien crea un viejo recibe un código privado, y los demás entran con el link de armar o el de ver.
+
 | Carpeta | Qué hay |
 |---|---|
 | `src/` | La página, las piezas, la quema y el mapa |
-| `worker/` | El servidor |
+| `src/pages/` | Cada archivo es una dirección; las de `api/` son el servidor |
 | `migrations/` | Los cambios de la base |
 | `fixtures/` | Un viejo y un mapa inventados |
 | `docs/` | [El producto](docs/PRODUCT.md), [las decisiones](docs/DECISIONS.md) y [el contrato](docs/contract.md) entre las piezas |

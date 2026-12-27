@@ -41,7 +41,7 @@ Podés arrastrar tu archivo a un comentario de la tarea, y alguien lo pasa a su 
 
 ## Correr el proyecto
 
-Necesitás [Node](https://nodejs.org) 22.19 o más nuevo, y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
+Necesitás [Node](https://nodejs.org) 22.23.4 o más nuevo, y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
 
 ```bash
 git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
@@ -50,13 +50,22 @@ pnpm install
 pnpm dev
 ```
 
-Abrí la dirección que sale en la terminal. Cada parte tiene su página para probarla sola:
+La primera vez pregunta si aplica los cambios a la base local: respondé que sí. Después abrí `http://localhost:4321`. Cada parte tiene su página para probarla sola:
 
 | Página | Para qué |
 |---|---|
 | `/demo/pieces` | Ver tu dibujo puesto sobre el viejo |
 | `/demo/burn` | Mover la explosión con una barra |
 | `/demo/map` | Probar el mapa con datos inventados |
+
+### Dónde va cada cosa
+
+La página está hecha con [Astro](https://docs.astro.build/es/getting-started/) y corre en Cloudflare, con una base D1.
+
+- **Una página:** un archivo `.astro` en `src/pages/`. Se genera al construir y sale como archivo.
+- **Una ruta de la API:** un archivo `.ts` en `src/pages/api/`, con `export const prerender = false`. La base se usa con `env.DB`, como en `src/pages/api/map.ts`.
+- **Un cambio en la base:** un archivo nuevo en `migrations/`, con el número que sigue. Los que ya están no se tocan.
+- **Lo que corre en el teléfono:** TypeScript en `src/`, y la página lo carga con un `<script>`.
 
 Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm format` lo arregla solo.
 
