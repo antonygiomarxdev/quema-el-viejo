@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 1. **Inicio:** la cuenta regresiva y el botón para hacer tu viejo.
-2. **Armar:** cabeza, camisa, pantalón, sombrero, accesorios y pólvora. Se ve quién puso qué.
+2. **Armar:** cara, pelo, sombrero, ropa, zapatos, accesorios, un cartel y pólvora. Se ve quién puso qué.
 3. **La página del viejo:** el muñeco y cuánto falta.
 4. **Quema y cenizas:** con más pólvora, la explosión es más grande.
 5. **Mapa:** Nicaragua por departamento, solo con quien quiso salir.
@@ -63,7 +63,9 @@ El logo, el design system y la landing marcan la línea para todo lo demás. Ya 
 | [Guion de la prueba de carga](https://github.com/antonygiomarxdev/quema-el-viejo/issues/9) | Alta | Media | k6 o algo parecido | Miércoles 30 |
 | [El sonido de la pólvora](https://github.com/antonygiomarxdev/quema-el-viejo/issues/8) | Baja | Media | Audio, o buscar bien | Miércoles 30 |
 
-### Esperan el design system
+### Piezas y pantallas
+
+El design system ya tiene su primera versión, así que podés ir adelantando. Si dibujás, mandá tu dibujo en la tarea y alguien lo pasa a 3D.
 
 | Tarea | Prioridad | Dificultad | Para cuándo |
 |---|---|---|---|
@@ -80,7 +82,7 @@ Todas, con su prioridad y su dificultad, están en [las tareas del repo](https:/
 Necesitás [Node](https://nodejs.org) 22.23.4 o más nuevo y [pnpm](https://pnpm.io/es/installation). No hace falta una cuenta de Cloudflare.
 
 ```bash
-git clone https://github.com/antonygiomarxdev/quema-el-viejo.git
+git clone -b develop https://github.com/antonygiomarxdev/quema-el-viejo.git
 cd quema-el-viejo
 pnpm install
 pnpm dev
@@ -94,6 +96,8 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 | `pnpm test` | Revisa las piezas, los datos y el servidor |
 | `pnpm check` | Todo lo que se revisa en un pull request |
 | `pnpm format` | Arregla el formato solo |
+
+Si vas a mandar cambios, cloná tu fork en vez de este repo. [Ahí te decimos cómo](CONTRIBUTING.md#mandar-tu-parte).
 
 Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`.
 
