@@ -2,6 +2,23 @@
 
 Lo que cambia en cada versión, de la más nueva a la más vieja. Usa el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.4.0] - 2026-12-27
+
+### Agregado
+
+- La portada, con el logo, la cuenta regresiva y el viejo en 3D. El texto y la cuenta salen sin esperar al 3D.
+- El sistema de diseño y el prototipo, en `design/`.
+- El mapa de Nicaragua con sus 17 lugares, y cómo revienta, en `/demo/map`.
+- El contrato suma pelo, zapatos, cartel y color de la tela.
+
+### Cambiado
+
+- Las piezas del viejo son en 3D y viven en `design/doll.js`. `/demo/pieces` deja ponérselas al viejo.
+
+### Quitado
+
+- Los dibujos de relleno de `src/pieces/`.
+
 ## [0.3.0] - 2026-12-27
 
 ### Cambiado
