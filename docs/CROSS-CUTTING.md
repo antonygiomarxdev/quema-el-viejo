@@ -1,0 +1,11 @@
+# Lo que toca a todo
+
+Cada FRD responde fila por fila: aplica, y cómo, o "n/a" con su razón.
+
+| ID | Concern | Rule | Check |
+|---|---|---|---|
+| CC-1 | Seguridad | Todo lo que llega del navegador se valida en el servidor; una pieza solo se acepta si está en el catálogo. | |
+| CC-2 | Privacidad | No se guarda la dirección IP ni la ubicación. El lugar es opcional y nunca es más fino que un departamento. | |
+| CC-3 | Accesibilidad | Se usa con teclado y con lector de pantalla, y nada destella más de 3 veces por segundo. | |
+| CC-4 | Idioma | Español de Nicaragua, con vos. Los textos viven en un solo archivo. | |
+| CC-5 | Rendimiento | Una pieza pesa menos de 20 KB, y la quema va fluida en un Android modesto. | `pnpm test` |
