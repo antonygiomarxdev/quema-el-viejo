@@ -2,6 +2,12 @@
 
 Lo que cambia en cada versión, de la más nueva a la más vieja. Usa el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.4.2] - 2026-12-27
+
+### Arreglos
+
+- Cada cambio trae su nota, y las versiones se arman solas con esas notas.
+
 ## [0.4.1] - 2026-12-27
 
 ### Agregado
