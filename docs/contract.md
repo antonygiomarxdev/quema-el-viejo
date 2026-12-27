@@ -9,9 +9,9 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/pieces/<part>/` | Un SVG por pieza |
 | `src/burn/` | Explosión, cenizas y sonido |
 | `src/map/` | Dibujo de Nicaragua y su animación |
-| `src/demo/` y `demo/` | Páginas para probar cada parte por separado |
+| `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
-| `worker/` | Páginas y API |
+| `src/pages/` | Páginas y API: cada archivo es una dirección |
 | `migrations/` | Cambios de la base, en orden |
 | `tests/` | Lo que se revisa en cada pull request |
 
@@ -39,6 +39,7 @@ export interface Contribution {
   author: string; // hasta 20 letras
   part: Part;
   piece: string; // nombre del archivo, sin .svg
+  message?: string | null; // solo con pólvora, hasta 60 letras
 }
 
 export interface Viejo {
@@ -55,7 +56,13 @@ export interface MapPoint {
   burnsAt: number;
   gunpowder: number;
 }
+
+export interface MapFigure {
+  pieces: Pick<Contribution, "part" | "piece">[];
+}
 ```
+
+`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado.
 
 La medianoche de Nicaragua es `2027-01-01T06:00:00Z`, o sea `1798783200000`.
 
@@ -113,10 +120,11 @@ Hoy existen `GET /api/map` y `GET /api/health`. Las demás son lo acordado para 
 | `GET /v/:id` | Página del viejo | 60 s |
 | `POST /api/viejos` | Crea un viejo | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
-| `POST /api/viejos/:id/contributions` | Agrega pieza o pólvora; responde 409 si esa parte ya está puesta | No |
+| `POST /api/viejos/:id/contributions` | Agrega pieza o pólvora, con su mensaje; responde 409 si esa parte ya está puesta | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Quien lo creó quita una pieza | No |
 | `DELETE /api/viejos/:id` | Borra el viejo con el código privado | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
+| `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 

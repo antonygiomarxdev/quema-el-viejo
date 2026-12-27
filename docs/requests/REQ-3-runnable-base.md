@@ -25,10 +25,6 @@ Aceptada el 27 de diciembre de 2026. Es base, sin comportamiento de producto, as
 
 Short path: fixtures/map.json
 Short path: fixtures/family-viejo.json
-Short path: demo/map.html
-Short path: demo/pieces.html
-Short path: demo/burn.html
-Short path: index.html
 Short path: migrations/0001_places.sql
 Short path: src/contract.ts
 Short path: src/demo/map.ts
@@ -44,4 +40,3 @@ Short path: src/pieces/pants/placeholder.svg
 Short path: src/pieces/hat/placeholder.svg
 Short path: src/burn/drawBurn.ts
 Short path: src/viejo.ts
-Short path: worker/index.ts

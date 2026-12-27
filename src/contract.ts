@@ -16,6 +16,8 @@ export interface Contribution {
   part: Part;
   /** Nombre del archivo, sin .svg. */
   piece: string;
+  /** Solo con pólvora, hasta 60 letras. Llega en null hasta que pasa `burnsAt`. */
+  message?: string | null;
 }
 
 export interface Viejo {
@@ -34,6 +36,11 @@ export interface MapPoint {
   name: string;
   burnsAt: number;
   gunpowder: number;
+}
+
+/** Un viejo en el mapa: solo el muñeco, sin nombre, textos ni link. */
+export interface MapFigure {
+  pieces: Pick<Contribution, "part" | "piece">[];
 }
 
 /** La medianoche del 31 de diciembre de 2026 en Nicaragua. */

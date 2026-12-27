@@ -8,6 +8,7 @@ Una palabra para cada cosa. La revisión falla si una palabra de `Avoid` aparece
 | Pieza | Un dibujo que se pone en una parte del viejo, como un sombrero. | sticker, skin |
 | Aporte | Lo que una persona pone en un viejo: una pieza o pólvora. | contribución |
 | Pólvora | Lo que hace más grande la explosión; se suma sin límite de piezas. | puntos, likes |
+| Mensaje | Lo que alguien escribe con su pólvora: qué se va con el viejo. Se abre a medianoche. | comentario, nota |
 | Quema | Los 90 segundos que siguen a la medianoche, de la mecha al humo. | show, evento |
 | Link de armar | El que deja poner piezas y pólvora. | link de edición, link privado |
 | Link de ver | El que solo deja mirar. | link público |

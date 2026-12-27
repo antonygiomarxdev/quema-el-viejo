@@ -1,0 +1,13 @@
+---
+import Page from "../../layouts/Page.astro";
+---
+
+<Page title="Piezas">
+  <h1>Piezas dibujadas</h1>
+  <p class="note">Cada archivo de <code>src/pieces</code> aparece aquí, puesto sobre el viejo de relleno.</p>
+  <ul id="gallery" class="gallery"></ul>
+</Page>
+
+<script>
+  import "../../demo/pieces";
+</script>
