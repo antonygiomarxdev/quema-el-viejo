@@ -287,17 +287,44 @@ const DEPARTMENT_COUNTS = {
   "Caribe Sur": 66,
 };
 const departmentPhrase = (c) => (c.startsWith("Caribe") ? "el " : "") + c;
-const NEIGHBOR_NAMES = [
-  "Don Pancho",
-  "La Vieja Chayo",
-  "El Compadre",
-  "Don Goyo",
-  "La Suegra del 26",
-  "Papá Beto",
-  "El Último",
-  "Doña Tina",
-  "El Madrugador",
-];
+/* Sample dolls for the map: only the figure, never a name, a sign or a message. main.js takes their pictures. */
+export const FIGURES = Array.from({ length: 12 }, (_, i) => {
+  const pick = (list, seed) => list[Math.floor(rand(i * 17 + seed) * list.length)],
+    pieces = (part, seed) => pick(Object.keys(PIECES[part].op), seed);
+  return {
+    face: pieces("face", 1),
+    hair: pieces("hair", 2),
+    hat: pieces("hat", 3),
+    hatColor: pick(CLOTH_COLORS, 4),
+    shirt: pieces("shirt", 5),
+    shirtColor: pick(CLOTH_COLORS, 6),
+    pants: pieces("pants", 7),
+    pantsColor: pick(CLOTH_COLORS, 8),
+    shoes: pieces("shoes", 9),
+    props: Object.keys(PIECES.props.op).filter((_, k) => rand(i * 23 + k + 40) > 0.75),
+    sign: "",
+    gifts: [],
+  };
+});
+let own = { key: "", src: "" };
+function ownFigure() {
+  // this doll as others see it on the map: without its sign
+  const key = JSON.stringify({ ...v, name: "", sign: "", department: "" });
+  if (key !== own.key && stage && !exploded) {
+    stage.setDoll({ ...v, sign: "" }, false);
+    own = { key, src: portrait() };
+    stage.setDoll(v, false);
+  }
+  return own.src;
+}
+function figures(department, total) {
+  const mine = v.map && v.department === department ? ownFigure() : "",
+    i = Object.keys(DEPARTMENT_COUNTS).indexOf(department),
+    shown = [0, 1, 2, 3].slice(mine ? 1 : 0).map((k) => (i * 5 + k) % FIGURES.length);
+  return `<ul class="figures" aria-label="Viejos en ${departmentPhrase(department)}">${mine ? `<li class="mine"><img src="${mine}" alt=""><small>El tuyo</small></li>` : ""}${shown
+    .map((k) => `<li>${photo(`figure-${k}`)}</li>`)
+    .join("")}<li class="more"><b>+${total - 4}</b><small>más</small></li></ul>`;
+}
 
 const P = {
   build: () => {
@@ -349,13 +376,14 @@ const P = {
       v.map
         ? `<label class="field" for="department">Tu departamento<select id="department">${Object.keys(DEPARTMENT_COUNTS)
             .map((c) => `<option ${v.department === c ? "selected" : ""}>${c}</option>`)
-            .join("")}</select></label><p class="hint">Solo se ve el departamento, nunca tu casa.</p>`
+            .join(
+              "",
+            )}</select></label><p class="hint">Se ven tu viejo y el departamento. Tu nombre, el cartel y los mensajes no salen.</p>`
         : ""
     }
     <div class="actions">${v.audience === "solo" ? "" : '<button type="button" class="primary" data-action="copy">Copiar el link</button>'}<button type="button" class="${v.audience === "solo" ? "primary" : "secondary"}" data-go="map">Ver el mapa</button></div>`,
   map: () => {
-    const n = DEPARTMENT_COUNTS[selectedDepartment] + (v.map && v.department === selectedDepartment ? 1 : 0),
-      i = Object.keys(DEPARTMENT_COUNTS).indexOf(selectedDepartment);
+    const n = DEPARTMENT_COUNTS[selectedDepartment] + (v.map && v.department === selectedDepartment ? 1 : 0);
     return `${stepNav()}<div class="departments" role="group" aria-label="Departamentos">${Object.keys(
       DEPARTMENT_COUNTS,
     )
@@ -365,7 +393,7 @@ const P = {
       )
       .join(
         "",
-      )}</div><h2>${n} viejos en ${departmentPhrase(selectedDepartment)}</h2><p>${v.map && v.department === selectedDepartment ? `<b>${esc(v.name)}</b>, ` : ""}${[0, 1, 2].map((k) => NEIGHBOR_NAMES[(i * 2 + k * 4) % 9]).join(", ")} y más.</p><p class="hint">Las cantidades y los nombres son de ejemplo.</p><div class="actions">${exploded ? '<button type="button" class="primary" data-action="explodeMap">Ver reventar el mapa</button>' : '<button type="button" class="primary" data-go="midnight">Esperar las doce</button>'}</div>`;
+      )}</div><h2>${n} viejos en ${departmentPhrase(selectedDepartment)}</h2>${figures(selectedDepartment, n)}<p class="hint">Solo los de quien quiso salir. Son de ejemplo.</p><div class="actions">${exploded ? '<button type="button" class="primary" data-action="explodeMap">Ver reventar el mapa</button>' : '<button type="button" class="primary" data-go="midnight">Esperar las doce</button>'}</div>`;
   },
   midnight: () =>
     exploded === "end"
@@ -628,6 +656,7 @@ function finalCountdown() {
 }
 export function explodeNow() {
   if (exploded || !stage) return;
+  if (v.map) ownFigure(); // the map may ask for it once the doll is gone
   exploded = true;
   const a = $("#app"),
     e = $("#stage"),

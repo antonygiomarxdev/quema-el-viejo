@@ -22,6 +22,7 @@ import {
   doll,
   exploded,
   explodeMap,
+  FIGURES,
   go,
   host,
   map,
@@ -284,6 +285,15 @@ async function renderShots() {
     if (i === 1) $("#step-photo-1").src = u;
     await pause();
   }
+  X.resize(240, 300, 1);
+  for (let i = 0; i < FIGURES.length; i++) {
+    X.setDoll(FIGURES[i], false);
+    X.spin = X.spinTarget = i % 2 ? 0.34 : -0.36;
+    X.step(0.001);
+    setThumb(`figure-${i}`, capture());
+    await pause();
+  }
+  X.resize(480, 600, 1);
   X.spin = X.spinTarget = -0.42;
   X.frame = { tall: 3.5, wide: 2.9, y: 3.0, tilt: 0.08 };
   X.setDoll(
