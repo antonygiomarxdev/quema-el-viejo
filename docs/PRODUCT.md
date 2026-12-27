@@ -6,7 +6,7 @@ Status: Draft
 
 Quemá el Viejo es una página web para armar un viejo, solo o en grupo, y verlo reventar a la medianoche del 31 de diciembre en Nicaragua. Es para familias y amigos que quieren quemarlo juntos aunque estén lejos. Las reglas que más importan: todos ven la explosión en el mismo instante, nadie necesita cuenta, y lo que se escribe solo se ve con el link.
 
-Last change: 2026-12-27, con las respuestas sobre la medianoche, la frase y las piezas repetidas
+Last change: 2026-12-27, con los mensajes de la pólvora y los viejos en el mapa
 
 Decisiones que faltan pasar a su documento: [DECISIONS.md](DECISIONS.md). Palabras del proyecto: [GLOSSARY.md](GLOSSARY.md).
 
@@ -36,7 +36,7 @@ flowchart LR
 1. **La medianoche es una sola.** Es la de Nicaragua, también para quien vive fuera: en Miami sería la 1 AM. Todos ven reventar el viejo en el mismo instante, aunque su teléfono tenga mal la hora.
 2. **Entrar no cuesta nada.** Nadie crea una cuenta, instala algo ni da su correo.
 3. **El viejo es del grupo.** Quien lo creó decide quién entra, y lo que se escribe solo se ve con el link.
-4. **El mapa no señala casas.** Un viejo sale solo si quien lo creó quiere, y nunca más cerca que su departamento.
+4. **El mapa no señala casas.** Un viejo sale solo si quien lo creó quiere, viene apagado de entrada, y nunca se ubica más cerca que su departamento.
 5. **Sirve en el teléfono que haya.** Si algo se ve lindo pero traba un Android modesto con datos móviles, no entra.
 6. **Es de todos.** No hay personas reales, partidos ni marcas entre las piezas.
 
@@ -45,16 +45,16 @@ flowchart LR
 | ID | Nombre | Descripción |
 |---|---|---|
 | UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y recibe un link de armar, un link de ver y un código privado. |
-| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. |
+| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. Con la pólvora puede ir un mensaje de hasta 60 letras: qué se va con el viejo. |
 | UC-3 | Esperar la medianoche | Cualquiera con un link ve el viejo y cuánto falta. |
-| UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora. |
+| UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los mensajes. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |
-| UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. |
-| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, y uno reportado se puede ocultar. |
+| UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. Al tocar un departamento se ven los muñecos de quienes aceptaron salir, sin nombres, textos ni links. |
+| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, con su frase y sus mensajes, y uno reportado se puede ocultar. |
 
 ## 6. Alcance
 
-En esta versión: Nicaragua, a la medianoche de Managua del 31 de diciembre de 2026. Después: otros países a su propia medianoche, y colores que siguen la hora del día. Fuera: fotos, mensajes entre personas, cuentas, pagos y avisos.
+En esta versión: Nicaragua, a la medianoche de Managua del 31 de diciembre de 2026. Si el tiempo no alcanza, el mapa sale solo con la pólvora de cada departamento, sin los muñecos. Después: otros países a su propia medianoche, y colores que siguen la hora del día. Fuera: fotos, chat entre personas, cuentas, pagos y avisos.
 
 ## 7. Partes
 
