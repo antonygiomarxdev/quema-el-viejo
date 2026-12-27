@@ -8,7 +8,10 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Nombres en inglés, contenido en español](#nombres-en-inglés-contenido-en-español)
 - [Ramas](#ramas)
 - [Commits](#commits)
+- [La nota de cambio](#la-nota-de-cambio)
 - [Mandar tu parte](#mandar-tu-parte)
+- [Cómo se acepta un cambio](#cómo-se-acepta-un-cambio)
+- [Sacar una versión](#sacar-una-versión)
 - [Reglas para todos](#reglas-para-todos)
 - [Documentos del producto](#documentos-del-producto)
 
@@ -118,7 +121,7 @@ flowchart LR
 | `release/<x.y.z>` | `develop` | `main` y `develop` | Quien mantiene el proyecto |
 | `hotfix/<name>` | `main` | `main` y `develop` | Quien mantiene el proyecto |
 
-A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, como `v0.1.0`.
+A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, como `v0.5.0`, y la etiqueta se crea sola.
 
 ## Commits
 
@@ -140,12 +143,59 @@ docs: explicar cómo probar un dibujo
 
 Hacé commits pequeños, uno por idea, sin líneas de `Co-Authored-By` ni firmas de herramientas.
 
+## La nota de cambio
+
+Es un archivito que dice, en una línea, qué cambia para quien usa la página. Con esas notas se arma la lista de cambios de cada versión.
+
+```bash
+pnpm changeset
+```
+
+Pregunta de qué tamaño es el cambio y qué dice la nota. Escribila para alguien que no programa, por ejemplo: "El mapa se puede tocar con el dedo". Subí el archivo que aparece en `.changeset/` junto con tu cambio.
+
+| Tamaño | Cuándo |
+|---|---|
+| `patch` | Un arreglo |
+| `minor` | Algo nuevo |
+| `major` | No se usa antes del 31 |
+
+Hace falta si cambia algo que se ve o se usa. Para documentos, pruebas o configuración, no. Si solo mandás un dibujo, o esto te enreda, no lo hagás: la revisión te lo recuerda, pero no frena nada, y la nota la escribe quien revisa.
+
 ## Mandar tu parte
 
 1. Hacé un fork y una rama `feature/<name>` desde `develop`.
 2. Abrí el pull request contra `develop`, con una captura o un video corto si se ve en pantalla.
 3. Escribí el título como un commit: `feat(hat): agregar sombrero de paja`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
 4. Esperá la revisión. Si algo falla, el mensaje dice qué arreglar.
+
+Si es tu primer aporte, las pruebas esperan a que quien mantiene el proyecto las deje correr. Es normal, no hiciste nada mal.
+
+## Cómo se acepta un cambio
+
+```mermaid
+flowchart LR
+    A["Tu pull request a develop"] --> B{"¿Pasan las pruebas?"}
+    B -- No --> C["Arreglás y subís otra vez"] --> B
+    B -- Sí --> D{"¿Lo aprueba quien mantiene el proyecto?"}
+    D -- Pide algo --> C
+    D -- Sí --> E["Entra a develop como un solo commit"]
+```
+
+- Nadie sube directo a `main` ni a `develop`, tampoco quien mantiene el proyecto. Todo entra por pull request.
+- Las pruebas tienen que pasar, y los comentarios de la revisión tienen que quedar resueltos.
+- Si subís algo después de la aprobación, hace falta aprobarlo otra vez.
+- GitHub no deja que alguien apruebe su propio pull request. Por eso los de quien mantiene el proyecto entran sin una segunda persona, pero con las pruebas en verde.
+
+## Sacar una versión
+
+Esto lo hace quien mantiene el proyecto.
+
+1. Sacá `release/<x.y.z>` de `develop` y corré `pnpm release:version`. Junta las notas en [CHANGELOG.md](CHANGELOG.md), sube el número de versión y borra las notas usadas.
+2. Si el número que salió no es el de la rama, cambiale el nombre a la rama.
+3. Abrí el pull request contra `main` y aceptalo con **Create a merge commit**. La etiqueta de la versión se crea sola.
+4. Abrí otro de `main` a `develop`, también con **Create a merge commit**, para que las dos ramas sigan juntas.
+
+Nada se publica en npm: Changesets aquí solo lleva la versión y la lista de cambios.
 
 ## Reglas para todos
 

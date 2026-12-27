@@ -96,6 +96,7 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 | `pnpm test` | Revisa las piezas, los datos y el servidor |
 | `pnpm check` | Todo lo que se revisa en un pull request |
 | `pnpm format` | Arregla el formato solo |
+| `pnpm changeset` | Escribe la nota de cambio de lo que hiciste |
 
 Si vas a mandar cambios, cloná tu fork en vez de este repo. [Ahí te decimos cómo](CONTRIBUTING.md#mandar-tu-parte).
 
