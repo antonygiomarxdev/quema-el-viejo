@@ -22,6 +22,7 @@
     "format": "biome check --write .",
     "test": "astro build && vitest run",
     "photos": "node scripts/photos.mjs",
+    "card": "node scripts/card.mjs",
     "changeset": "changeset",
     "release:version": "changeset version && node scripts/changelog.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
