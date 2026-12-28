@@ -1,5 +1,5 @@
 import "./burn.css";
-import { FUSE, POWDER, playSound, programOf, SHOW, WISHES } from "../../design/doll.js";
+import { FUSE, POWDER, playSound, programOf, SHOW, SILENCE, turnAt, WISHES } from "../../design/doll.js";
 import { whenInSync } from "../clock";
 import type { Contribution, Viejo } from "../contract";
 import { el } from "../el";
@@ -78,6 +78,9 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   let isSoon = false;
   let isClosed = false;
   let hasAsked = false;
+  /** Only for a scene that doesn't follow the clock. */
+  let hasBurst = false;
+  let lastTurn: Program["turns"][number] | undefined;
   let waitingSince: number | null = null;
   let isHeld = false;
   let drawn = "";
@@ -111,11 +114,35 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     plan();
     const doll = toDoll(viejo.contributions);
     scene?.setDoll(doll, false);
-    scene?.explode(doll.gifts, { program, clock: () => seconds(), seed: viejo.id, sound: playSound });
+    if (scene?.followsClock)
+      scene.explode(doll.gifts, { program, clock: () => seconds(), seed: viejo.id, sound: playSound });
   };
+  /**
+   * The night with a scene that keeps its own time: a taste of each gunpowder on its turn, and then him. Without
+   * gunpowder that scene takes exactly SILENCE to swell and burst, so he bursts at midnight. tests/burn.test.ts checks it.
+   */
+  const burnByHand = (second: number) => {
+    if (!scene || hasBurst) return;
+    if (second >= SILENCE) {
+      hasBurst = true;
+      // What already went off isn't there anymore
+      scene.setDoll({ ...toDoll(viejo.contributions), gifts: [] }, false);
+      scene.explode([], { sound: playSound, dawn: paintLight });
+      return paintLight();
+    }
+    const turn = turnAt(program.turns, second);
+    if (turn === lastTurn) return;
+    lastTurn = turn;
+    // It can only show one at a time: the biggest
+    const gift = gifts[turn?.gifts.at(-1) ?? -1];
+    if (gift) scene.show(gift.piece, playSound);
+  };
+  /** That scene breaks the day at its own time too, and here it comes after the wishes. */
+  const paintLight = () => scene?.setLight(stage === "dawn" || stage === "ashes" ? "day" : "night");
   /** Back to how he was: to see it again, or because the server says it isn't time yet. */
   const putOut = () => {
-    isLit = false;
+    isLit = hasBurst = false;
+    lastTurn = undefined;
     plan();
     scene?.setDoll(toDoll(viejo.contributions), false);
   };
@@ -198,9 +225,10 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     if (isOn) document.body.dataset.burn = next;
     else delete document.body.dataset.burn;
     if (scene) scene.below = isOn ? WORDS / innerHeight : 0;
-    // In between, the scene says the color. Without 3D nobody else does
-    if (!scene || [before, next].includes("ashes") || !isOn)
+    // In between, a scene that follows the clock says the color. Without it nobody else does
+    if (!scene?.followsClock || [before, next].includes("ashes") || !isOn)
       paintSky(next === "dawn" || next === "ashes" ? DAY : NIGHT);
+    if (hasBurst) paintLight();
     box.hidden = !isOn;
     ashes.hidden = next !== "ashes";
     if (next === "ashes") drawEnd();
@@ -242,6 +270,7 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     const next = stageAt(program, second);
     if (next !== stage) enter(next);
     if (stage === "fuse") burnFuse(second);
+    if (isLit && !scene?.followsClock) burnByHand(second);
 
     if (second > STAY_AWAKE && stage !== "ashes") release ??= keepAwake();
     else {

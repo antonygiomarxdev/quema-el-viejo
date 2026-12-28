@@ -11,6 +11,8 @@ export interface ExplodeOptions {
   /** The same one gives the same explosion on every phone. */
   seed?: string;
   sound?: (name: string, loud?: number) => void;
+  /** When day breaks. Only a scene that keeps its own time calls it: with `followsClock`, the program says. */
+  dawn?: () => void;
 }
 
 /** What the page uses from the 3D scene in design/doll.js. */
@@ -47,10 +49,13 @@ export interface Scene {
   resize(width: number, height: number, dpr?: number): void;
   /** The whole night, from the minute before midnight to the ashes. */
   explode(gifts: Doll["gifts"], options?: ExplodeOptions): number;
+  setLight(name: "night" | "day"): void;
   /** How much of the fuse has burned, from 0 to 1. */
   setFuse(burned: number): void;
   /** Gets the pieces ready to fly. A few seconds ahead, so nothing is made at midnight. */
   ready(): void;
+  /** Whether `explode` goes by its program and its clock. If not, the page sets off each thing at its second. */
+  followsClock?: boolean;
   /** Whether it draws the countdown in the sky itself. If not, the page does. */
   countsDown?: boolean;
   step(seconds: number): void;
