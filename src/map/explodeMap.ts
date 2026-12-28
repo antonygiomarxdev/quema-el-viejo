@@ -1,4 +1,4 @@
-const COLORS = ["var(--ember)", "var(--powder)", "#ff8fa3", "#fbf1de", "#7fe3d8"];
+const COLORS = ["var(--ember)", "var(--brick)", "#c98084", "var(--text)", "#4f9285"];
 
 /** Hace reventar el mapa que está dentro de un elemento. De muestra: la hora de cada lugar es la tarea 20 del repo. */
 export function explodeMap(container: Element) {

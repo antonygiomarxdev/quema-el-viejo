@@ -13,7 +13,7 @@ const loadScene = async () => {
   try {
     const [{ mountDoll, takePhotos }] = await Promise.all([
       import("./scene"),
-      document.fonts?.load('40px "Bagel Fat One"').catch(() => []),
+      document.fonts?.load('40px "Permanent Marker"').catch(() => []),
     ]);
     mountDoll(slot);
     const photos = document.querySelector("#how-it-works");
