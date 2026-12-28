@@ -231,8 +231,8 @@ export class Effects {
     o.w.set(any(9), any(9), 0);
   }
   smoke(p, size, op = 0.4, rise = 1) {
-    if (this.mute) return;
-    if (this.amount < 0.5 && random() > this.amount * 1.4) return;
+    if (this.mute) return null;
+    if (this.amount < 0.5 && random() > this.amount * 1.4) return null;
     this.m = (this.m + 1) % this.smokes.length;
     const s = this.smokes[this.m];
     s.visible = true;
@@ -246,6 +246,7 @@ export class Effects {
       spin: any(0.7),
       v: at(any(0.8), (0.35 + random() * 0.7) * rise, any(0.6)),
     };
+    return s;
   }
   /* Never more than three strong flashes per second: the rest stay soft, because of photosensitive epilepsy */
   light(p, k, size) {

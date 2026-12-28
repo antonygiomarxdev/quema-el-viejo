@@ -189,7 +189,7 @@ const MIXES = {
   // everything stops at once, and the light of the town goes into him
   pull: (loud) => {
     hush();
-    noise(1.35, 0.3 * loud, 240, "bandpass", 1.2, 1500);
+    noise(1.35, 0.2 * loud, 240, "bandpass", 1.2, 1500);
     tone(5200, 5150, 1.9, 0.008 * loud);
   },
   heart: (loud) => {
