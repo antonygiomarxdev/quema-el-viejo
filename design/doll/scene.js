@@ -377,6 +377,7 @@ const firstLevel = () => {
 const FRAME = { tall: 5.2, wide: 4.75, y: 1.55 };
 const GROUND = -0.36;
 const POINTS = 1.25e6;
+const FLAT = new THREE.Quaternion();
 /* More than this behind the clock, it catches up without drawing or sound */
 const LATE = 0.5;
 /* The last seconds of catching up do move the sparks, so the first frame already has the ones it should */
@@ -990,7 +991,15 @@ export class DollScene {
       this.flying.push(q);
       return q;
     };
-    if (this.doll.hat !== "none") hold(this.hat, "hat");
+    if (this.doll.hat !== "none") {
+      // he was wearing it tilted, and it has to land flat
+      const up = V(0, 1, 0).applyQuaternion(this.hat.getWorldQuaternion(new THREE.Quaternion())),
+        q = hold(this.hat, "hat");
+      q.flat = new THREE.Quaternion().setFromUnitVectors(up, V(0, 1, 0));
+      q.o.quaternion.copy(q.flat);
+      q.low = box.setFromObject(q.o, true).min.y - q.from.y;
+      q.o.quaternion.identity();
+    }
     if (this.sign) hold(this.sign, "sign");
     let i = 0;
     for (const g of this.pieces) {
@@ -1289,18 +1298,19 @@ export class DollScene {
       const hat = q.kind === "hat",
         x = Math.min(1, q.t / (hat ? 3.1 : 1.5)),
         s = x * x * (3 - 2 * x),
-        end = this.world.localToWorld(hat ? V(0.06, 0.7 - q.low, -0.44) : V(-0.72, 0.36, 0.98));
+        end = this.world.localToWorld(hat ? V(0.04, 0.59 - q.low, -0.44) : V(-0.72, 0.36, 0.98));
       p.lerpVectors(q.from, end, s);
       p.y += (hat ? 4.4 : 2.6) * x * (1 - x);
       q.spin ??= this.world.rotation.y;
       const turn = this.world.rotation.y - q.spin;
-      if (hat)
+      if (hat) {
         q.o.rotation.set(
           Math.sin(q.t * 3) * 0.45 * (1 - x) + 0.05 * s,
           q.t * 1.8 * (1 - x) + turn,
           Math.cos(q.t * 2.6) * 0.35 * (1 - x) - 0.04 * s,
         );
-      else q.o.rotation.set(-6.283 * s - 0.2 * s, turn - 0.25 * s, 0.1 * s);
+        q.o.quaternion.multiply(FLAT.identity().slerp(q.flat, s));
+      } else q.o.rotation.set(-6.283 * s - 0.2 * s, turn - 0.25 * s, 0.1 * s);
       return true;
     });
     if (this.ash.visible) this.smolder(dt);

@@ -292,7 +292,7 @@ export const POWDER = {
         // once around him, higher and wider, until it is over his head
         V(
           mix(from.x, 0, k * k) + Math.sin(k * Math.PI * 2) * -side * 1.35,
-          0.12 + k ** 1.2 * 4.75,
+          0.12 + k ** 1.2 * 4.65,
           mix(from.z, 0.2, k) + Math.sin(k * Math.PI) * 1.1,
         );
       sound("butterfly");
@@ -379,7 +379,7 @@ export const POWDER = {
           n = Math.round(190 * Math.max(0.4, fx.amount)),
           dots = Array.from({ length: n }, (_, i) => {
             const w = wings((i / n) * 2);
-            return V(q.x + (i < n / 2 ? 1 : -1) * w[0] * 1.45, q.y + w[1] * 1.45, q.z);
+            return V(q.x + (i < n / 2 ? 1 : -1) * w[0] * 1.25, q.y + w[1] * 1.25, q.z);
           });
         fx.draw(dots, q, { hold: 0.6, size: 10, colors: WINGS, fall: 1.4, reach: 0.5 });
         fx.burst(q, 40, 2.4, ["#fff0c8", "#ffd27a"], 6, 8, 0.8);

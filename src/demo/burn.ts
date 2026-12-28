@@ -55,7 +55,7 @@ function sample(gunpowder: string[]): Viejo {
 const many = (n: number) => Array.from({ length: n }, (_, i) => powders[(i * 7) % powders.length] ?? "crackle");
 const SAMPLES: [string, Viejo][] = [
   ["Con de todo", sample(powders)],
-  ["Con poquita", sample(["crackle", "fountain"])],
+  ["Con poquita", sample(["crackle", "butterfly"])],
   ["Con muchísima", sample(many(120))],
   ["Sin pólvora", sample([])],
 ];

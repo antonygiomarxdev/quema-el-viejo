@@ -186,7 +186,8 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     else document.body.dataset.burn = next;
     if (scene) scene.below = next === "waiting" ? 0 : WORDS / innerHeight;
     // In between, the scene says the color. Without 3D nobody else does
-    if (!scene || [before, next].includes("ashes") || next === "waiting") paintSky(next === "dawn" || next === "ashes" ? DAY : NIGHT);
+    if (!scene || [before, next].includes("ashes") || next === "waiting")
+      paintSky(next === "dawn" || next === "ashes" ? DAY : NIGHT);
     box.hidden = next === "waiting";
     ashes.hidden = next !== "ashes";
     if (next === "ashes") drawEnd();
