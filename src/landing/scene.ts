@@ -12,6 +12,14 @@ export interface Scene {
   level: number;
   /** Milliseconds between the last two frames drawn. */
   gap: number;
+  /** Called once, when the first good frame is on the canvas. */
+  onShown?: () => void;
+  /** What stands on the sidewalk: the viejo himself. */
+  body: { visible: boolean };
+  cam: {
+    setViewOffset(width: number, height: number, x: number, y: number, wide: number, tall: number): void;
+    clearViewOffset(): void;
+  };
   r: {
     dispose(): void;
     forceContextLoss(): void;
@@ -40,15 +48,20 @@ export interface Scene {
 export const createScene = (canvas: HTMLCanvasElement, options = {}) =>
   new DollScene(canvas, options) as unknown as Scene;
 
-/** Milliseconds until he greets whoever just arrived. */
+/** Milliseconds he takes to greet whoever just arrived. */
 const HELLO = 1400;
 
-/** Mounts a viejo in 3D and pauses it when out of view. Throws if the phone can't do 3D. */
+/** Mounts a viejo in 3D over the still picture of the slot, if it has one, and pauses it when out of view. Throws if the phone can't do 3D. */
 export async function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "El viejo en 3D, sentado en la acera con su cartel");
   const scene = createScene(canvas);
+  scene.onShown = () => {
+    canvas.classList.add("shown");
+    setTimeout(() => scene.greet(), HELLO); // so nobody takes him for a picture
+    setTimeout(() => slot.querySelector(".poster")?.remove(), 1000);
+  };
   await scene.enter(doll);
   slot.append(canvas);
   scene.turnWith(slot, () => scene.greet());
@@ -66,6 +79,5 @@ export async function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
     update();
   }).observe(slot);
   document.addEventListener("visibilitychange", update);
-  setTimeout(() => scene.greet(), HELLO); // so nobody takes him for a picture
   return scene;
 }

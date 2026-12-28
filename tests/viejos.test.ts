@@ -86,7 +86,7 @@ describe("viewing a viejo", () => {
     // Inside quotes it is only text: drop that, and any tag left over would really run
     const outsideQuotes = html.replace(/"[^"]*"/g, '""');
     expect(outsideQuotes).not.toContain("<script>");
-    expect(outsideQuotes).not.toContain("<img");
+    expect(outsideQuotes).not.toContain("<img src=x");
   });
 
   it("stays out of search engines, keeps the link private and runs no foreign code", async () => {

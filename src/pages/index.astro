@@ -6,6 +6,7 @@ import points from "../../fixtures/map.json";
 import Countdown from "../landing/Countdown.astro";
 import { SHOWCASE } from "../landing/dolls";
 import Photo from "../landing/Photo.astro";
+import Poster from "../landing/Poster.astro";
 import Base from "../layouts/Base.astro";
 import { mapSvg } from "../map/mapSvg";
 
@@ -25,7 +26,7 @@ const NOTES = [
         <h1 set:html={LOGO.horizontal()} />
         <p>Armalo con tu gente. A las doce del 31, revientan todos.</p>
       </div>
-      <div class="hero-doll" id="hero-slot"></div>
+      <div class="hero-doll" id="hero-slot"><Poster name="hero" /></div>
       <div class="hero-actions">
         <Countdown />
         <a class="primary" href="/new">Armar mi viejo</a>
