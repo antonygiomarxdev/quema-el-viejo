@@ -14,6 +14,10 @@ export const RECORDINGS = {
   launch: { takes: 1, volume: 0.5, vary: 0.12 },
   quake: { takes: 1, volume: 1, vary: 0.03 },
   boom: { takes: 1, volume: 1, vary: 0 },
+  butterfly: { takes: 1, volume: 0.5, vary: 0.04 },
+  glitter: { takes: 1, volume: 0.55, vary: 0.05 },
+  far: { takes: 3, volume: 0.9, vary: 0.12 },
+  rooster: { takes: 1, volume: 0.5, vary: 0 },
 };
 const fileOf = (name, take) => new URL(`../sounds/${name}-${take}.mp3`, import.meta.url).href;
 
@@ -92,6 +96,15 @@ export const SOUNDS = {
     noise(1.9, 0.75, 650);
     tone(95, 28, 1.1, 0.7);
   },
+  // the mariposa, spinning faster and faster
+  butterfly: () => {
+    noise(3, 0.12, 5200, "bandpass", 0.4);
+    tone(260, 1500, 3, 0.05, "triangle");
+  },
+  // little lights that crackle as they fall
+  glitter: () => noise(1.6, 0.1, 8000, "highpass", 0.1),
+  // the ones from other streets
+  far: () => noise(1.2, 0.3, 320),
   tick: () => tone(880, 700, 0.08, 0.1, "triangle"),
 };
 
@@ -122,7 +135,7 @@ async function load(name, take) {
   }
 }
 /* A random take, but not the last one played */
-function record(name, takes) {
+function record(name, takes, loud) {
   const { ctx } = board;
   const { volume, vary } = RECORDINGS[name];
   const others = takes.filter((t) => t !== board.last[name]);
@@ -132,17 +145,18 @@ function record(name, takes) {
   const gain = ctx.createGain();
   source.buffer = take;
   source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
-  gain.gain.value = volume * (1 - Math.random() * vary);
+  gain.gain.value = loud * volume * (1 - Math.random() * vary);
   source.connect(gain).connect(board.out);
   source.start();
 }
 
-export function playSound(name) {
+/* `loud` goes from 0 to 1 */
+export function playSound(name, loud = 1) {
   if (!board.on) return;
   try {
     open();
     const takes = board.loaded[name];
-    if (takes) record(name, takes);
+    if (takes) record(name, takes, loud);
     else SOUNDS[name]?.();
   } catch {
     /* no sound here */
