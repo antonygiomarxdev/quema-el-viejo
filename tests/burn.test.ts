@@ -300,12 +300,9 @@ describe("with a 3D that keeps its own time", () => {
 
   it("the 3D takes from SILENCE to midnight to burst", () => {
     const queue: [number, () => void][] = [];
-    const doll = new Proxy(
-      { fx: { amount: 1, calm: 1, later: (time: number, run: () => void) => queue.push([time, run]) } },
-      {
-        get: (target, key) => Reflect.get(target, key) ?? (() => {}),
-      },
-    );
+    const fx = { amount: 1, calm: 1, later: (time: number, run: () => void) => queue.push([time, run]) };
+    // Only the times matter: everything else he is asked to do does nothing
+    const doll = new Proxy({ fx, burned: false }, { get: (own, key) => Reflect.get(own, key) ?? (() => {}) });
     const boom = () => {
       throw new Error("boom");
     };
