@@ -9,6 +9,7 @@ type Lanterns = {
   warmth: number;
   low: number;
   top: number;
+  wide: number;
   him: { cx: number; half: number };
   measure(): void;
   show(names: number[]): void;
@@ -64,8 +65,12 @@ export function mountWishes(app: App): View {
       height: `${whole.height}px`,
     });
     Object.assign(back.style, { width: `${whole.width}px`, height: `${whole.height}px` });
-    const words = page.querySelector("header")?.getBoundingClientRect().bottom ?? all.top;
-    lanterns.top = (words - all.top) / whole.height;
+    // The box of what is written over the sky, and not of the whole header, which is wider
+    const words = document.createRange();
+    words.selectNodeContents(page.querySelector("header") ?? page);
+    const box = words.getBoundingClientRect();
+    lanterns.top = Math.max(0, box.bottom - all.top) / whole.height;
+    lanterns.wide = box.width / whole.width;
     arrange();
     scene.draw();
   };

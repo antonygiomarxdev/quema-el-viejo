@@ -103,3 +103,17 @@ it("with reduced motion they appear in place and stay still", () => {
   expect([...wishes.a.spot.array.slice(0, 4)]).toEqual(before);
   expect(scene.fx.spark).not.toHaveBeenCalled();
 });
+
+it("none ends up behind the name or the phrase", () => {
+  const wishes = new Wishes(makeScene());
+  Object.assign(wishes, { top: 0.12, wide: 0.62 });
+  wishes.show(upTo(200));
+  run(wishes, 0.1);
+  for (const { name, pos } of wishes.list) {
+    const { x, y } = pos.clone().project(wishes.scene.cam);
+    const [across, down] = [(x + 1) / 2, (1 - y) / 2];
+    expect(down > 0.12 || Math.abs(across - 0.5) > 0.31, `${name}: ${across.toFixed(2)}, ${down.toFixed(2)}`).toBe(
+      true,
+    );
+  }
+});

@@ -146,7 +146,9 @@ export class Wishes {
     this.list = [];
     this.warmth = 0;
     this.turns = 0;
-    this.top = 0; // where the words over the sky end, from 0 to 1
+    // the words over the sky: where they end and how wide they are, both from 0 to 1
+    this.top = 0;
+    this.wide = 0;
     const sheet = new THREE.PlaneGeometry(1, 1, 30, 12),
       g = new THREE.InstancedBufferGeometry();
     g.index = sheet.index;
@@ -296,7 +298,7 @@ export class Wishes {
         [1.74, 4.1, -0.4],
         [1.4, 5.25, -1.3],
       ][rank];
-      return into.set(x * one.side, y, z);
+      return into.set(x * one.side, Math.min(y, this.ceiling), z);
     }
     const r = rank - 2,
       far = this.reach(rank) / this.away,
@@ -307,14 +309,18 @@ export class Wishes {
     y = this.low - 0.075 - (this.low - 0.09) * (0.1 + 0.9 * y ** mix(0.75, 1.9, deep));
     x = 0.03 + x * 0.94;
     const { cx, hat, half } = this.him;
-    // the big ones leave the name of the viejo alone
-    if (y < this.top && deep < 0.4 && Math.abs(x - 0.5) < 0.34) x = x < 0.5 ? x * 0.4 : 1 - (1 - x) * 0.4;
-    else if (y < this.top && Math.abs(x - 0.5) < 0.36) y = this.top + (hat - this.top) * (y / this.top);
     // nobody's wish ends up hidden behind him
     if (y > hat && deep > 0.35 && Math.abs(x - cx) < half && chance(r, 8) < 0.62)
       y = 0.02 + (hat - 0.03) * chance(r, 9) ** 0.8;
     else if (y > hat && Math.abs(x - cx) < half)
       x = x < cx ? (x / cx) * (cx - half) : 1 - ((1 - x) / (1 - cx)) * (1 - cx - half);
+    // and none goes behind the words: the big ones step aside, and the rest go right under them
+    const room = 0.11 / far;
+    if (y < this.top + room && Math.abs(x - 0.5) < this.wide / 2 + room) {
+      const side = (1 - this.wide) / 2 - room;
+      if (deep < 0.4 && side > room) x = x < 0.5 ? mix(room, side, one.put[0]) : 1 - mix(room, side, one.put[0]);
+      else y = this.top + room + Math.max(0.02, hat - this.top - room) * chance(r, 4);
+    }
     return this.ray(x, y, into)
       .multiplyScalar(Math.min(REACH, far * this.away))
       .add(this.scene.cam.position);
@@ -341,6 +347,8 @@ export class Wishes {
     point(b, 1, 1).sub(a);
     point(c, -1, -1).sub(a);
     this.away = cam.position.length();
+    // how high the closest ones can go without touching the words
+    this.ceiling = this.top ? this.ray(0.5, this.top, d).multiplyScalar(this.away).add(cam.position).y - 0.9 : 9;
     const on = (x, y, z) => d.set(x, y, z).project(cam);
     const cx = (on(0, 2, 0).x + 1) / 2;
     this.him = { cx, half: (on(1.45, 2, 0).x + 1) / 2 - cx, hat: (1 - on(0, 4.4, 0).y) / 2 };
