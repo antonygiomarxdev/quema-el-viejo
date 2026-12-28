@@ -620,6 +620,7 @@ export class DollScene {
     const mine = this.r.compileAsync(this.s, this.cam).then(() => {
       if (this.waiting !== mine) return;
       this.waiting = null;
+      this.raw = [...this.r.info.programs];
       this.steady();
       if (!this.live) this.draw();
     });
@@ -1347,6 +1348,10 @@ export class DollScene {
     this.r.shadowMap.needsUpdate = this.rest ? !this.n : !this.n || !this.live || this.swift;
     if (this.frozen) this.frozen();
     else this.r.render(this.s, this.cam);
+    // the first time a finish is used its parts are looked up, which a slow phone notices: one per picture, ahead of time
+    const next = this.raw?.pop();
+    next?.getUniforms();
+    next?.getAttributes();
     if (this.shown) return;
     this.shown = true;
     this.onShown?.();

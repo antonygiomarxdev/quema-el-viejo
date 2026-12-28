@@ -106,6 +106,8 @@ export class Blast {
     this.sky = new Sky(scene);
     for (const o of [this.sky.papers, this.sky.halos]) o.visible = false;
     scene.extras.push(this);
+    // everything here gets ready now, and not the first time it shows, in the middle of the show
+    scene.prepare();
   }
   start(at) {
     const { s, street } = this;
@@ -292,20 +294,10 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     });
 
   /* ---------- The blow ---------- */
+  // coming apart takes a slow phone a couple of frames: it happens as the picture freezes, where no one can tell
   cue(0, () => {
-    s.tempo = 0.0001;
-    s.frozen = () => blast.still(0);
-  });
-  cue(BLOW / 2, () => {
-    s.frozen = () => blast.still(1);
-  });
-  cue(BLOW, () => {
-    s.frozen = null;
-    s.tempo = 0.55;
     s.inside = s.swellTo = s.trembling = 0;
     s.motion.stare = 0;
-    s.lightTo("night", 0.1);
-    fx.life.fill(0);
     s.launch();
     s.ash.visible = false;
     for (const q of s.flying) {
@@ -316,6 +308,17 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
       q.past = false;
     }
     lens(blast);
+    s.tempo = 0.0001;
+    s.frozen = () => blast.still(0);
+  });
+  cue(BLOW / 2, () => {
+    s.frozen = () => blast.still(1);
+  });
+  cue(BLOW, () => {
+    s.frozen = null;
+    s.tempo = 0.55;
+    s.lightTo("night", 0.1);
+    fx.life.fill(0);
     const p = V(0, 1.7, -0.2);
     // the heart of the fire, white, and the lumps that come out of it in every direction
     const lumps = s.level > 1 ? 30 : 46;
