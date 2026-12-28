@@ -1,273 +1,63 @@
-/* Quemá el Viejo · prototype. Other people's data is sample data. */
-import { CLOTH_COLORS, DollScene, DYES, PIECES, POWDER, rand } from "./doll.js";
+/* El prototipo: seis pantallas para probar cómo se siente la web. No guarda ni manda nada */
+import {
+  CLOTH_COLORS,
+  CLOTH_NAMES,
+  DollScene,
+  DYES,
+  FULL,
+  isSoundOn,
+  PIECES,
+  POWDER,
+  playSound,
+  setSound,
+  wakeSound,
+} from "./doll.js";
+import { LOGO } from "./logo.js";
 import { MAP_DATA } from "./map-data.js";
 
-const $ = (q, r = document) => r.querySelector(q),
-  $$ = (q, r = document) => [...r.querySelectorAll(q)];
-
-export { $, $$ };
-
-const esc = (t) =>
-  String(t).replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
-export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const MIDNIGHT = Date.UTC(2027, 0, 1, 6); // midnight in Nicaragua
-for (const s of $$(".volcano"))
-  s.innerHTML =
-    '<path transform="translate(236 74) scale(.84 .85)" d="M-300 500V430C-40 440 200 350 360 215C430 155 478 84 506 60C516 52 530 58 541 54C552 50 566 56 575 67C650 170 740 330 900 390C1010 420 1100 410 1240 420V500Z"/><path d="M0 500V452C200 424 380 452 600 457C820 442 1000 472 1200 442V500Z"/>' +
-    Array.from(
-      { length: 40 },
-      (_, i) =>
-        `<circle cx="${(rand(i) * 1200).toFixed(0)}" cy="${(462 + rand(i + 60) * 32).toFixed(0)}" r="${(1 + rand(i + 9) * 1.3).toFixed(1)}" opacity="${(0.3 + rand(i + 3) * 0.5).toFixed(2)}"/>`,
-    ).join("");
-
-export const SAMPLE_GIFTS = [
-  { who: "Tía Nubia", what: "Las deudas del súper", type: "rocket" },
-  { who: "Kevin, el primo", what: "La clase de mate", type: "crackle" },
-  { who: "La abuela", what: "El dolor de rodilla", type: "romanCandle" },
-];
-export const DEFAULT_DOLL = {
-  face: "happy",
-  hair: "mustache",
-  hat: "strawHat",
-  hatColor: "powder",
-  shirt: "plaid",
-  shirtColor: "teal",
-  pants: "solid",
-  pantsColor: "indigo",
-  shoes: "flipFlops",
-  props: ["firecrackerNecklace", "nacatamal", "radio"],
-  sign: "",
+const $ = (q) => document.querySelector(q),
+  $$ = (q) => [...document.querySelectorAll(q)];
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const MIDNIGHT = Date.UTC(2027, 0, 1, 6); // medianoche en Nicaragua
+const doll = {
   name: "Don Chepe",
-  gifts: SAMPLE_GIFTS,
-  audience: "family",
   map: false,
-  department: "Managua",
+  place: "Managua",
+  face: "calm",
+  hair: "beard",
+  hat: "cap",
+  hatColor: "indigo",
+  shirt: "jacket",
+  shirtColor: "brick",
+  pants: "solid",
+  pantsColor: "navy",
+  shoes: "sneakers",
+  props: ["glasses", "pocketRockets"],
+  sign: "Me voy debiendo",
+  gifts: [
+    { type: "rocket", who: "Tía Nubia", what: "Las deudas del súper" },
+    { type: "strip", who: "Kevin, el primo", what: "La clase de mate" },
+    { type: "fountain", who: "La abuela", what: "El dolor de rodilla" },
+    { type: "triangle", who: "Marcela", what: "Los lunes" },
+  ],
 };
-let v = structuredClone(DEFAULT_DOLL),
-  step = "landing",
-  category = "face",
-  history = [],
-  soundOn = true,
-  isGuest = false,
-  selectedPowder = "fountain",
-  draft = { what: "", who: "" },
-  selectedDepartment = "Managua",
-  exploded = false;
-
-export { CLOTH_NAMES, exploded, step, v as doll };
-export const setStep = (name) => {
-  step = name;
+const SIGNS = ["Me voy debiendo", "Adiós 2026", "No fui yo", "Sin rencores"];
+/* Las pestañas de Armar: qué parte escoge cada una y qué tan cerca se ve */
+const TABS = {
+  hat: ["Cabeza", { tall: 3.5, wide: 3.2, y: 2.35 }],
+  hair: ["Barba", { tall: 3.3, wide: 3.1, y: 2.3 }],
+  shirt: ["Saco", { tall: 4.9, wide: 4.6, y: 1.6 }],
+  props: ["Detalles", { tall: 4.2, wide: 3.9, y: 1.95 }],
+  sign: ["Cartel", { tall: 4.1, wide: 3.7, y: 1.75 }],
 };
-export const setGuest = (value) => {
-  isGuest = value;
+const FRAMES = {
+  home: { tall: 5.0, wide: 4.75, y: 1.5 },
+  powder: { tall: 4.9, wide: 4.75, y: 1.45 },
+  share: { tall: 5.1, wide: 4.75, y: 1.5 },
+  midnight: { tall: 5.2, wide: 4.75, y: 1.6 },
 };
-export const clearExplosion = () => {
-  exploded = false;
-};
-try {
-  const g = JSON.parse(localStorage.getItem("quema-el-viejo"));
-  if (g) v = { ...v, ...g };
-} catch {}
-const save = () => {
-  try {
-    localStorage.setItem("quema-el-viejo", JSON.stringify(v));
-  } catch {}
-};
-export let stage = null;
-try {
-  stage = new DollScene($("#doll-canvas"));
-  stage.setDoll(v, false);
-} catch (e) {
-  console.warn(e);
-  $("#doll-canvas").hidden = true;
-  $("#hero-slot").innerHTML = '<p class="no-webgl">Este navegador no pudo abrir el 3D. Probá en otro.</p>';
-}
-export const THUMBS = {}; // filled by main.js
-
-/* ---------- One canvas, moved between hosts ---------- */
-export let host = null;
-const sizeObserver = new ResizeObserver(() => {
-  if (stage && host) {
-    stage.resize(host.clientWidth, host.clientHeight);
-    stage.draw();
-  }
-});
-export function mountCanvas(el, frame) {
-  if (!stage) return;
-  stage.frame = frame || null;
-  if (host !== el) {
-    if (host) sizeObserver.unobserve(host);
-    host = el;
-    el.prepend($("#doll-canvas"));
-    sizeObserver.observe(el);
-  }
-  stage.resize(el.clientWidth, el.clientHeight);
-  stage.start();
-}
-if (stage) for (const q of ["#hero-slot", "#workshop-slot", "#stage"]) stage.enableSpin($(q));
-document.addEventListener(
-  "visibilitychange",
-  () => stage && (document.hidden ? stage.stop() : host && !$("#doll-canvas").hidden && stage.start()),
-);
-
-/* ---------- Synthesized sound ---------- */
-let AC = null,
-  noise = null;
-export function playSound(t) {
-  if (!soundOn) return;
-  try {
-    AC ||= new AudioContext();
-    if (!noise) {
-      noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-  } catch {
-    return;
-  }
-  const n = AC.currentTime,
-    R = (dur, vol, f, type = "lowpass", sube = 0) => {
-      const s = AC.createBufferSource(),
-        q = AC.createBiquadFilter(),
-        g = AC.createGain();
-      s.buffer = noise;
-      q.type = type;
-      q.frequency.setValueAtTime(f, n);
-      q.frequency.exponentialRampToValueAtTime(Math.max(60, f * 0.2), n + dur);
-      g.gain.setValueAtTime(sube ? 0.0001 : vol, n);
-      if (sube) g.gain.linearRampToValueAtTime(vol, n + sube);
-      g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
-      s.connect(q).connect(g).connect(AC.destination);
-      s.start(n, Math.random());
-      s.stop(n + dur);
-    };
-  const T = (a, b, dur, vol, w = "sine") => {
-    const o = AC.createOscillator(),
-      g = AC.createGain();
-    o.type = w;
-    o.frequency.setValueAtTime(a, n);
-    o.frequency.exponentialRampToValueAtTime(b, n + dur);
-    g.gain.setValueAtTime(vol, n);
-    g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
-    o.connect(g).connect(AC.destination);
-    o.start(n);
-    o.stop(n + dur);
-  };
-  (
-    ({
-      pop: () => R(0.09, 0.22, 3800, "bandpass"),
-      burst: () => {
-        R(0.7, 0.4, 900);
-        T(130, 45, 0.4, 0.35);
-      },
-      whistle: () => T(500, 2300, 0.62, 0.06),
-      hiss: () => R(1.7, 0.13, 6500, "highpass", 0.1),
-      plop: () => {
-        T(190, 70, 0.16, 0.28);
-        R(0.12, 0.12, 1500);
-      },
-      boom: () => {
-        R(1.9, 0.75, 650);
-        T(95, 28, 1.1, 0.7);
-      },
-      tick: () => T(880, 700, 0.08, 0.1, "triangle"),
-    })[t] || (() => {})
-  )();
-}
-const updateSoundButton = () => {
-  const b = $("#soundOn");
-  b.setAttribute("aria-pressed", soundOn);
-  $(".on", b).style.display = soundOn ? "" : "none";
-  $(".off", b).style.display = soundOn ? "none" : "";
-};
-$("#soundOn").onclick = () => {
-  soundOn = !soundOn;
-  updateSoundButton();
-  if (soundOn) playSound("tick");
-};
-updateSoundButton();
-
-/* ---------- Countdown ---------- */
-const digits = (n) =>
-  String(n)
-    .padStart(2, "0")
-    .split("")
-    .map((d) => `<i>${d}</i>`)
-    .join("");
-export function updateCountdowns() {
-  const s = Math.max(0, Math.floor((MIDNIGHT - Date.now()) / 1000)),
-    p = [
-      [Math.floor(s / 86400), "días"],
-      [Math.floor(s / 3600) % 24, "horas"],
-      [Math.floor(s / 60) % 60, "min"],
-      [s % 60, "seg"],
-    ];
-  $$("[data-countdown]").forEach((el) => {
-    if (!el.firstChild) el.innerHTML = p.map((x) => `<div><b></b>${x[1]}</div>`).join("");
-    $$("b", el).forEach((b, i) => {
-      const h = digits(p[i][0]);
-      if (b.innerHTML !== h) b.innerHTML = h;
-    });
-  });
-  if (s === 0 && Date.now() - MIDNIGHT < 3000 && step === "midnight" && !exploded) explodeNow();
-}
-setInterval(updateCountdowns, 500);
-
-let toastTimer;
-const toast = (t) => {
-  $(".toast")?.remove();
-  const d = document.createElement("div");
-  d.className = "toast enter";
-  d.setAttribute("role", "status");
-  d.textContent = t;
-  document.body.append(d);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => d.remove(), 3200);
-};
-export const copyText = (t, ok) =>
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
-    () => toast(ok),
-    () => toast("No se pudo copiar. Seleccioná el texto."),
-  );
-
-/* ---------- Screens ---------- */
-export const STEPS = [
-  ["build", "Armar"],
-  ["powder", "Pólvora"],
-  ["share", "Compartir"],
-  ["map", "Mapa"],
-  ["midnight", "Las doce"],
-];
-const stepNav = () => {
-  const i = STEPS.findIndex((p) => p[0] === step);
-  return `<nav class="steps" aria-label="Pasos">${STEPS.map((p, j) => `<button type="button" data-go="${p[0]}" class="${j < i ? "done" : ""}" ${j === i ? 'aria-current="step"' : ""}>${p[1]}</button>`).join("")}</nav>`;
-};
-const photo = (k) => (THUMBS[k] ? `<img src="${THUMBS[k]}" alt="" data-thumb="${k}">` : `<i data-thumb="${k}"></i>`);
-export const tile = (k, name, on, attrs) =>
-  `<button type="button" class="tile" aria-pressed="${on}" ${attrs}>${photo(k)}${name}</button>`;
-const TABS = [
-  ["face", "Cara"],
-  ["hair", "Pelo"],
-  ["hat", "Cabeza"],
-  ["shirt", "Ropa"],
-  ["pants", "Pantalón"],
-  ["shoes", "Pies"],
-  ["props", "Cosas"],
-  ["sign", "Cartel"],
-];
-const COLOR = { hat: "hatColor", shirt: "shirtColor", pants: "pantsColor" },
-  CLOTH_NAMES = {
-    powder: "Rojo",
-    mango: "Mango",
-    pink: "Rosado",
-    teal: "Verde agua",
-    indigo: "Añil",
-    leaf: "Verde hoja",
-    white: "Blanco",
-    ink: "Negro",
-  };
-const SIGN_IDEAS = ["Me voy debiendo", "Fui el 2026", "Ya no vuelvo", "Aquí va lo malo"];
-const DEPARTMENT_COUNTS = {
+const SCREENS = { home: "Portada", build: "Armar", powder: "Pólvora", map: "Mapa", midnight: "Las doce" };
+const PLACES = {
   Managua: 412,
   León: 138,
   Chinandega: 97,
@@ -286,497 +76,446 @@ const DEPARTMENT_COUNTS = {
   "Caribe Norte": 38,
   "Caribe Sur": 66,
 };
-const departmentPhrase = (c) => (c.startsWith("Caribe") ? "el " : "") + c;
-/* Sample dolls for the map: only the figure, never a name, a sign or a message. main.js takes their pictures. */
-export const FIGURES = Array.from({ length: 12 }, (_, i) => {
-  const pick = (list, seed) => list[Math.floor(rand(i * 17 + seed) * list.length)],
-    pieces = (part, seed) => pick(Object.keys(PIECES[part].op), seed);
-  return {
-    face: pieces("face", 1),
-    hair: pieces("hair", 2),
-    hat: pieces("hat", 3),
-    hatColor: pick(CLOTH_COLORS, 4),
-    shirt: pieces("shirt", 5),
-    shirtColor: pick(CLOTH_COLORS, 6),
-    pants: pieces("pants", 7),
-    pantsColor: pick(CLOTH_COLORS, 8),
-    shoes: pieces("shoes", 9),
-    props: Object.keys(PIECES.props.op).filter((_, k) => rand(i * 23 + k + 40) > 0.75),
-    sign: "",
-    gifts: [],
-  };
-});
-let own = { key: "", src: "" };
-function ownFigure() {
-  // this doll as others see it on the map: without its sign
-  const key = JSON.stringify({ ...v, name: "", sign: "", department: "" });
-  if (key !== own.key && stage && !exploded) {
-    stage.setDoll({ ...v, sign: "" }, false);
-    own = { key, src: portrait() };
-    stage.setDoll(v, false);
-  }
-  return own.src;
-}
-function figures(department, total) {
-  const mine = v.map && v.department === department ? ownFigure() : "",
-    i = Object.keys(DEPARTMENT_COUNTS).indexOf(department),
-    shown = [0, 1, 2, 3].slice(mine ? 1 : 0).map((k) => (i * 5 + k) % FIGURES.length);
-  return `<ul class="figures" aria-label="Viejos en ${departmentPhrase(department)}">${mine ? `<li class="mine"><img src="${mine}" alt=""><small>El tuyo</small></li>` : ""}${shown
-    .map((k) => `<li>${photo(`figure-${k}`)}</li>`)
-    .join("")}<li class="more"><b>+${total - 4}</b><small>más</small></li></ul>`;
-}
+// viejos de ejemplo para el mapa: solo la figura, nunca un nombre, un cartel ni un mensaje
+const OTHERS = [
+  { hat: "strawHat", hatColor: "bone", hair: "mustache", shirtColor: "jade", props: ["firecrackers"] },
+  { hat: "none", hair: "longMustache", shirtColor: "indigo", props: ["glasses", "scarf"] },
+  { hat: "partyHat", hatColor: "rose", face: "asleep", shirtColor: "ochre", pantsColor: "brick", props: [] },
+];
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  none: icon('<circle cx="12" cy="12" r="9"/><path d="M5.8 18.2 18.2 5.8"/>'),
+  night: icon('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>'),
+  day: icon(
+    '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  ),
+  on: icon('<path d="M4 10v4h3l5 4V6l-5 4ZM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'),
+  off: icon('<path d="M4 10v4h3l5 4V6l-5 4ZM16 10l5 5M21 10l-5 5"/>'),
+};
 
-const P = {
+const scene = new DollScene($("#doll"));
+let screen = "home",
+  tab = "hat",
+  powder = "rocket",
+  draft = { what: "", who: "" },
+  place = "Managua",
+  burned = "",
+  own = null,
+  theme = "night";
+const pictures = {};
+$("#logo").innerHTML = LOGO.horizontal("currentColor", "#e0953f");
+
+/* ---------- Fotos: salen todas del mismo 3D ---------- */
+const picture = (part, piece) =>
+  (pictures[part + piece] ||= scene.photo(part, piece, part === "hat" ? "bone" : "brick"));
+const tile = (k, name, src, on, many) =>
+  `<button type="button" data-option="${k}" ${many ? `aria-pressed="${on}"` : `role="radio" aria-checked="${on}"`}>${src ? `<img src="${src}" alt="">` : ICONS.none}<span>${name}</span></button>`;
+
+/* ---------- Pantallas ---------- */
+const VIEWS = {
+  home: () =>
+    `<p id="when"></p><a class="main" href="#build">Armar mi viejo</a><a class="quiet" href="#powder">Me pasaron un link</a>`,
   build: () => {
-    let c;
-    if (category === "sign")
-      c = `<label class="field" for="sign">¿Qué dice el cartel?<input id="sign" maxlength="34" value="${esc(v.sign)}" placeholder="Me voy debiendo"></label><div class="row">${SIGN_IDEAS.map((f) => `<button type="button" class="secondary" data-phrase="${f}">${f}</button>`).join("")}</div>`;
-    else {
-      const d = PIECES[category];
-      c = `<div class="tiles">${Object.entries(d.op)
-        .map(([k, o]) =>
-          tile(category + "-" + k, o[0], d.multiple ? v.props.includes(k) : v[category] === k, `data-op="${k}"`),
-        )
-        .join("")}</div>`;
-      if (d.color && !(category === "hat" && v.hat === "none"))
-        c += `<div class="cloths" role="group" aria-label="Color">${CLOTH_COLORS.map((t) => `<button type="button" style="--k:${DYES[t]}" data-cloth="${t}" aria-label="${CLOTH_NAMES[t]}" aria-pressed="${v[COLOR[category]] === t}"></button>`).join("")}</div>`;
-    }
-    return `${stepNav()}<div class="tabs" role="tablist" aria-label="Partes">${TABS.map(([k, n]) => `<button type="button" role="tab" data-category="${k}" aria-selected="${category === k}">${n}</button>`).join("")}</div>${c}<div class="row"><button type="button" class="secondary" data-action="undo" ${history.length ? "" : "disabled"}>Deshacer</button><button type="button" class="secondary" data-action="surprise">Sorpresa</button></div><div class="actions"><button type="button" class="primary" data-go="powder">Meterle pólvora</button></div>`;
+    const many = tab === "props",
+      dyed = tab === "hat" || tab === "shirt",
+      list = tab === "sign" ? null : Object.entries(PIECES[tab].op);
+    const options = !list
+      ? SIGNS.map(
+          (t) =>
+            `<button type="button" data-option="${t}" role="radio" aria-checked="${doll.sign === t}"><q>${t}</q></button>`,
+        ).join("")
+      : list.length < 2
+        ? "" // con una sola pieza no hay nada que escoger
+        : list
+            .map(([k, [n]]) =>
+              tile(k, n, k !== "none" && picture(tab, k), many ? doll.props.includes(k) : doll[tab] === k, many),
+            )
+            .join("");
+    return `<div class="tabs" role="tablist" aria-label="Piezas">${Object.entries(TABS)
+      .map(([k, [n]]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`)
+      .join("")}</div>
+      ${options ? `<div class="options">${options}</div>` : ""}
+      ${tab === "sign" ? `<label>Escribí el tuyo<input id="sign" maxlength="34" value="${esc(doll.sign)}"></label>` : ""}
+      ${dyed ? `<div class="dots" role="radiogroup" aria-label="Color">${CLOTH_COLORS.map((k) => `<button type="button" role="radio" data-color="${k}" aria-checked="${doll[`${tab}Color`] === k}" aria-label="${CLOTH_NAMES[k]}"><i style="--c:${DYES[k]}"></i></button>`).join("")}</div>` : ""}
+      <a class="main" href="#powder">Meterle pólvora</a>`;
   },
   powder: () => {
-    const lleno = v.gifts.length >= 8;
-    return `${stepNav()}<h2>${isGuest ? "Metele tu pólvora a " + esc(v.name) : "Metele tu pólvora"}</h2><p class="hint">Cada quien mete la suya. Lo que escribás se lee a las doce.</p>
-    ${
-      lleno
-        ? "<p><b>Ya no le cabe más pólvora.</b></p>"
-        : `<div class="tiles">${Object.entries(POWDER)
-            .map(([k, p]) => tile("powder-" + k, p.n, selectedPowder === k, `data-powder="${k}"`))
-            .join(
-              "",
-            )}</div><label class="field" for="what">¿Qué se va con el viejo?<input id="what" maxlength="60" value="${esc(draft.what)}" placeholder="Las deudas del súper"></label><label class="field" for="who">Tu nombre<input id="who" maxlength="24" value="${esc(draft.who)}" placeholder="Como te dicen en tu casa"></label><button type="button" class="secondary" data-action="addPowder">Meter ${POWDER[selectedPowder].n.toLowerCase()}</button>`
+    const full = doll.gifts.length >= FULL;
+    return `${
+      full
+        ? "<p>Ya no le cabe más pólvora.</p>"
+        : `<div class="options">${Object.entries(POWDER)
+            .map(([k, { name: n }]) => tile(k, n, picture("gunpowder", k), powder === k))
+            .join("")}</div>
+      <div class="pair"><label>¿Qué se va con él?<input id="what" maxlength="60" value="${esc(draft.what)}" placeholder="Las deudas del súper"></label>
+      <label>Tu nombre<input id="who" maxlength="20" value="${esc(draft.who)}" placeholder="Tía Nubia"></label></div>
+      <button type="button" class="main" data-do="add">Meter ${POWDER[powder].name.toLowerCase()}</button>`
     }
-    <ul class="gift-list" aria-label="Pólvora guardada">${v.gifts.map((a, i) => `<li>${photo("powder-" + a.type)}<span>${esc(a.who)}<small>${a.mine ? esc(a.what) : "Se lee a las doce"}</small></span>${a.mine ? `<button type="button" data-remove="${i}">Sacar</button>` : ""}</li>`).join("")}</ul>${v.gifts.some((a) => !a.mine) ? '<p class="hint">La familia es de ejemplo.</p>' : ""}<div class="actions"><button type="button" class="primary" data-go="share">${isGuest ? "Listo" : "Llamar a los demás"}</button></div>`;
+      <p class="note" id="inside">${doll.gifts.length} adentro. Lo que escriben se lee a las doce.</p>
+      <a class="quiet" href="#share">Llamar a los demás</a>`;
   },
   share:
-    () => `${stepNav()}<h2>¿Con quién lo quemás?</h2><div class="audiences" role="radiogroup" aria-label="Con quién">${[
-      ["solo", "Solo yo", "Nadie más lo ve"],
-      ["family", "Mi familia", "Entran con tu link"],
-      ["block", "Mi cuadra", "Entran con tu link"],
-      ["anyone", "Quien quiera", "Cualquiera le mete pólvora"],
-    ]
-      .map(
-        ([k, n, d]) =>
-          `<button type="button" class="tile" role="radio" data-audience="${k}" aria-checked="${v.audience === k}">${n}<small>${d}</small></button>`,
-      )
-      .join("")}</div>
-    <label class="field" for="name">¿Cómo se llama?<input id="name" maxlength="22" value="${esc(v.name)}"></label>
-    ${v.audience === "solo" ? "" : `<div class="share-card" id="share-card"><img alt="Retrato de tu viejo" src="${portrait()}"><div><b>${esc(v.name || "El viejo")}</b><span>Metele tu pólvora antes de las doce del 31.</span></div></div><p class="hint">Así llega el link al chat.</p>`}
-    <label class="switch"><input type="checkbox" id="on-map" ${v.map ? "checked" : ""}><span></span><span>Ponerlo en el mapa</span></label>
-    ${
-      v.map
-        ? `<label class="field" for="department">Tu departamento<select id="department">${Object.keys(DEPARTMENT_COUNTS)
-            .map((c) => `<option ${v.department === c ? "selected" : ""}>${c}</option>`)
-            .join(
-              "",
-            )}</select></label><p class="hint">Se ven tu viejo y el departamento. Tu nombre, el cartel y los mensajes no salen.</p>`
-        : ""
-    }
-    <div class="actions">${v.audience === "solo" ? "" : '<button type="button" class="primary" data-action="copy">Copiar el link</button>'}<button type="button" class="${v.audience === "solo" ? "primary" : "secondary"}" data-go="map">Ver el mapa</button></div>`,
+    () => `<div class="card"><img src="${portrait()}" alt="Tu viejo"><div><b>${esc(doll.name || "El viejo")}</b><span>Metele tu pólvora antes de las doce del 31.</span></div></div>
+      <label>¿Cómo se llama?<input id="name" maxlength="24" value="${esc(doll.name)}"></label>
+      <label class="switch"><input type="checkbox" id="onmap" ${doll.map ? "checked" : ""}><span>Ponerlo en el mapa<small>Solo se ve la figura, sin nombre ni mensajes</small></span></label>
+      ${
+        doll.map
+          ? `<label>Tu departamento<select id="place">${Object.keys(PLACES)
+              .map((p) => `<option ${p === doll.place ? "selected" : ""}>${p}</option>`)
+              .join("")}</select></label>`
+          : ""
+      }
+      <button type="button" class="main" data-do="copy">Copiar el link</button><a class="quiet" href="#map">Ver el mapa</a>`,
   map: () => {
-    const n = DEPARTMENT_COUNTS[selectedDepartment] + (v.map && v.department === selectedDepartment ? 1 : 0);
-    return `${stepNav()}<div class="departments" role="group" aria-label="Departamentos">${Object.keys(
-      DEPARTMENT_COUNTS,
-    )
-      .map(
-        (c) =>
-          `<button type="button" class="secondary" data-department="${c}" aria-pressed="${c === selectedDepartment}">${c}</button>`,
+    const mine = doll.map && doll.place === place,
+      n = PLACES[place] + (mine ? 1 : 0);
+    return `<h2>${n} viejos en ${place.startsWith("Caribe") ? "el " : ""}${place}</h2>
+      <div class="figures">${mine ? `<figure><img src="${portrait()}" alt=""><figcaption>El tuyo</figcaption></figure>` : ""}${OTHERS.slice(
+        0,
+        mine ? 2 : 3,
       )
-      .join(
-        "",
-      )}</div><h2>${n} viejos en ${departmentPhrase(selectedDepartment)}</h2>${figures(selectedDepartment, n)}<p class="hint">Solo los de quien quiso salir. Son de ejemplo.</p><div class="actions">${exploded ? '<button type="button" class="primary" data-action="explodeMap">Ver reventar el mapa</button>' : '<button type="button" class="primary" data-go="midnight">Esperar las doce</button>'}</div>`;
+        .map((_, i) =>
+          burned && !pictures["other" + i]
+            ? ""
+            : `<figure data-other="${i}">${pictures["other" + i] ? `<img src="${pictures["other" + i]}" alt="">` : ""}</figure>`,
+        )
+        .join("")}</div>
+      <p class="note">Solo salen los de quien quiso. Estos son de ejemplo.</p>
+      ${burned ? '<button type="button" class="main" data-do="burnMap">Ver reventar el mapa</button>' : '<a class="main" href="#midnight">Esperar las doce</a>'}`;
   },
   midnight: () =>
-    exploded === "end"
-      ? `${stepNav()}<h2>Se fue con ${esc(v.name || "el viejo")}</h2><ul class="gift-list">${v.gifts.map((a) => `<li>${photo("powder-" + a.type)}<span>${esc(a.what)}<small>${esc(a.who)}</small></span></li>`).join("") || "<li>Todo lo malo del 2026</li>"}</ul><div class="actions"><button type="button" class="primary" data-action="explodeMap">Ver reventar el mapa</button><button type="button" class="secondary" data-action="again">Otra vez</button></div>`
-      : exploded
-        ? `${stepNav()}<h2>¡Las doce!</h2>`
-        : `${stepNav()}<h2>Falta esto para las doce</h2><div class="countdown" data-countdown></div><p class="hint" style="text-align:center">El 31 revienta solo, a la misma hora para todos en Nicaragua.</p><div class="actions"><button type="button" class="primary" data-action="skipToMidnight">Adelantar las doce</button></div>`,
+    burned === "end"
+      ? `<h2>Se fue con ${esc(doll.name || "el viejo")}</h2><ul>${doll.gifts.map((g) => `<li>${esc(g.what)}<small>${esc(g.who)}</small></li>`).join("")}</ul><button type="button" class="main" data-do="burnMap">Ver reventar el mapa</button><button type="button" class="quiet" data-do="again">Armarlo otra vez</button>`
+      : burned
+        ? ""
+        : `<p id="when"></p><button type="button" class="main" data-do="midnight">Adelantar las doce</button><p class="note">El 31 revienta solo, a la misma hora para todos.</p>`,
 };
-function portrait() {
-  if (!stage) return "";
-  const m = stage.frame,
-    g = [stage.spin, stage.zoom],
-    w = stage.r.domElement.width,
-    h = stage.r.domElement.height,
-    pr = stage.r.getPixelRatio();
-  stage.frame = { tall: 5.5, wide: 3.6, y: 2.4 };
-  stage.zoom = 1;
-  stage.r.setPixelRatio(1);
-  stage.r.setSize(312, 372, false);
-  stage.cam.aspect = 312 / 372;
-  stage.world.rotation.y = -0.25;
-  stage.frameCamera();
-  stage.draw();
-  const u = stage.r.domElement.toDataURL("image/png");
-  stage.frame = m;
-  [stage.spin, stage.zoom] = g;
-  stage.r.setPixelRatio(pr);
-  stage.r.setSize(w / pr, h / pr, false);
-  stage.cam.aspect = w / h;
-  stage.frameCamera();
-  stage.draw();
-  return u;
+function render() {
+  const p = $("#panel"),
+    y = p.scrollTop;
+  p.className = screen;
+  p.innerHTML = VIEWS[screen]();
+  p.scrollTop = y;
+  count();
+  if (screen !== "map") scene.draw(); // las fotos usan el mismo canvas
 }
-
-function render(key) {
-  const pan = $("#panel"),
-    y = pan.scrollTop,
-    tabs = $(".tabs,.departments", pan)?.scrollLeft;
-  pan.innerHTML = P[step]();
-  updateCountdowns();
-  if (key !== "top") pan.scrollTop = y;
-  else pan.scrollTop = 0;
-  const t = $(".tabs,.departments", pan);
-  if (t) {
-    t.scrollLeft = tabs || 0;
-    const s = $("[aria-selected=true],[aria-pressed=true]", t);
-    if (s && (s.offsetLeft < t.scrollLeft || s.offsetLeft + s.offsetWidth > t.scrollLeft + t.clientWidth))
-      t.scrollLeft = s.offsetLeft - 60;
-  }
-}
-const FRAMES = { build: null, powder: null, share: null, midnight: { tall: 6.3, wide: 5.1, y: 2.5 } };
-const CLOSEUPS = {
-  face: { tall: 2.9, wide: 2.6, y: 3.45, tilt: 0.06 },
-  hair: { tall: 3.1, wide: 2.8, y: 3.4, tilt: 0.06 },
-  hat: { tall: 3.2, wide: 3, y: 3.75, tilt: 0.08 },
-};
-export function go(n) {
-  step = n;
-  const a = $("#app");
-  a.dataset.step = n;
-  $("#design-system").hidden = $("#landing").hidden = true;
-  a.hidden = false;
-  document.body.style.overflow = "hidden";
-  const e = $("#stage");
-  for (const x of $$(":scope>:not(canvas)", e)) x.remove();
-  if (n === "map") {
-    stage?.stop();
-    $("#doll-canvas").style.visibility = "hidden";
-    e.append(map());
-    a.dataset.light = "waiting";
-  } else {
-    $("#doll-canvas").style.visibility = "";
-    if (stage) {
-      if (exploded && n !== "midnight") {
-        exploded = false;
-        stage.reset();
-      }
-      if (!exploded) {
-        stage.setDoll(v, false);
-        stage.setLight("waiting");
-        stage.spinTarget = -0.36;
-        a.dataset.light = "waiting";
-      } else a.dataset.light = "dawn";
-    }
-  }
-  if (n === "midnight" && exploded === "end")
-    e.insertAdjacentHTML("beforeend", '<div class="end"><h2>¡Feliz 2027!</h2></div>');
-  render("top");
-  if (n !== "map") mountCanvas(e, n === "build" ? CLOSEUPS[category] : FRAMES[n]);
-}
-function change(f, bounce = true) {
-  history.push(JSON.stringify(v));
-  if (history.length > 40) history.shift();
-  f();
-  save();
-  stage?.setDoll(v, bounce);
-}
-
-$("#panel").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button");
-  if (!b) return;
-  const d = b.dataset;
-  if (d.go) {
-    if (d.go === "share") isGuest = false;
-    location.hash = d.go;
-    return;
-  }
-  if (d.category) {
-    category = d.category;
-    render("top");
-    if (stage) stage.frame = CLOSEUPS[category] || null;
-    return;
-  }
-  if (d.op) {
-    change(() => {
-      if (category === "props")
-        v.props = v.props.includes(d.op) ? v.props.filter((x) => x !== d.op) : [...v.props, d.op];
-      else v[category] = d.op;
-    });
-    playSound("plop");
-    return render();
-  }
-  if (d.cloth) {
-    change(() => (v[COLOR[category]] = d.cloth));
-    return render();
-  }
-  if (d.phrase) {
-    change(() => (v.sign = d.phrase));
-    return render();
-  }
-  if (d.selectedPowder) {
-    selectedPowder = d.selectedPowder;
-    return render();
-  }
-  if (d.remove) {
-    change(() => (v.gifts = v.gifts.filter((_, i) => i !== +d.remove)));
-    return render();
-  }
-  if (d.audience) {
-    v.audience = d.audience;
-    save();
-    return render();
-  }
-  if (d.department) {
-    selectDepartment(d.department);
-    return;
-  }
-  (
-    ({
-      undo: () => {
-        if (!history.length) return;
-        v = JSON.parse(history.pop());
-        save();
-        stage?.setDoll(v);
-        render();
-      },
-      surprise: () => {
-        const z = (a) => a[Math.floor(Math.random() * a.length)];
-        change(() => {
-          for (const k of ["face", "hair", "hat", "shirt", "pants", "shoes"]) v[k] = z(Object.keys(PIECES[k].op));
-          for (const k of ["hatColor", "shirtColor", "pantsColor"]) v[k] = z(CLOTH_COLORS);
-          v.props = Object.keys(PIECES.props.op).filter(() => Math.random() > 0.55);
-          v.sign = Math.random() > 0.5 ? z(SIGN_IDEAS) : "";
-        });
-        if (stage) stage.push = 0.1;
-        playSound("plop");
-        render();
-      },
-      addPowder: () => {
-        const q = $("#what").value.trim(),
-          n = $("#who").value.trim();
-        if (!q) {
-          toast("Escribí qué se va con el viejo");
-          return $("#what").focus();
-        }
-        change(() => (v.gifts = [...v.gifts, { who: n || "Vos", what: q, type: selectedPowder, mine: true }]));
-        draft = { what: "", who: n };
-        playSound("plop");
-        if (stage) stage.push = 0.07;
-        render();
-        toast("Ya está adentro");
-      },
-      copy: () =>
-        copyText(
-          `${v.name || "El viejo"} ya está en su mecedora. Metele tu pólvora antes de las doce del 31.`,
-          "Copiado. En la web real va con tu link.",
-        ),
-      skipToMidnight: finalCountdown,
-      again: () => {
-        exploded = false;
-        stage?.reset();
-        go("midnight");
-      },
-      explodeMap: () => {
-        go("map");
-        setTimeout(explodeMap, 500);
-      },
-    })[d.action] || (() => {})
-  )();
-});
-$("#panel").addEventListener("input", (ev) => {
-  const t = ev.target;
-  if (t.id === "sign") {
-    v.sign = t.value;
-    save();
-    stage?.setDoll(v, false);
-  }
-  if (t.id === "what") draft.what = t.value;
-  if (t.id === "who") draft.who = t.value;
-  if (t.id === "name") {
-    v.name = t.value;
-    save();
-    const b = $("#share-card b");
-    if (b) b.textContent = t.value || "El viejo";
-  }
-  if (t.id === "on-map") {
-    v.map = t.checked;
-    save();
-    render();
-    $("#on-map").focus();
-  }
-  if (t.id === "department") {
-    v.department = selectedDepartment = t.value;
-    save();
-  }
-});
-$("#panel").addEventListener("change", (ev) => {
-  if (ev.target.id === "sign") history.push(JSON.stringify(v));
-});
-
-/* ---------- Midnight ---------- */
-export let timers = [];
-function finalCountdown() {
-  if (!stage) return toast("Sin 3D no hay explosión en este navegador");
-  playSound("tick");
-  const e = $("#stage"),
-    g = document.createElement("div");
-  g.className = "big-number";
-  g.setAttribute("aria-live", "assertive");
-  e.append(g);
-  $("#panel .actions").remove();
+function route() {
+  const h = location.hash.slice(1);
+  screen = h in VIEWS ? h : "home";
   timers.forEach(clearTimeout);
   timers = [];
+  $("#say").innerHTML = "";
+  $("nav").innerHTML = Object.entries(SCREENS)
+    .map(
+      ([k, n]) =>
+        `<a href="#${k}" ${k === screen || (k === "powder" && screen === "share") ? 'aria-current="page"' : ""}>${n}</a>`,
+    )
+    .join("");
+  $("#logo").hidden = screen !== "home";
+  if ((burned || scene.loose) && screen !== "midnight" && screen !== "map") {
+    burned = "";
+    scene.loose = false;
+    scene.setDoll(doll);
+  }
+  if (burned === "end" && screen === "midnight") $("#say").innerHTML = "<h2>Feliz 2027</h2>";
+  setTheme(burned === "end" ? "day" : theme);
+  const map = screen === "map";
+  $("#map").hidden = !map;
+  $("#doll").style.visibility = map ? "hidden" : "";
+  if (map) drawMap();
+  else if (!burned) {
+    scene.frame = screen === "build" ? TABS[tab][1] : FRAMES[screen];
+    scene.spinTarget = -0.38;
+  }
+  $("#panel").scrollTop = 0;
+  render();
+  map || document.hidden ? scene.stop() : scene.start();
+  if (map) others();
+  else if (screen === "midnight") setTimeout(others, 900); // listas antes de la medianoche, para el mapa que sigue
+}
+function setTheme(n) {
+  document.documentElement.dataset.theme = n;
+  scene.setLight(n);
+  $("#theme").innerHTML = ICONS[n === "night" ? "day" : "night"];
+}
+const dress = () => {
+  own = null;
+  scene.setDoll(doll);
+  render();
+};
+
+/* ---------- Retratos ---------- */
+function portrait() {
+  own ||= scene.portrait({ ...doll, sign: "", gifts: [] }, doll);
+  return own;
+}
+function others() {
+  // uno a la vez, para no trabar la pantalla
+  const i = OTHERS.findIndex((_, k) => !pictures["other" + k]);
+  if (i < 0 || !["map", "midnight"].includes(screen) || burned || timers.length) return;
+  pictures["other" + i] = scene.portrait(
+    { ...doll, face: "calm", hat: "none", ...OTHERS[i], sign: "", gifts: [] },
+    doll,
+  );
+  if (screen === "midnight") scene.draw();
+  const f = $(`[data-other="${i}"]`);
+  if (f) f.innerHTML = `<img src="${pictures["other" + i]}" alt="">`;
+  setTimeout(others, screen === "midnight" ? 500 : 60);
+}
+
+/* ---------- Mapa ---------- */
+function drawMap() {
+  const side = {
+    Managua: [-22, -18, "end"],
+    León: [-18, 10, "end"],
+    Chinandega: [-24, -20, "start"],
+    Masaya: [14, -10, "start"],
+    Granada: [16, 14, "start"],
+    Carazo: [-14, 20, "end"],
+    Rivas: [16, 20, "start"],
+    Madriz: [-14, 4, "end"],
+    Jinotega: [16, 20, "start"],
+    "Nueva Segovia": [-6, -20, "middle"],
+    "Caribe Norte": [0, 40, "middle"],
+    "Caribe Sur": [0, -26, "middle"],
+  };
+  $("#map").innerHTML =
+    `<svg viewBox="30 30 880 800" role="group" aria-label="Mapa de Nicaragua"><path class="land" d="${MAP_DATA.nic}"/><path class="lake" d="${MAP_DATA.cocibolca}"/><path class="lake" d="${MAP_DATA.xolotlan}"/><g id="rings"></g>${Object.entries(
+      MAP_DATA.departments,
+    )
+      .map(([n, [x, y]]) => {
+        const r = 5 + Math.sqrt(PLACES[n]) * 0.75,
+          [dx, dy, a] = side[n] || [18, 8, "start"];
+        return `<g class="pin" data-place="${n}" tabindex="0" role="button" aria-label="${n}, ${PLACES[n]} viejos" aria-pressed="${n === place}"><circle cx="${x}" cy="${y}" r="30" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}">${n}</text></g>`;
+      })
+      .join("")}</svg>`;
+}
+function pick(n) {
+  place = n;
+  $$(".pin").forEach((p) => {
+    p.setAttribute("aria-pressed", p.dataset.place === n);
+  });
+  render();
+}
+$("#map").onclick = (e) => {
+  const p = e.target.closest(".pin");
+  if (p) pick(p.dataset.place);
+};
+$("#map").onkeydown = (e) => {
+  const p = e.target.closest(".pin");
+  if (p && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    pick(p.dataset.place);
+  }
+};
+function burnMap() {
+  const g = $("#rings"),
+    calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  Object.entries(MAP_DATA.departments).forEach(([n, [x, y]], j) => {
+    for (let i = 0; i < (calm ? 1 : Math.min(7, 2 + Math.round(PLACES[n] / 60))); i++)
+      timers.push(
+        setTimeout(
+          () => {
+            const o = document.createElementNS("http://www.w3.org/2000/svg", "circle"),
+              a = Math.random() * 6.28,
+              q = i ? Math.random() * 30 : 0;
+            for (const [k, v] of [
+              ["cx", x + Math.cos(a) * q],
+              ["cy", y + Math.sin(a) * q],
+              ["r", 20 + Math.random() * 40],
+              ["class", "ring"],
+            ])
+              o.setAttribute(k, v);
+            o.style.stroke = ["#e2ae54", "#c8473a", "#c98084", "#4f9285"][(i + j) % 4];
+            g.append(o);
+            setTimeout(() => o.remove(), 1500);
+          },
+          i * 320 + Math.random() * 500,
+        ),
+      );
+  });
+  for (let i = 0; i < 7; i++) timers.push(setTimeout(() => playSound(i % 3 ? "pop" : "burst"), i * 320));
+}
+
+/* ---------- Las doce ---------- */
+let timers = [];
+function midnight() {
+  if (burned) return;
+  wakeSound();
+  if (doll.map) portrait();
+  const from = scene.fuseAt,
+    start = performance.now();
+  $("#panel").innerHTML = "";
+  setTheme("night");
+  scene.ready();
   for (let i = 10; i >= 0; i--)
     timers.push(
       setTimeout(
         () => {
-          if (step !== "midnight") return g.remove();
           if (i) {
-            g.innerHTML = `<span>${i}</span>`;
+            $("#say").innerHTML = `<b class="number">${i}</b>`;
             playSound("tick");
+            scene.setFuse(Math.min(0.985, from + (1 - from) * ((performance.now() - start) / 1e4)));
           } else {
-            g.remove();
-            explodeNow();
+            $("#say").innerHTML = "";
+            explode();
           }
         },
         (10 - i) * 1000,
       ),
     );
 }
-export function explodeNow() {
-  if (exploded || !stage) return;
-  if (v.map) ownFigure(); // the map may ask for it once the doll is gone
-  exploded = true;
-  const a = $("#app"),
-    e = $("#stage"),
-    t = document.createElement("div");
-  t.className = "notes";
-  t.setAttribute("aria-live", "polite");
-  e.append(t);
-  a.dataset.light = "midnight";
-  render("top");
-  stage.explode(v.gifts, {
-    playSound,
-    onGift: (x) => {
-      const p = document.createElement("p");
-      p.className = "enter";
-      p.innerHTML = `${esc(x.what)}<small>${esc(x.who)}</small>`;
-      t.append(p);
-      if (t.children.length > 2) t.firstChild.remove();
+function explode() {
+  burned = "yes";
+  scene.explode(doll.gifts, {
+    sound: playSound,
+    onGift: (g) => {
+      $("#say").innerHTML = `<p class="read">${esc(g.what)}<small>${esc(g.who)}</small></p>`;
     },
     boom: () => {
-      t.innerHTML = "";
+      $("#say").innerHTML = "";
+    },
+    dawn: () => {
+      document.documentElement.dataset.theme = "day";
     },
     end: () => {
-      exploded = "end";
-      if (step === "midnight") {
-        t.remove();
-        e.insertAdjacentHTML("beforeend", '<div class="end enter"><h2>¡Feliz 2027!</h2></div>');
-        render("top");
+      burned = "end";
+      if (screen === "midnight") {
+        $("#say").innerHTML = "<h2>Feliz 2027</h2>";
+        setTheme("day");
+        render();
       }
     },
   });
-  stage.later(0, () => {});
-  const cu = () => {
-    if (!exploded) return;
-    if (stage.lightTarget === "dawn") {
-      if (step === "midnight") a.dataset.light = "dawn";
-    } else setTimeout(cu, 200);
-  };
-  cu();
 }
 
-/* ---------- Map ---------- */
-export function map(live = true) {
-  const d = document.createElement("div");
-  d.className = "map enter";
-  const M_ = MAP_DATA,
-    r = (n) => 7 + Math.sqrt(n) * 1.05,
-    labelPos = {
-      Managua: [-26, -20, "end"],
-      León: [-20, 14, "end"],
-      Chinandega: [-30, -26, "start"],
-      Masaya: [16, -12, "start"],
-      Granada: [20, 14, "start"],
-      Carazo: [-18, 22, "end"],
-      Rivas: [18, 22, "start"],
-      Estelí: [16, -14, "start"],
-      Madriz: [-16, 2, "end"],
-      "Nueva Segovia": [14, -16, "start"],
-      Jinotega: [18, 8, "start"],
-      Matagalpa: [22, 6, "start"],
-      Boaco: [18, 8, "start"],
-      Chontales: [18, 8, "start"],
-      "Río San Juan": [18, 14, "start"],
-      "Caribe Norte": [0, 38, "middle"],
-      "Caribe Sur": [0, -26, "middle"],
-    };
-  d.innerHTML = `<svg viewBox="40 40 860 790" preserveAspectRatio="${live ? "xMidYMid" : "xMaxYMid"} meet" style="overflow:visible"><path class="map-land" d="${M_.hon}"/><path class="map-land" d="${M_.cri}"/><path d="${M_.nic}" transform="translate(7 11)" fill="#0004"/><path class="map-nicaragua" d="${M_.nic}"/><path class="map-lake" d="${M_.cocibolca}"/><path class="map-lake" d="${M_.xolotlan}"/><path d="${M_.ometepe}" fill="var(--horizon)"/><g class="rings"></g>${Object.entries(
-    M_.departments,
-  )
-    .sort((a, b) => b[1][1] - a[1][1])
-    .map(([n, [x, y]]) => {
-      const k = r(DEPARTMENT_COUNTS[n]),
-        g = labelPos[n];
-      return `<g class="pin ${n === selectedDepartment ? "selected" : ""} ${v.map && v.department === n ? "mine" : ""}" data-department="${n}" ${live ? `tabindex="0" role="button" aria-label="${n}, ${DEPARTMENT_COUNTS[n]} viejos"` : ""}><circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="h" cx="${x}" cy="${y}" r="${(k * 1.75).toFixed(1)}"/><circle class="b" cx="${x}" cy="${y}" r="${(k * 0.52).toFixed(1)}"/>${g ? `<text x="${x + g[0]}" y="${y + g[1]}" text-anchor="${g[2]}">${n}</text>` : ""}</g>`;
-    })
-    .join("")}</svg>`;
-  if (!live) return d;
-  d.onclick = (e) => {
-    const p = e.target.closest(".pin");
-    if (p) selectDepartment(p.dataset.department);
-  };
-  d.onkeydown = (e) => {
-    const p = e.target.closest(".pin");
-    if (p && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      selectDepartment(p.dataset.department);
+/* ---------- Toques ---------- */
+const DO = {
+  add: () => {
+    const what = $("#what").value.trim(),
+      who = $("#who").value.trim();
+    if (!what) {
+      $("#what").focus();
+      $("#inside").textContent = "Escribí qué se va con el viejo.";
+      return;
     }
-  };
-  return d;
+    doll.gifts.push({ type: powder, what, who: who || "Vos" });
+    draft = { what: "", who };
+    playSound("plop");
+    scene.sway = 0.8;
+    dress();
+  },
+  copy: () => {
+    const b = $('[data-do="copy"]'),
+      t = `${doll.name || "El viejo"} ya está en la acera. Metele tu pólvora antes de las doce del 31.`;
+    (navigator.clipboard?.writeText(t) || Promise.reject()).then(
+      () => (b.textContent = "Copiado"),
+      () => (b.textContent = "No se pudo copiar"),
+    );
+  },
+  midnight,
+  again: () => {
+    burned = "";
+    scene.setDoll(doll, false);
+    location.hash = "build";
+  },
+  burnMap: () => {
+    if (screen === "map") return burnMap();
+    location.hash = "map";
+    timers.push(0);
+    setTimeout(burnMap, 700);
+  },
+};
+$("#panel").onclick = (e) => {
+  const b = e.target.closest("button"),
+    d = b?.dataset;
+  if (!d) return;
+  if (d.do) return DO[d.do]();
+  if (d.tab) {
+    tab = d.tab;
+    scene.frame = TABS[tab][1];
+    render();
+    return $(`[data-tab="${tab}"]`).focus({ preventScroll: true });
+  }
+  if (d.color) {
+    doll[`${tab}Color`] = d.color;
+    playSound("plop");
+    return dress();
+  }
+  if (!d.option) return;
+  if (screen === "powder") {
+    powder = d.option;
+    render();
+    $(`[data-option="${powder}"]`).focus({ preventScroll: true });
+    return scene.show(powder, playSound); // para ver lo que hace antes de meterla
+  }
+  if (tab === "props")
+    doll.props = doll.props.includes(d.option) ? doll.props.filter((x) => x !== d.option) : [...doll.props, d.option];
+  else doll[tab] = d.option;
+  playSound("plop");
+  dress();
+};
+$("#panel").oninput = ({ target: t }) => {
+  if (t.id === "what" || t.id === "who") draft[t.id] = t.value;
+  if (t.id === "name") {
+    doll.name = t.value;
+    $(".card b").textContent = t.value || "El viejo";
+  }
+  if (t.id === "sign") {
+    doll.sign = t.value;
+    own = null;
+    clearTimeout(t.wait);
+    t.wait = setTimeout(() => scene.setDoll(doll, false), 250);
+  }
+  if (t.id === "onmap") {
+    doll.map = t.checked;
+    render();
+    $("#onmap").focus();
+  }
+  if (t.id === "place") doll.place = place = t.value;
+};
+$("#theme").onclick = () => {
+  theme = document.documentElement.dataset.theme === "night" ? "day" : "night";
+  setTheme(theme);
+};
+const showSound = () => {
+  $("#sound").innerHTML = ICONS[isSoundOn() ? "on" : "off"];
+  $("#sound").setAttribute("aria-pressed", isSoundOn());
+};
+$("#sound").onclick = () => {
+  setSound(!isSoundOn());
+  showSound();
+};
+addEventListener("pointerdown", wakeSound, { once: true });
+
+function count() {
+  const s = Math.max(0, Math.floor((MIDNIGHT - Date.now()) / 1000)),
+    d = Math.floor(s / 86400),
+    h = Math.floor(s / 3600) % 24,
+    m = Math.floor(s / 60) % 60,
+    p = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`,
+    w = $("#when");
+  if (w)
+    w.innerHTML = s
+      ? `Se quema en<b>${d ? `${p(d, "día")}, ` : ""}${p(h, "hora")} y ${m} min</b>`
+      : "<b>Feliz 2027</b>";
+  if (!timers.length && !burned) scene.setFuse(Math.min(0.97, Math.max(0.03, 1 - s / (7 * 86400))));
 }
-function selectDepartment(c) {
-  selectedDepartment = c;
-  for (const p of $$(".pin")) p.classList.toggle("selected", p.dataset.department === c);
-  render();
-}
-export function explodeMap(raiz) {
-  const g = $(".rings", raiz instanceof Element ? raiz : $("#stage"));
-  if (!g) return;
-  const colors = ["var(--ember)", "var(--powder)", "#ff8fa3", "#fbf1de", "#7fe3d8"];
-  let n = 0;
-  Object.entries(MAP_DATA.departments).forEach(([c, [x, y]]) => {
-    const k = reducedMotion ? 1 : Math.min(9, 2 + Math.round(DEPARTMENT_COUNTS[c] / 45));
-    for (let i = 0; i < k; i++)
-      setTimeout(
-        () => {
-          if (!g.isConnected) return;
-          const R = 22 + Math.random() * 46,
-            o = document.createElementNS("http://www.w3.org/2000/svg", "circle"),
-            a = Math.random() * 6.28,
-            q = i ? Math.random() * 34 : 0;
-          o.setAttribute("cx", x + Math.cos(a) * q);
-          o.setAttribute("cy", y + Math.sin(a) * q);
-          o.setAttribute("r", R);
-          o.setAttribute("class", "ring go");
-          o.style.stroke = colors[n++ % 5];
-          if (reducedMotion) o.style.opacity = 0.6;
-          g.append(o);
-          setTimeout(() => o.remove(), reducedMotion ? 4000 : 1500);
-        },
-        reducedMotion ? 0 : i * 330 + Math.random() * 500,
-      );
+new ResizeObserver(() => scene.resize($("#stage").clientWidth, $("#stage").clientHeight)).observe($("#stage"));
+scene.turnWith($("#stage"), () => scene.greet());
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () =>
+  document.hidden || screen === "map" ? scene.stop() : scene.start(),
+);
+document.fonts.load('40px "Bagel Fat One"').catch(() => {}); // la cuenta regresiva
+document.fonts
+  .load('40px "Permanent Marker"')
+  .catch(() => {})
+  .then(() => {
+    if (!burned) scene.setDoll(doll, false);
   });
-  for (let i = 0; i < 8; i++) setTimeout(() => g.isConnected && playSound(i % 3 ? "pop" : "burst"), i * 330);
-}
+showSound();
+scene.setDoll(doll, false);
+route();
+setInterval(count, 5000);
+setTimeout(() => scene.greet(), 1200);
