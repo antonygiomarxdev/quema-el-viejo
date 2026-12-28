@@ -120,7 +120,7 @@ Cuando los cuadros llegan tarde varias veces seguidas, el viejo baja un paso. Cu
 | Paso | Qué quita | Puntos de dibujo por punto de pantalla |
 |---|---|---|
 | 0 | Nada | Hasta 2.5 |
-| 1 | Chispas, y la sombra se mueve menos seguido | Hasta 2.5 |
+| 1 | Chispas, y quieto la sombra se mueve menos seguido | Hasta 2.5 |
 | 2 | Los reflejos, menos en lo dorado, y más chispas | Hasta 2 |
 | 3 | Lo mismo, a 30 cuadros por segundo | Hasta 1.6 |
 
@@ -131,6 +131,8 @@ El cambio de paso no se nota: espera a que termine el gesto, y los reflejos se v
 Mientras el 3D carga, en su lugar hay una foto (`src/landing/Poster.astro`): el viejo de la portada, o la acera vacía en la página de cada viejo. El lienzo aparece encima cuando ya tiene su primer cuadro bueno, y nunca antes.
 
 Al arrastrar de lado o en diagonal, el viejo gira y la página se queda quieta. Al arrastrar hacia arriba o hacia abajo, se mueve la página.
+
+Cuando gira o hace un gesto, la sombra se calcula en cada cuadro. Con una de hace dos cuadros, los bordes parpadean.
 
 `setDoll` solo arma lo que cambió. Por eso una pieza no puede depender de otra: si tu pieza se ve distinta según la gorra, no se va a enterar cuando la gorra cambie.
 

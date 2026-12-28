@@ -55,6 +55,38 @@ describe("the canvas", () => {
   });
 });
 
+describe("the shadow", () => {
+  function makeDrawing() {
+    const scene = makeScene();
+    const shadowMap = { needsUpdate: false };
+    const fresh: boolean[] = [];
+    const canvas = { width: 1, height: 1 };
+    Object.assign(scene, {
+      r: { domElement: canvas, getPixelRatio: () => 1, render: () => fresh.push(shadowMap.needsUpdate), shadowMap },
+      size: [1, 1, 1],
+      reflect() {},
+      setLight() {},
+      live: true,
+      shadowEach: 3,
+    });
+    return { scene, fresh };
+  }
+
+  it("is new in every frame while he turns, so the edges don't flicker", () => {
+    const { scene, fresh } = makeDrawing();
+    scene.swift = true;
+    for (let i = 0; i < 6; i++) scene.draw();
+    expect(fresh).toEqual([true, true, true, true, true, true]);
+  });
+
+  it("is new only now and then while he just breathes", () => {
+    const { scene, fresh } = makeDrawing();
+    scene.swift = false;
+    for (let i = 0; i < 6; i++) scene.draw();
+    expect(fresh.filter(Boolean)).toHaveLength(2);
+  });
+});
+
 describe("quality on a phone", () => {
   it("stays the same after one long pause", () => {
     const scene = makeScene();
