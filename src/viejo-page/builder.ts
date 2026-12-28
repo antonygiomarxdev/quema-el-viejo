@@ -28,17 +28,22 @@ const FRAMES: Partial<Record<Part, typeof HEAD>> = {
 export function mountBuilder(root: HTMLElement, app: App): View {
   let author = loadAuthor();
   let tab: Part = TABS[0] as Part;
-  /** What is picked but not added yet. */
+  /** What is being tried on. Nobody else sees it until it is added. */
   let draft: Omit<Draft, "author"> | null = null;
   let sending = false;
   let added = 0;
   /** Whether this phone already left a wish in this visit. */
   let wished = false;
   let wish = "";
+  /** Says that it isn't on him yet, next to the button that puts it on. */
+  const trying = el("p", { class: "hint", role: "status" });
+  const action = el("button", { class: "primary" });
 
   const placed = (part: Part, piece?: string) =>
     app.viejo.contributions.find((c) => c.part === part && (piece === undefined || c.piece === piece));
   const isTaken = (part: Part) => !REPEATABLE_PARTS.includes(part) && placed(part) !== undefined;
+  /** Gunpowder is not worn, so it never looks as if it were already on. */
+  const isTrying = () => Boolean(draft && draft.part !== "gunpowder" && (draft.part !== "sign" || draft.text?.trim()));
 
   const dress = (bounce = true) => {
     const preview = draft && draft.part !== "gunpowder" ? [draft] : [];
@@ -138,27 +143,24 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     return group;
   };
 
+  const firstColor = () => (tab === "hat" || tab === "shirt" || tab === "pants" ? BARE_DOLL[`${tab}Color`] : undefined);
+
   const choose = (piece: string) => {
-    if (!draft) return;
-    draft = { ...draft, piece };
+    const color = draft?.color ?? firstColor();
+    draft = { part: tab, piece, ...(color && { color }) };
     if (tab === "gunpowder") app.scene?.show(piece, playSound);
     else {
       playSound("plop");
       dress();
     }
+    paintAction();
   };
 
+  /** He opens with only what he really has on: a sample would look as if someone had already put it on him. */
   const startDraft = () => {
     draft = null;
-    if (isTaken(tab)) return;
-    if (tab === "sign") {
-      draft = { part: "sign", piece: "sign", text: "" };
-      return;
-    }
-    const free = optionsOf(tab).find(({ piece }) => tab !== "props" || !placed("props", piece));
-    if (!free) return;
-    draft = { part: tab, piece: free.piece };
-    if (tab === "hat" || tab === "shirt" || tab === "pants") draft.color = BARE_DOLL[`${tab}Color`];
+    if (tab === "sign" && !isTaken(tab)) draft = { part: "sign", piece: "sign", text: "" };
+    if (tab === "gunpowder") draft = { part: tab, piece: optionsOf(tab)[0]?.piece ?? "" };
   };
 
   /* ---------- Painting ---------- */
@@ -178,7 +180,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
           isTaken(part) && el("span", { class: "done", role: "img", "aria-label": "ya está puesto" }, "✓"),
         );
         button.addEventListener("click", () => {
+          const left = isTrying() && part !== tab;
           open(part, true);
+          if (left) status.textContent = "Lo que le probaste no quedó puesto.";
           // The first one goes off by itself, so it is clear that there is something to see
           if (draft && part === "gunpowder") app.scene?.show(draft.piece, playSound);
         });
@@ -187,10 +191,30 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     );
   };
 
+  const paintAction = () => {
+    const name = { gunpowder: "Meterle pólvora", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
+    action.textContent = name;
+    action.disabled = tab !== "gunpowder" && !isTrying();
+    panel.classList.toggle("trying", isTrying());
+    trying.hidden = tab === "gunpowder";
+    trying.textContent = isTrying()
+      ? `Así le queda. Tocá ${name} para dejárselo.`
+      : tab === "sign"
+        ? "Escribí algo para ver cómo le queda."
+        : "Tocá algo para ver cómo le queda.";
+  };
+
+  /** Nothing else fits on this part. */
+  const isFull = () =>
+    isTaken(tab) || (tab === "props" && optionsOf("props").every(({ piece }) => placed("props", piece)));
+  let wasFull = false;
+
   const paintPanel = () => {
     panel.setAttribute("aria-label", partTitle(tab));
     const first = placed(tab);
-    if (!draft) {
+    wasFull = isFull();
+    if (wasFull) {
+      panel.classList.remove("trying");
       const text =
         isTaken(tab) && first ? `${first.author} ya se encargó: ${labelOf(first)}.` : "Ya lleva todos los que hay.";
       panel.replaceChildren(el("p", { class: "taken" }, text));
@@ -202,20 +226,20 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       let wait: ReturnType<typeof setTimeout>;
       input.addEventListener("input", () => {
         if (draft) draft = { ...draft, text: input.value };
+        paintAction();
         clearTimeout(wait);
         wait = setTimeout(() => dress(false), 250);
       });
       parts.push(label);
     } else {
       parts.push(optionList());
-      if (COLORED_PARTS.includes(tab)) parts.push(colorList(draft.color ?? ""));
+      if (COLORED_PARTS.includes(tab)) parts.push(colorList(firstColor() ?? ""));
     }
     if (tab === "gunpowder") parts.unshift(el("p", { class: "hint" }, "Tocá una para ver cómo revienta."));
     // One wish per person is what matters: after leaving it, only gunpowder goes on asking
     if (!wished || tab === "gunpowder") parts.push(wishField());
-    parts.push(nameField());
-    const action = { gunpowder: "Meterle pólvora", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
-    parts.push(el("button", { class: "primary" }, action));
+    parts.push(nameField(), el("div", { class: "action" }, trying, action));
+    paintAction();
     panel.replaceChildren(...parts);
   };
 
@@ -238,15 +262,17 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   });
 
   /* ---------- Adding the piece ---------- */
+  /** Next to the button that was just touched: what goes below it can be out of sight. */
+  const complain = (text: string) => {
+    (trying.hidden ? status : trying).textContent = text;
+  };
   const put = async () => {
-    if (!draft || sending) return;
+    if (!draft || sending || action.disabled) return;
     const data = new FormData(panel);
     if (data.has("author")) author = String(data.get("author")).trim();
-    const missing = !author ? "author" : draft.part === "sign" && !draft.text?.trim() ? "text" : null;
-    if (missing) {
-      status.textContent =
-        missing === "author" ? "Poné tu nombre, para que sepan quién fue." : "Escribí qué dice el cartel.";
-      panel.querySelector<HTMLInputElement>(`[name="${missing}"]`)?.focus();
+    if (!author) {
+      complain("Poné tu nombre, para que sepan quién fue.");
+      panel.querySelector<HTMLInputElement>("[name=author]")?.focus();
       return;
     }
     saveAuthor(author);
@@ -255,8 +281,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     if (message) sent.message = message;
 
     sending = true;
-    const button = panel.querySelector("button");
-    if (button) button.disabled = true;
+    action.disabled = true;
     try {
       const field = panel.querySelector<HTMLElement>("[name=message]")?.getBoundingClientRect();
       const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
@@ -273,8 +298,8 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       if (added === 1)
         status.textContent = app.keys.owner ? "Ahora invitá a tu gente, aquí abajo." : "Podés ponerle más, si querés.";
     } catch (error) {
-      if (button) button.disabled = false;
-      status.textContent = error instanceof Refused ? error.message : "Algo falló. Probá otra vez.";
+      action.disabled = false;
+      complain(error instanceof Refused ? error.message : "Algo falló. Probá otra vez.");
     } finally {
       sending = false;
       app.refresh();
@@ -295,10 +320,11 @@ export function mountBuilder(root: HTMLElement, app: App): View {
         return;
       }
       // If someone else got there first, say so. Otherwise leave alone whatever the person is typing
-      const lost = draft && (isTaken(tab) || (tab === "props" && placed("props", draft.piece)));
-      const freed = !draft && !isTaken(tab) && optionsOf(tab).length > 0 && tab !== "props";
-      if (lost || freed) open(tab);
-      else {
+      const lost = isTrying() && (isTaken(tab) || (tab === "props" && placed("props", draft?.piece)));
+      if (lost || wasFull !== isFull()) {
+        open(tab);
+        if (lost) status.textContent = "Alguien se te adelantó, así que lo tuyo no quedó puesto.";
+      } else {
         dress(landed);
         paintGuide();
         paintTabs();

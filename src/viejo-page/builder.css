@@ -103,8 +103,37 @@ body:not(.building) .while-building {
   justify-items: center;
   gap: 12px;
 }
-.panel .primary {
+/* The button stays in sight while something is being tried on, even on a small phone */
+.action {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 10px;
+  width: 100%;
+  min-height: 84px;
+  text-wrap: balance;
+}
+.trying .action {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 10px 0;
+  background: var(--page);
+  box-shadow: 0 -10px 10px -2px var(--page);
+}
+/* The field that is being written never ends up behind the button */
+html:has(.trying) {
+  scroll-padding-bottom: 120px;
+}
+.trying .action .hint {
+  color: var(--text);
+}
+.action .primary {
   width: min(100%, 340px);
+}
+/* No colors until there is something to paint. They keep their place, so nothing moves under the finger */
+.panel:not(.trying) .dots {
+  visibility: hidden;
 }
 .options {
   display: grid;
