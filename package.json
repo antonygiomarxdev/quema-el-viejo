@@ -15,7 +15,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "pnpm db:local && astro dev",
-    "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
+    "db:local": "cf d1 migrations apply 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd --local",
     "build": "astro build",
     "typecheck": "astro sync && astro check",
     "lint": "biome check --diagnostic-level=error .",

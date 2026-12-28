@@ -6,8 +6,9 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     assets: { notFoundHandling: "404-page" },
     env: {
-      // A fake id: enough to run on your computer. The real database comes with the public launch
-      DB: bindings.d1({ name: "quema-el-viejo", id: "00000000-0000-4000-8000-000000000000" }),
+      // The published database. The id only names it: without the account it opens nothing, and `pnpm dev` and
+      // the tests use a local copy. `db:local` in package.json carries the same id.
+      DB: bindings.d1({ name: "quema-el-viejo", id: "0cd6e6e0-8ae7-4765-8013-5b14ccb993cd" }),
       // Requests per minute from one address. They are generous: a whole house, or many people on the same
       // mobile carrier, can share a single address.
       CREATE_LIMIT: bindings.rateLimit({ namespace: "2612311", simple: { limit: 30, period: 60 } }),
