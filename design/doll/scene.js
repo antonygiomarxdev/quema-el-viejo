@@ -392,6 +392,7 @@ let lastDrawn = null;
 export class DollScene {
   constructor(canvas, o = {}) {
     this.onShown = null; // called once, with the first good frame
+    this.followsClock = true; // the whole night goes by the second it is given, whoever arrives late
     this.countsDown = true; // the lanterns write the count, so the page doesn't have to
     this.night = null; // the town of the 31st, made shortly before it is needed
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.photo });
