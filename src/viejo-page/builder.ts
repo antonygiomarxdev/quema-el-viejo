@@ -1,0 +1,278 @@
+import { CLOTH_COLORS, CLOTH_NAMES, DYES, playSound, wakeSound } from "../../design/doll.js";
+import { COLORED_PARTS, type Contribution, LIMITS, type Part, REPEATABLE_PARTS } from "../contract";
+import { el } from "../el";
+import { BARE_DOLL, toDoll } from "../viejo";
+import { addPiece, type Draft, Refused } from "./api";
+import { type App, buildLink, type View, viewLink } from "./app";
+import { copyButton } from "./copyLink";
+import { loadAuthor, saveAuthor } from "./keys";
+import { labelOf, optionsOf, partTitle } from "./names";
+
+const TABS: Part[] = ["hat", "gunpowder", "sign", "hair", "shirt", "pants", "shoes", "face", "props"];
+
+/** How close the camera gets while picking each part. */
+const HEAD = { tall: 3.4, wide: 3.1, y: 2.3 };
+const BODY = { tall: 4.9, wide: 4.6, y: 1.5 };
+const FRAMES: Partial<Record<Part, typeof HEAD>> = {
+  hat: HEAD,
+  hair: HEAD,
+  face: HEAD,
+  sign: { tall: 4.1, wide: 3.7, y: 1.75 },
+};
+
+/** The build screen: pick a piece, see it on, and once added everyone gets it. */
+export function mountBuilder(root: HTMLElement, app: App): View {
+  const photos = new Map<string, string | null>();
+  let author = loadAuthor();
+  let tab: Part = TABS[0] as Part;
+  /** What is picked but not added yet. */
+  let draft: Omit<Draft, "author"> | null = null;
+  let sending = false;
+
+  const placed = (part: Part, piece?: string) =>
+    app.viejo.contributions.find((c) => c.part === part && (piece === undefined || c.piece === piece));
+  const isTaken = (part: Part) => !REPEATABLE_PARTS.includes(part) && placed(part) !== undefined;
+
+  const dress = (bounce = true) => {
+    const preview = draft && draft.part !== "gunpowder" ? [draft] : [];
+    app.scene?.setDoll(toDoll([...app.viejo.contributions, ...preview]), bounce);
+  };
+
+  const photoOf = (part: Part, piece: string) => {
+    const name = `${part}/${piece}`;
+    if (!photos.has(name)) {
+      photos.set(name, app.scene?.photo(part, piece, part === "hat" ? "bone" : "brick") ?? null);
+      app.scene?.draw(); // the photo shares the canvas of the viejo
+    }
+    return photos.get(name);
+  };
+
+  /* ---------- What stays in place ---------- */
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Partes del viejo" });
+  const panel = el("form", { class: "panel", role: "tabpanel", id: "panel", novalidate: true });
+  const status = el("p", { class: "hint", role: "status" });
+  root.replaceChildren(
+    tabs,
+    panel,
+    status,
+    el(
+      "div",
+      { class: "links" },
+      copyButton("Invitar a armarlo", () => buildLink(app)),
+      copyButton("Link para verlo", () => viewLink(app)),
+    ),
+  );
+
+  /* ---------- Form fields ---------- */
+  const field = (label: string, name: string, max: number, value: string, placeholder: string) => {
+    const input = el("input", { name, maxlength: max, value, placeholder, autocomplete: "off" });
+    return { label: el("label", {}, label, input), input };
+  };
+
+  const optionList = () => {
+    const group = el("div", { class: "options", role: "radiogroup", "aria-label": partTitle(tab) });
+    for (const { piece, label } of optionsOf(tab)) {
+      const owner = tab === "props" ? placed("props", piece) : undefined;
+      const input = el("input", {
+        type: "radio",
+        name: "piece",
+        value: piece,
+        checked: draft?.piece === piece,
+        disabled: Boolean(owner),
+      });
+      input.addEventListener("change", () => choose(piece));
+      const photo = photoOf(tab, piece);
+      group.append(
+        el(
+          "label",
+          {},
+          input,
+          photo && el("img", { src: photo, alt: "" }),
+          el("span", {}, label, owner && el("small", {}, owner.author)),
+        ),
+      );
+    }
+    return group;
+  };
+
+  const colorList = (selected: string) => {
+    const group = el("div", { class: "dots", role: "radiogroup", "aria-label": "Color" });
+    for (const color of CLOTH_COLORS as (keyof typeof DYES)[]) {
+      const input = el("input", {
+        type: "radio",
+        name: "color",
+        value: color,
+        checked: color === selected,
+        "aria-label": CLOTH_NAMES[color],
+      });
+      input.style.setProperty("--dye", DYES[color]);
+      input.addEventListener("change", () => {
+        if (!draft) return;
+        draft = { ...draft, color };
+        dress(false);
+      });
+      group.append(input);
+    }
+    return group;
+  };
+
+  const choose = (piece: string) => {
+    if (!draft) return;
+    draft = { ...draft, piece };
+    if (tab === "gunpowder") app.scene?.show(piece, playSound);
+    else {
+      playSound("plop");
+      dress();
+    }
+  };
+
+  const startDraft = () => {
+    draft = null;
+    if (isTaken(tab)) return;
+    if (tab === "sign") {
+      draft = { part: "sign", piece: "sign", text: "" };
+      return;
+    }
+    const free = optionsOf(tab).find(({ piece }) => tab !== "props" || !placed("props", piece));
+    if (!free) return;
+    draft = { part: tab, piece: free.piece };
+    if (tab === "hat" || tab === "shirt" || tab === "pants") draft.color = BARE_DOLL[`${tab}Color`];
+  };
+
+  /* ---------- Painting ---------- */
+  const paintTabs = () => {
+    tabs.replaceChildren(
+      ...TABS.map((part) => {
+        const button = el(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            "aria-selected": String(part === tab),
+            "aria-controls": "panel",
+            tabindex: part === tab ? 0 : -1,
+          },
+          partTitle(part),
+          isTaken(part) && el("span", { class: "done", role: "img", "aria-label": "ya está puesto" }),
+        );
+        button.addEventListener("click", () => open(part, true));
+        return button;
+      }),
+    );
+  };
+
+  const paintPanel = () => {
+    panel.setAttribute("aria-label", partTitle(tab));
+    const first = placed(tab);
+    if (!draft) {
+      const text =
+        isTaken(tab) && first ? `${first.author} ya se encargó: ${labelOf(first)}.` : "Ya lleva todos los que hay.";
+      panel.replaceChildren(el("p", { class: "taken" }, text));
+      return;
+    }
+    const parts: HTMLElement[] = [];
+    if (tab === "sign") {
+      const { label, input } = field("¿Qué dice el cartel?", "text", LIMITS.sign, "", "Me voy debiendo");
+      let wait: ReturnType<typeof setTimeout>;
+      input.addEventListener("input", () => {
+        if (draft) draft = { ...draft, text: input.value };
+        clearTimeout(wait);
+        wait = setTimeout(() => dress(false), 250);
+      });
+      parts.push(label);
+    } else {
+      parts.push(optionList());
+      if (COLORED_PARTS.includes(tab)) parts.push(colorList(draft.color ?? ""));
+    }
+    const name = field("Tu nombre", "author", LIMITS.author, author, "Tía Nubia").label;
+    if (tab === "gunpowder") {
+      const message = field("¿Qué se va con él?", "message", LIMITS.message, "", "Las deudas del súper").label;
+      parts.push(el("div", { class: "pair" }, message, name));
+    } else parts.push(name);
+    const action = { gunpowder: "Meterla", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
+    parts.push(el("button", { class: "primary" }, action));
+    panel.replaceChildren(...parts);
+  };
+
+  const open = (part: Part, focus = false) => {
+    tab = part;
+    status.textContent = part === "gunpowder" ? "Lo que escribás se lee a las doce, antes no." : "";
+    startDraft();
+    if (app.scene) app.scene.frame = FRAMES[tab] ?? BODY;
+    dress(false);
+    paintTabs();
+    paintPanel();
+    const selected = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+    selected?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    if (focus) selected?.focus({ preventScroll: true });
+  };
+
+  // Arrow keys move between parts, as in any tab list
+  tabs.addEventListener("keydown", ({ key }) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[key];
+    if (step) open(TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] as Part, true);
+  });
+
+  /* ---------- Adding the piece ---------- */
+  const put = async () => {
+    if (!draft || sending) return;
+    const data = new FormData(panel);
+    author = String(data.get("author") ?? "").trim();
+    const missing = !author ? "author" : draft.part === "sign" && !draft.text?.trim() ? "text" : null;
+    if (missing) {
+      status.textContent =
+        missing === "author" ? "Poné tu nombre, para que sepan quién fue." : "Escribí qué dice el cartel.";
+      panel.querySelector<HTMLInputElement>(`[name="${missing}"]`)?.focus();
+      return;
+    }
+    saveAuthor(author);
+    const sent: Draft = { ...draft, author };
+    const message = String(data.get("message") ?? "").trim();
+    if (message) sent.message = message;
+
+    sending = true;
+    const button = panel.querySelector("button");
+    if (button) button.disabled = true;
+    try {
+      const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
+      // The message stays sealed on this phone too
+      const added: Contribution = { ...sent, n, ...(message && { message: null }) };
+      const next = TABS.find((part) => part !== added.part && !REPEATABLE_PARTS.includes(part) && !isTaken(part));
+      draft = null;
+      app.update({ ...app.viejo, contributions: [...app.viejo.contributions, added] });
+      open(REPEATABLE_PARTS.includes(added.part) ? added.part : (next ?? "gunpowder"));
+      playSound("plop");
+      status.textContent = message ? "Listo. Tu mensaje se lee a las doce." : `Listo: ${labelOf(added)}.`;
+    } catch (error) {
+      if (button) button.disabled = false;
+      status.textContent = error instanceof Refused ? error.message : "Algo falló. Probá otra vez.";
+    } finally {
+      sending = false;
+      app.refresh();
+    }
+  };
+  panel.addEventListener("submit", (event) => {
+    event.preventDefault();
+    put();
+  });
+  root.addEventListener("pointerdown", wakeSound, { once: true });
+
+  let started = false;
+  return {
+    paint() {
+      if (!started) {
+        started = true;
+        open(TABS.find((part) => !isTaken(part)) ?? "gunpowder");
+        return;
+      }
+      // If someone else got there first, say so. Otherwise leave alone whatever the person is typing
+      const lost = draft && (isTaken(tab) || (tab === "props" && placed("props", draft.piece)));
+      const freed = !draft && !isTaken(tab) && optionsOf(tab).length > 0 && tab !== "props";
+      if (lost || freed) open(tab);
+      else {
+        dress(false);
+        paintTabs();
+      }
+    },
+  };
+}

@@ -31,7 +31,7 @@ it("la portada ya trae el texto, el logo, la cuenta y el mapa, sin esperar al 3D
 });
 
 it("la portada y las páginas de prueba salen como archivos", async () => {
-  for (const path of ["/", "/demo/pieces/", "/demo/burn/", "/demo/map/"]) {
+  for (const path of ["/", "/new/", "/demo/pieces/", "/demo/burn/", "/demo/map/"]) {
     const response = await server.fetch(path);
     expect(response.status, path).toBe(200);
     expect(await response.text(), path).toContain("Quemá el Viejo");

@@ -30,6 +30,8 @@ Aceptada el 27 de diciembre de 2026, por el camino corto. Qué hace cada parte e
 
 Short path: migrations/0002_viejos.sql
 Short path: migrations/0003_contributions.sql
+Short path: migrations/0004_viejos_on_map.sql
+Short path: src/el.ts
 Short path: src/middleware.ts
 Short path: src/openDoll.ts
 Short path: src/server/catalog.ts
@@ -40,6 +42,16 @@ Short path: src/server/limits.ts
 Short path: src/server/links.ts
 Short path: src/server/text.ts
 Short path: src/server/viejos.ts
+Short path: src/viejo-page/api.ts
+Short path: src/viejo-page/app.ts
+Short path: src/viejo-page/builder.css
+Short path: src/viejo-page/builder.ts
+Short path: src/viejo-page/care.ts
+Short path: src/viejo-page/copyLink.ts
+Short path: src/viejo-page/keys.ts
+Short path: src/viejo-page/list.ts
 Short path: src/viejo-page/main.ts
+Short path: src/viejo-page/names.ts
+Short path: src/viejo-page/new.ts
 Short path: src/viejo-page/viejo.css
 Short path: src/viejo-page/watch.ts

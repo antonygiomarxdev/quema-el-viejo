@@ -11,7 +11,7 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
-| `src/viejo-page/` | Lo que corre en la página de un viejo |
+| `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
 | `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
@@ -148,6 +148,8 @@ Es `fixtures/family-viejo.json`:
 | 8 | León | 17 | Costa Caribe Sur |
 | 9 | Madriz | | |
 
+El mapa cuenta la pólvora de los viejos que salen en él. La suma la llevan unos disparadores de la base, cada vez que alguien mete pólvora o la quita, o cuando el viejo cambia de lugar.
+
 `GET /api/map` responde así:
 
 ```json
@@ -182,6 +184,7 @@ erDiagram
         text name "hasta 24 letras"
         text phrase "hasta 100 letras, o nada"
         integer burns_at "el instante en que revienta"
+        integer place_id FK "su lugar en el mapa, o nada"
         text build_key_hash "SHA-256 de la llave de armar"
         text owner_code_hash "SHA-256 del código privado"
     }
@@ -195,7 +198,13 @@ erDiagram
         text text "solo en el cartel"
         text message "solo con pólvora, cerrado hasta la medianoche"
     }
+    places {
+        integer id PK "el de la lista de lugares"
+        text name
+        integer gunpowder "se cuenta sola"
+    }
     viejos ||--o{ contributions : "es la suma de"
+    places |o--o{ viejos : "si quien lo creó quiere"
 ```
 
 ## Rutas
@@ -210,6 +219,8 @@ Ya existen todas menos `GET /api/map/:id` y `GET /api/time`, que son lo acordado
 | `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora con su mensaje. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
+| `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
+| `PUT /api/viejos/:id/place` | Con el código privado, lo pone en un lugar con `{ placeId }`, o lo quita con `null` | No |
 | `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |

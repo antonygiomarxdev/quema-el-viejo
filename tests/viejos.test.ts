@@ -74,7 +74,8 @@ describe("viewing a viejo", () => {
     expect(response.status).toBe(200);
     expect(html).toContain('<meta property="og:title" content="Don Chepe"');
     expect(html).toContain("<title>Don Chepe | Quemá el Viejo</title>");
-    expect(html.match(/Que se lleve los lunes/g), "only once, in plain sight").toHaveLength(1);
+    expect(html).toContain("<blockquote>Que se lleve los lunes</blockquote>");
+    expect(html.split("</head>")[0]).not.toContain("lunes");
     expect(html).not.toContain("og:url");
   });
 
