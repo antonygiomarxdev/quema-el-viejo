@@ -43,7 +43,7 @@ Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un telé
 
 ### Lo primero: cómo se ve
 
-El logo, el design system y la landing marcan la línea para todo lo demás. Ya tienen su primera versión en [`design/`](design/README.md), así que estas tres no hace falta tomarlas.
+El logo, el design system y la landing marcan la línea para todo lo demás. Ya están hechos, en [`design/`](design/README.md), así que estas tres no hace falta tomarlas.
 
 | Tarea | Prioridad |
 |---|---|
@@ -55,17 +55,16 @@ El logo, el design system y la landing marcan la línea para todo lo demás. Ya 
 
 | Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
 |---|---|---|---|---|
-| [Reloj corregido y cuenta regresiva](https://github.com/antonygiomarxdev/quema-el-viejo/issues/3) | Crítica | Media | TypeScript | Lunes 28 |
-| [La explosión](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | Canvas o animación | Martes 29 |
+| [La explosión, igual en todos los teléfonos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | JavaScript y animación | Martes 29 |
 | [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | Alta | Fácil | TypeScript | Lunes 28 |
 | [Los textos de la página](https://github.com/antonygiomarxdev/quema-el-viejo/issues/7) | Alta | Fácil | Escribir | Martes 29 |
 | [El mapa por departamento](https://github.com/antonygiomarxdev/quema-el-viejo/issues/5) | Media | Media | SVG | Martes 29 |
 | [Guion de la prueba de carga](https://github.com/antonygiomarxdev/quema-el-viejo/issues/9) | Alta | Media | k6 o algo parecido | Miércoles 30 |
-| [El sonido de la pólvora](https://github.com/antonygiomarxdev/quema-el-viejo/issues/8) | Baja | Media | Audio, o buscar bien | Miércoles 30 |
+| [Grabar pólvora de aquí](https://github.com/antonygiomarxdev/quema-el-viejo/issues/8) | Baja | Media | Grabar con un teléfono | Miércoles 30 |
 
 ### Piezas y pantallas
 
-El design system ya tiene su primera versión, así que podés ir adelantando. Si dibujás, mandá tu dibujo en la tarea y alguien lo pasa a 3D.
+El viejo ya está en 3D, así que podés empezar. Si dibujás, mandá tu dibujo en la tarea y alguien lo pasa a 3D.
 
 | Tarea | Prioridad | Dificultad | Para cuándo |
 |---|---|---|---|

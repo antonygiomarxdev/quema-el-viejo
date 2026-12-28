@@ -32,7 +32,6 @@ Short path: design/README.md
 Short path: design/doll.js
 Short path: design/index.html
 Short path: design/logo.js
-Short path: design/main.js
 Short path: design/map-data.js
 Short path: design/prototype.js
 Short path: design/styles.css
@@ -43,7 +42,6 @@ Short path: src/landing/countdown.ts
 Short path: src/landing/dolls.ts
 Short path: src/landing/main.ts
 Short path: src/landing/scene.ts
-Short path: src/landing/volcano.ts
 Short path: src/layouts/Base.astro
 Short path: src/map/explodeMap.ts
 Short path: src/map/mapSvg.ts

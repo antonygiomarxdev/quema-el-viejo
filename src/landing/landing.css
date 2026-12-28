@@ -1,0 +1,136 @@
+/* La portada: un viejo al centro, fondo liso y mucho aire */
+.hero {
+  height: 100svh;
+  min-height: 600px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  text-align: center;
+  padding: 28px 20px 18px;
+}
+.hero h1 {
+  width: 190px;
+  margin: 0 auto 12px;
+}
+.hero-doll {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.hero-doll canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-doll .no-webgl {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--soft);
+}
+.hero-actions {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.landing-section {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(56px, 10vw, 104px) 20px;
+}
+.landing-section > p,
+.landing-section .copy p {
+  max-width: 52ch;
+  margin-top: 14px;
+  color: var(--soft);
+}
+.steps,
+.showcase,
+.notes {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 36px 24px;
+}
+.steps h3 {
+  margin-top: 10px;
+}
+.steps p {
+  margin-top: 6px;
+  color: var(--soft);
+}
+.photo {
+  mask-image: radial-gradient(ellipse 62% 60% at 50% 50%, #000 70%, transparent);
+  aspect-ratio: 440 / 520;
+  width: 100%;
+}
+.steps .photo {
+  max-width: 300px;
+}
+.photo:not([src]) {
+  visibility: hidden;
+}
+.notes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  font-size: 20px;
+}
+.notes small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.showcase {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.showcase figure {
+  margin: 0;
+  scroll-snap-align: start;
+  text-align: center;
+}
+.map-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 32px;
+  align-items: center;
+}
+.map-section .secondary {
+  margin: 24px 0 12px;
+}
+#map-section {
+  height: min(96vw, 560px);
+}
+.landing-section .secondary.stand-alone {
+  margin-top: 24px;
+}
+.final-cta {
+  padding: 72px 20px 40px;
+  text-align: center;
+}
+.final-cta .countdown {
+  margin-top: 24px;
+}
+.final-cta footer {
+  margin-top: 88px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.final-cta footer span {
+  display: block;
+  width: 150px;
+  margin: 0 auto 12px;
+}

@@ -4,65 +4,14 @@
   "phrase": "Que se lleve las deudas y los lunes",
   "burnsAt": 1798783200000,
   "contributions": [
-    {
-      "n": 1,
-      "author": "Juan",
-      "part": "face",
-      "piece": "happy"
-    },
-    {
-      "n": 2,
-      "author": "Juan",
-      "part": "hat",
-      "piece": "strawHat",
-      "color": "powder"
-    },
-    {
-      "n": 3,
-      "author": "María",
-      "part": "shirt",
-      "piece": "plaid",
-      "color": "teal"
-    },
-    {
-      "n": 4,
-      "author": "Tía Lucía",
-      "part": "pants",
-      "piece": "solid",
-      "color": "indigo"
-    },
-    {
-      "n": 5,
-      "author": "Tía Lucía",
-      "part": "shoes",
-      "piece": "flipFlops"
-    },
-    {
-      "n": 6,
-      "author": "Pedro",
-      "part": "props",
-      "piece": "radio"
-    },
-    {
-      "n": 7,
-      "author": "Pedro",
-      "part": "sign",
-      "piece": "sign",
-      "text": "Me voy debiendo"
-    },
-    {
-      "n": 8,
-      "author": "María",
-      "part": "gunpowder",
-      "piece": "crackle",
-      "message": null
-    },
-    {
-      "n": 9,
-      "author": "Pedro",
-      "part": "gunpowder",
-      "piece": "rocket",
-      "message": null
-    }
+    { "n": 1, "author": "Juan", "part": "face", "piece": "calm" },
+    { "n": 2, "author": "Juan", "part": "hat", "piece": "strawHat", "color": "bone" },
+    { "n": 3, "author": "María", "part": "shirt", "piece": "jacket", "color": "jade" },
+    { "n": 4, "author": "Tía Lucía", "part": "pants", "piece": "solid", "color": "navy" },
+    { "n": 5, "author": "Tía Lucía", "part": "shoes", "piece": "sneakers" },
+    { "n": 6, "author": "Pedro", "part": "props", "piece": "glasses" },
+    { "n": 7, "author": "Pedro", "part": "sign", "piece": "sign", "text": "Me voy debiendo" },
+    { "n": 8, "author": "María", "part": "gunpowder", "piece": "crackle", "message": null },
+    { "n": 9, "author": "Pedro", "part": "gunpowder", "piece": "strip", "message": null }
   ]
 }

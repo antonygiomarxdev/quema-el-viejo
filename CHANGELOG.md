@@ -2,6 +2,21 @@
 
 Lo que cambia en cada versión, de la más nueva a la más vieja. Usa el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.5.0] - 2026-12-27
+
+### Minor Changes
+
+- You can now build your viejo from your phone: try each piece on, add gunpowder with a message and invite others with a link.
+- People build a viejo together: everyone adds a piece or some gunpowder with a message, and everybody sees what is new.
+- The viejo is now a ceramic figure like the ones people seat on the sidewalk, and it blows up at midnight. There are eight fireworks, with their Nicaraguan names.
+- Every viejo is saved and has its own page, with its name, its phrase and the time left until it burns.
+- The fireworks and the explosion use real recordings.
+- The countdown shows the same time on every phone, even if a phone's clock is wrong.
+
+### Patch Changes
+
+- A single connection can no longer flood the site with viejos or contributions.
+
 ## [0.4.2] - 2026-12-27
 
 ### Arreglos

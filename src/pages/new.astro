@@ -1,0 +1,25 @@
+---
+import "../../design/styles.css";
+import "../viejo-page/builder.css";
+import { LOGO } from "../../design/logo.js";
+import { LIMITS } from "../contract";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Armar un viejo" description="Armalo con tu gente. A las doce del 31, revientan todos.">
+  <main class="new">
+    <a class="home" href="/" aria-label="Quemá el Viejo, inicio" set:html={LOGO.horizontal()} />
+    <form id="new">
+      <h1>¿Cómo se llama tu viejo?</h1>
+      <label>Su nombre<input name="name" required maxlength={LIMITS.name} placeholder="Don Chepe" autocomplete="off" /></label>
+      <label>Una frase, si querés<input name="phrase" maxlength={LIMITS.phrase} placeholder="Que se lleve las deudas y los lunes" autocomplete="off" /></label>
+      <button class="primary">Empezar a armarlo</button>
+      <p id="status" class="hint" role="status"></p>
+      <p class="hint">Solo lo ve quien tenga el link. No hace falta cuenta.</p>
+    </form>
+  </main>
+</Base>
+
+<script>
+  import "../viejo-page/new";
+</script>

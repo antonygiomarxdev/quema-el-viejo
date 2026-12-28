@@ -9,7 +9,11 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/burn/` | Explosión, cenizas y sonido |
 | `src/map/` | Dibujo de Nicaragua y su animación |
 | `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
-| `design/` | Colores, letra, logo y el viejo en 3D con sus piezas, en `doll.js`. La página los toma de aquí |
+| `src/clock.ts` | La hora corregida y la fase de un viejo |
+| `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
+| `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
+| `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
+| `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
 | `src/pages/` | Páginas y API: cada archivo es una dirección |
@@ -18,28 +22,47 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 
 ## Piezas
 
-El viejo es en 3D, y cada pieza es una función en `PIECES`, dentro de [`design/doll.js`](../design/doll.js). Devuelve formas de three.js ya puestas en su lugar.
+El viejo es una figura en 3D, y cada pieza es una función en `PIECES`, dentro de [`design/doll/pieces.js`](../design/doll/pieces.js). Devuelve formas de three.js ya puestas en su lugar.
 
 | Parte | Qué es | Cuántas | Color a elegir |
 |---|---|---|---|
 | `face` | Cara | Una | |
-| `hair` | Pelo, bigote o barba | Una | |
+| `hair` | Barba o bigote | Una | |
 | `hat` | Sombrero | Una | Sí |
 | `shirt` | Camisa | Una | Sí |
 | `pants` | Pantalón | Una | Sí |
 | `shoes` | Zapatos | Una | |
-| `props` | Accesorios | Varias | |
+| `props` | Accesorios | Varias, sin repetir | |
 | `sign` | El cartel, con hasta 34 letras | Uno | |
-| `gunpowder` | Pólvora, de las que hay en `POWDER` | Sin límite | |
+| `gunpowder` | Pólvora, de las que hay en `POWDER` | La que quieran; a la vista caben 16 | |
 
 - El nombre de la pieza va en inglés y pegado, como `strawHat`. El que lee la gente va en español, de hasta 16 letras.
-- Se arma con formas y con los materiales de `M`. No carga modelos, fotos ni nada de otros sitios.
-- Entra en el espacio del viejo: 2 unidades a cada lado, y hasta 5.5 de alto.
+- Se arma con las formas y el acabado de `design/doll/shapes.js`. No carga modelos, fotos ni nada de otros sitios.
+- Entra en el espacio del viejo: 1.8 unidades a cada lado y 3.6 de alto. Las medidas están en [`design/README.md`](../design/README.md#las-medidas).
 - Tiene menos de 20 000 triángulos, para que un teléfono modesto pueda con todo.
 - Si la parte lleva color, usa el que recibe la función. Los colores están en `CLOTH_COLORS`.
 - `none` es la forma de no llevar nada. No se manda como aporte.
 
 Las reglas se revisan solas con `pnpm test`, y `/demo/pieces` muestra cada pieza y te deja ponérsela al viejo.
+
+A medianoche el viejo explota y cada pieza sale volando. Si la tuya tiene partes que deben volar por separado, como las dos mangas, marcalas con `chunk`.
+
+## Pólvora
+
+Cada una es una entrada en `POWDER`, dentro de [`design/doll/powder.js`](../design/doll/powder.js), con todo lo suyo.
+
+| En el código | Cómo le dicen | Qué hace |
+|---|---|---|
+| `crackle` | Triquitraca | Muchos truenitos secos que saltan |
+| `triangle` | Triángulo | Un solo trueno seco, con papelitos |
+| `zigzag` | Cachiflín | Corre en zigzag por el piso |
+| `fountain` | Volcán | Una fuente de chispas que sube y baja |
+| `romanCandle` | Candela romana | Bolas de luz, una por una |
+| `rocket` | Cohete | Sube con su vara y abre arriba |
+| `strip` | Carga cerrada | Truena en cadena, cada vez más rápido, con uno grande al final |
+| `bigBang` | Mata suegra | Una pausa, y un bombazo que sacude la pantalla |
+
+Truenan de menor a mayor según su `weight`, y después revienta el viejo.
 
 ## Tipos
 
@@ -57,7 +80,7 @@ export interface Contribution {
   piece: string; // nombre de la pieza; en el cartel, "sign"
   color?: string; // solo en sombrero, camisa y pantalón
   text?: string; // solo en el cartel, hasta 34 letras
-  message?: string | null; // solo con pólvora, hasta 60 letras
+  message?: string | null; // solo con pólvora, hasta 60 letras; no viene si no hay
 }
 
 export interface Viejo {
@@ -80,7 +103,7 @@ export interface MapFigure {
 }
 ```
 
-`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado.
+`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado. Si la pólvora no lleva mensaje, el campo no viene.
 
 El cartel no es la frase. El cartel lo lleva puesto el viejo y lo aporta una persona; la frase la escribe quien crea el viejo. En el mapa no sale ninguno de los dos.
 
@@ -99,15 +122,15 @@ Es `fixtures/family-viejo.json`:
   "phrase": "Que se lleve las deudas y los lunes",
   "burnsAt": 1798783200000,
   "contributions": [
-    { "n": 1, "author": "Juan", "part": "face", "piece": "happy" },
-    { "n": 2, "author": "Juan", "part": "hat", "piece": "strawHat", "color": "powder" },
-    { "n": 3, "author": "María", "part": "shirt", "piece": "plaid", "color": "teal" },
-    { "n": 4, "author": "Tía Lucía", "part": "pants", "piece": "solid", "color": "indigo" },
-    { "n": 5, "author": "Tía Lucía", "part": "shoes", "piece": "flipFlops" },
-    { "n": 6, "author": "Pedro", "part": "props", "piece": "radio" },
+    { "n": 1, "author": "Juan", "part": "face", "piece": "calm" },
+    { "n": 2, "author": "Juan", "part": "hat", "piece": "strawHat", "color": "bone" },
+    { "n": 3, "author": "María", "part": "shirt", "piece": "jacket", "color": "jade" },
+    { "n": 4, "author": "Tía Lucía", "part": "pants", "piece": "solid", "color": "navy" },
+    { "n": 5, "author": "Tía Lucía", "part": "shoes", "piece": "sneakers" },
+    { "n": 6, "author": "Pedro", "part": "props", "piece": "glasses" },
     { "n": 7, "author": "Pedro", "part": "sign", "piece": "sign", "text": "Me voy debiendo" },
     { "n": 8, "author": "María", "part": "gunpowder", "piece": "crackle", "message": null },
-    { "n": 9, "author": "Pedro", "part": "gunpowder", "piece": "rocket", "message": null }
+    { "n": 9, "author": "Pedro", "part": "gunpowder", "piece": "strip", "message": null }
   ]
 }
 ```
@@ -126,6 +149,8 @@ Es `fixtures/family-viejo.json`:
 | 8 | León | 17 | Costa Caribe Sur |
 | 9 | Madriz | | |
 
+El mapa cuenta la pólvora de los viejos que salen en él. La suma la llevan unos disparadores de la base, cada vez que alguien mete pólvora o la quita, o cuando el viejo cambia de lugar.
+
 `GET /api/map` responde así:
 
 ```json
@@ -135,22 +160,77 @@ Es `fixtures/family-viejo.json`:
 ]
 ```
 
+## Las llaves de un viejo
+
+No hay cuentas: cada viejo tiene tres llaves, y cada una abre algo distinto. Son 22 letras al azar, que nadie adivina probando.
+
+```mermaid
+flowchart LR
+    C["Alguien crea un viejo"] --> V["Link de ver"]
+    C --> B["Link de armar"]
+    C --> O["Código privado"]
+    V --> V1["Mirar y esperar las doce"]
+    B --> B1["Mirar, poner piezas y meter pólvora"]
+    O --> O1["Quitar piezas, cambiar el link de armar y borrar el viejo"]
+```
+
+- **El link de ver es `/v/ID`**, y el de armar, `/v/ID#build=LLAVE`. El navegador no manda al servidor lo que va después de `#`, así que la llave no queda en ningún registro ni en la vista previa del chat.
+- **Se entregan una sola vez**, al crear el viejo. La base guarda el SHA-256 de la llave de armar y del código privado: ni leyéndola se puede cambiar un viejo ajeno.
+- **Para usarlas**, van en el encabezado `Authorization: Bearer LLAVE`, nunca en la dirección.
+
+```mermaid
+erDiagram
+    viejos {
+        text id PK "el link de ver"
+        text name "hasta 24 letras"
+        text phrase "hasta 100 letras, o nada"
+        integer burns_at "el instante en que revienta"
+        integer place_id FK "su lugar en el mapa, o nada"
+        text build_key_hash "SHA-256 de la llave de armar"
+        text owner_code_hash "SHA-256 del código privado"
+    }
+    contributions {
+        integer n PK "no se repite nunca"
+        text viejo_id FK
+        text author "hasta 20 letras"
+        text part "la parte del viejo"
+        text piece "la pieza o la pólvora"
+        text color "solo en sombrero, camisa y pantalón"
+        text text "solo en el cartel"
+        text message "solo con pólvora, cerrado hasta la medianoche"
+    }
+    places {
+        integer id PK "el de la lista de lugares"
+        text name
+        integer gunpowder "se cuenta sola"
+    }
+    viejos ||--o{ contributions : "es la suma de"
+    places |o--o{ viejos : "si quien lo creó quiere"
+```
+
 ## Rutas
 
-Hoy existen `GET /api/map` y `GET /api/health`. Las demás son lo acordado para quien las construya.
+Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la construya.
 
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
-| `POST /api/viejos` | Crea un viejo | No |
+| `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
-| `POST /api/viejos/:id/contributions` | Agrega pieza o pólvora, con su mensaje; responde 409 si esa parte ya está puesta | No |
-| `DELETE /api/viejos/:id/contributions/:n` | Quien lo creó quita una pieza | No |
-| `DELETE /api/viejos/:id` | Borra el viejo con el código privado | No |
+| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora con su mensaje. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
+| `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
+| `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
+| `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
+| `PUT /api/viejos/:id/place` | Con el código privado, lo pone en un lugar con `{ placeId }`, o lo quita con `null` | No |
+| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
+
+Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos y poner 120 aportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
+
+Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
 
 ## Armar entre varios
 
@@ -168,3 +248,39 @@ sequenceDiagram
     J->>S: ¿Hay algo nuevo? (cada 15 segundos)
     S-->>J: La pólvora de María
 ```
+
+## La hora
+
+El reloj de un teléfono puede estar mal, así que nadie usa `Date.now()` para saber si ya es medianoche. `src/clock.ts` le pregunta la hora al servidor y desde ahí cuenta solo.
+
+```mermaid
+sequenceDiagram
+    participant T as Teléfono
+    participant S as Servidor
+    loop 4 veces
+        T->>S: GET /api/time
+        S-->>T: La hora, en milisegundos
+    end
+    Note over T: Se queda con la respuesta que menos tardó<br/>y le suma la mitad del viaje
+    Note over T: Sigue contando solo, aunque muevan su reloj
+    T->>S: Al volver a la pestaña o a la conexión, pregunta otra vez
+```
+
+| Función | Qué hace |
+|---|---|
+| `keepInSync()` | Pone el reloj en hora y lo mantiene así. Espera el primer intento, que puede fallar |
+| `now()` | La hora corregida. Si el servidor no ha respondido, la del teléfono |
+| `phase(burnsAt, now())` | `waiting`, `burning` durante 90 segundos, o `ashes` |
+
+```ts
+await keepInSync();
+const draw = () => {
+  if (phase(viejo.burnsAt, now()) === "burning") drawBurn(ctx, { elapsed: now() - viejo.burnsAt, ...rest });
+  requestAnimationFrame(draw);
+};
+draw();
+```
+
+- **Esperá `keepInSync()` antes de quemar.** Un teléfono adelantado reventaría el viejo antes de tiempo.
+- **Preguntá la fase en cada cuadro**, sin un `setTimeout` hasta la medianoche: en una pestaña de fondo puede atrasarse hasta un minuto.
+- **La fase puede volver a `waiting`** si el servidor responde tarde y corrige a un teléfono adelantado.

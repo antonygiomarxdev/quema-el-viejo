@@ -1,8 +1,8 @@
 # Diseño de Quemá el Viejo
 
-La landing, el sistema de diseño y un prototipo para probar cómo se siente la web. De aquí salen los colores, la letra, el logo, el muñeco y los textos.
+Un solo viejo, al centro, de noche y sobre un fondo liso. De aquí salen los colores, la letra, el logo, la figura con sus piezas y un prototipo para probar cómo se siente la web.
 
-La página ya usa de aquí `tokens.css`, `styles.css`, `logo.js`, `doll.js` y `map-data.js`; lo que cambiés en esos archivos cambia la portada. El prototipo sigue siendo una referencia: no guarda nada, y las cantidades del mapa y los nombres son de ejemplo.
+La página usa de aquí `tokens.css`, `styles.css`, `logo.js`, `map-data.js` y todo `doll/`: lo que cambiés en esos archivos cambia la portada. El prototipo es una referencia: no guarda nada, y las cantidades del mapa son de ejemplo.
 
 ## Verlo
 
@@ -12,39 +12,101 @@ Se abre con cualquier servidor de archivos, desde la raíz del repo:
 python3 -m http.server 4000 -d design
 ```
 
-Después entrá a `http://localhost:4000`. Arriba están las tres vistas: **Landing**, **Sistema de diseño** y **Prototipo**.
+Después entrá a `http://localhost:4000`. Arriba están las pantallas: portada, armar, pólvora, mapa y las doce. En **Las doce** hay un botón para adelantar la medianoche.
 
 ## Qué hay
 
 | Archivo | Qué trae |
 |---|---|
-| `tokens.css` | Colores y letras. Todo lo demás los usa desde aquí |
-| `styles.css` | Botones, fichas, campos, secciones y pantallas |
-| `index.html` | Textos y estructura de la landing y del sistema de diseño |
-| `logo/` | La tilde encendida en siete SVG: en una línea, en dos y el icono |
-| `logo.js` | El mismo logo, para ponerlo con los colores de la página |
-| `doll.js` | El viejo en 3D: piezas, pólvora, luces y explosión |
+| `tokens.css` | Colores y letras, de noche y de día. Todo lo demás los usa desde aquí |
+| `styles.css` | Botones, cuenta regresiva y mapa de la página |
+| `logo/` y `logo.js` | La tilde encendida, en SVG y en código |
 | `map-data.js` | El contorno de Nicaragua y el centro de cada departamento |
-| `prototype.js` | Las pantallas para armar, meter pólvora, compartir, ver el mapa y quemar |
-| `main.js` | La landing, el sistema de diseño y el paso de una vista a otra |
+| `doll.js` | La entrada: quien usa el muñeco importa de aquí |
+| `doll/shapes.js` | Las formas básicas, los colores de tela y el acabado de cerámica |
+| `doll/pieces.js` | Las piezas del viejo |
+| `doll/powder.js` | La pólvora: nombre, forma, animación y sonido de cada una |
+| `doll/effects.js` | Chispas, papel, paja, humo y luz |
+| `doll/sound.js` | Los sonidos: cuál suena, qué tan fuerte y cuánto cambia |
+| `sounds/` | Las grabaciones, en MP3 |
+| `doll/scene.js` | Lo viste, lo alumbra y lo hace explotar |
+| `index.html`, `prototype.js` y `prototype.css` | El prototipo |
 
 ```mermaid
 flowchart LR
-    tokens["tokens.css"] --> styles["styles.css"] --> page["index.html"]
-    three["three 0.160.1"] --> doll["doll.js"]
+    shapes["shapes.js"] --> powder["powder.js"] --> pieces["pieces.js"]
+    shapes --> pieces
+    pieces --> scene["scene.js"]
+    powder --> scene
+    effects["effects.js"] --> scene
+    scene --> doll["doll.js"]
+    sound["sound.js"] --> doll
     doll --> prototype["prototype.js"]
-    map["map-data.js"] --> prototype
-    doll --> main["main.js"]
-    logo["logo.js"] --> main
-    prototype --> main
-    main --> page
+    doll --> page["La página"]
 ```
 
 ## Agregar una pieza
 
-No hay modelos ni fotos que descargar: cada pieza es una función en `doll.js` que devuelve formas. Copiá una parecida dentro de `PIECES`, cambiale el nombre y miralo en **Sistema de diseño**, donde sale sola en el catálogo. Ahí también están las medidas del muñeco y las reglas para que calce.
+No hay modelos ni fotos que descargar: cada pieza es una función que devuelve formas. Copiá una parecida dentro de su parte en `PIECES`, en `doll/pieces.js`, y cambiale el nombre. Esta es una boina, dentro de `hat`:
+
+```js
+beret: ["Boina", (color) => [
+  turned([[0, 0], [0.56, 0], [0.72, 0.1], [0.66, 0.24], [0.3, 0.32], [0, 0.33]], satin(color)),
+  ball(0.05, satin(color), 0, 0.35, 0),
+]],
+```
+
+| Función | Qué hace |
+|---|---|
+| `turned(perfil, acabado)` | Una pieza torneada: el perfil `[radio, altura]` gira alrededor del centro |
+| `limb(puntos, grosores, acabado)` | Un tubo que cambia de grosor y termina redondo: mangas, bigotes, tiras |
+| `ball(radio, acabado, x, y, z)` | Una bola, que se puede estirar |
+| `satin(color)` y `gold()` | El acabado de cerámica, y el dorado de los detalles |
+| `onBody(ángulo, altura, separación)` | Un punto sobre el cuerpo, para que la pieza se pegue sola |
 
 Con el proyecto corriendo, `/demo/pieces` te deja ponérsela al viejo, y `pnpm test` revisa que cumpla el [contrato](../docs/contract.md).
+
+### Las medidas
+
+| Parte | Desde dónde se mide | Medidas |
+|---|---|---|
+| Camisa, pantalón, zapatos y casi todos los accesorios | El piso, al centro de la base | Hombros a 2.1 de alto; manos en `±0.74, 0.86, 0.74`; pies en `±0.91, 0.27, 1.64` |
+| Cara y barba | El cuello | La cabeza tiene su centro a 0.58 de alto y 0.56 de radio; los ojos a 0.66 y los labios a 0.36 |
+| Sombrero | Donde se apoya en la cabeza | Por dentro mide 0.58 de radio |
+
+### Que se vea de la misma casa
+
+- Pocas formas, redondas, como torneadas. Sin aristas filosas.
+- Un solo color por pieza, con un detalle dorado fino si hace falta.
+- Se reconoce en una foto de 64 píxeles.
+- Sin caras de personas reales, marcas ni partidos.
+
+## Agregar una pólvora
+
+Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, su forma, cuánto dura, qué hace y cómo suena. La pantalla, la foto y la medianoche la toman solas.
+
+## Cambiar un sonido
+
+Son grabaciones de pólvora de verdad. Para cambiar una:
+
+1. Poné tu archivo en `sounds/`, con el nombre del sonido y su número: `burst-1.mp3`.
+2. Si trae más tomas, numeralas y cambiá `takes` en `RECORDINGS`, en `doll/sound.js`. Suena una al azar.
+3. Anotá en [CREDITS.md](../CREDITS.md) de quién es. Tiene que ser tuya, CC0 o CC BY.
+
+Que empiece justo en el trueno, en mono y sin voces de nadie. Si no carga, suena uno hecho con código.
+
+## En un teléfono modesto
+
+La figura baja sola de nivel cuando los cuadros llegan tarde, y recuerda el nivel para la próxima vez.
+
+| Nivel | Qué quita |
+|---|---|
+| 0 | Nada |
+| 1 | Resolución |
+| 2 | Los reflejos, menos en lo dorado, y parte de las chispas y el humo |
+| 3 | Lo mismo, a 30 cuadros por segundo |
+
+Nunca hay más de tres destellos fuertes por segundo, en ningún nivel. Con menos movimiento, casi no hay ninguno.
 
 ## De dónde sale cada cosa
 

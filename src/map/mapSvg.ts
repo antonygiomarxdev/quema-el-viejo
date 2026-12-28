@@ -40,5 +40,5 @@ const pin = ({ id, name, gunpowder }: MapPoint) => {
 /** El mapa de Nicaragua como texto SVG. Sirve igual al construir la página y en el teléfono. */
 export function mapSvg(points: MapPoint[]) {
   const pins = [...points].sort((a, b) => (positionOf(a.name)?.[1] ?? 0) - (positionOf(b.name)?.[1] ?? 0)).map(pin);
-  return `<svg viewBox="40 40 860 790" preserveAspectRatio="xMidYMid meet" style="overflow:visible" role="img" aria-label="Mapa de Nicaragua con la pólvora de cada departamento"><path class="map-land" d="${MAP_DATA.hon}"/><path class="map-land" d="${MAP_DATA.cri}"/><path d="${MAP_DATA.nic}" transform="translate(7 11)" fill="#0004"/><path class="map-nicaragua" d="${MAP_DATA.nic}"/><path class="map-lake" d="${MAP_DATA.cocibolca}"/><path class="map-lake" d="${MAP_DATA.xolotlan}"/><path d="${MAP_DATA.ometepe}" fill="var(--horizon)"/><g class="rings"></g>${pins.join("")}</svg>`;
+  return `<svg viewBox="40 40 860 790" preserveAspectRatio="xMidYMid meet" style="overflow:visible" role="img" aria-label="Mapa de Nicaragua con la pólvora de cada departamento"><path class="map-nicaragua" d="${MAP_DATA.nic}"/><path class="map-lake" d="${MAP_DATA.cocibolca}"/><path class="map-lake" d="${MAP_DATA.xolotlan}"/><g class="rings"></g>${pins.join("")}</svg>`;
 }
