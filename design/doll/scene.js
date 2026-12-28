@@ -255,6 +255,9 @@ const memory = {
     } catch {}
   },
 };
+/* Nobody drags in a straight line: up to some 55 degrees still counts as sideways. Whoever wants to move the page goes
+   much closer to vertical. With no movement yet, there is no answer */
+export const isSideways = (x, y) => (x || y ? Math.abs(x) > Math.abs(y) * 0.7 : null);
 const firstLevel = () => {
   const saved = memory.get();
   if (saved !== null) return +saved || 0;
@@ -268,6 +271,7 @@ let lastDrawn = null;
 
 export class DollScene {
   constructor(canvas, o = {}) {
+    this.onShown = null; // called once, with the first good frame
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.photo });
     this.r.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics chip
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1098,7 +1102,7 @@ export class DollScene {
       this.cam.position.add(V((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake, 0));
   }
   draw() {
-    if (this.waiting) return; // whatever is on screen stays there
+    if (this.waiting || !this.size) return; // whatever is on screen stays there
     this.fit();
     if (lastDrawn !== this) {
       lastDrawn = this;
@@ -1108,11 +1112,12 @@ export class DollScene {
     this.n = ((this.n || 0) + 1) % (this.shadowEach || 3);
     this.r.shadowMap.needsUpdate = !this.n || !this.live; // the shadow moves slowly: a few times per second is enough
     this.r.render(this.s, this.cam);
+    if (this.shown) return;
     this.shown = true;
+    this.onShown?.();
   }
   /* Changing the size of a canvas erases it, so it happens only when it has to and right before drawing */
   fit() {
-    if (!this.size) return;
     const [w, h, dpr] = this.size,
       c = this.r.domElement;
     if (c.width === Math.floor(w * dpr) && c.height === Math.floor(h * dpr) && this.r.getPixelRatio() === dpr) return;
@@ -1228,6 +1233,27 @@ export class DollScene {
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
+    // a sideways drag turns him and the page stays put; any other one moves the page, as everywhere
+    let from = null,
+      turning = null;
+    el.addEventListener(
+      "touchstart",
+      ({ touches }) => {
+        from = touches.length === 1 ? touches[0] : null;
+        turning = null;
+      },
+      { passive: true },
+    );
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!from || e.touches.length > 1) return;
+        const { clientX, clientY } = e.touches[0];
+        turning ??= isSideways(clientX - from.clientX, clientY - from.clientY);
+        if (turning && e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
   }
   /* The photo of a whole viejo: dresses him, takes it and leaves him as he was */
   portrait(d, back, w = 220, h = 260) {

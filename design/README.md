@@ -128,6 +128,10 @@ La nitidez es lo último que baja. Cuando solo respira y mira, el viejo va a 30 
 
 El cambio de paso no se nota: espera a que termine el gesto, y los reflejos se van apagando antes de quitarse. El lienzo cambia de tamaño justo antes de dibujar, porque al cambiarlo se borra.
 
+Mientras el 3D carga, en su lugar hay una foto (`src/landing/Poster.astro`): el viejo de la portada, o la acera vacía en la página de cada viejo. El lienzo aparece encima cuando ya tiene su primer cuadro bueno, y nunca antes.
+
+Al arrastrar de lado o en diagonal, el viejo gira y la página se queda quieta. Al arrastrar hacia arriba o hacia abajo, se mueve la página.
+
 `setDoll` solo arma lo que cambió. Por eso una pieza no puede depender de otra: si tu pieza se ve distinta según la gorra, no se va a enterar cuando la gorra cambie.
 
 ### Ver los números
@@ -136,7 +140,7 @@ Agregale `?fps` a la dirección de la portada o de un viejo, y salen sobre él l
 
 ### Las fotos
 
-Las fotos de la portada y las de cada pieza al escoger son archivos en `src/photos/`. Si cambiás cómo se ve el viejo o una pieza, tomalas otra vez:
+Las fotos de la portada, las que esperan al 3D y las de cada pieza al escoger son archivos en `src/photos/`. Si cambiás cómo se ve el viejo o una pieza, tomalas otra vez:
 
 ```bash
 pnpm dev

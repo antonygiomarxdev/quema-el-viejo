@@ -67,6 +67,21 @@ shoot("landing/dress");
 pose(POWDER_DOLL, 0.3, { tall: 4.4, wide: 4.5, y: 1.3 });
 shoot("landing/powder");
 
+// What is on the page while the 3D loads: the same viejo in the same place, and the empty sidewalk for any other one.
+// They show a bit more on each side, so nothing is cut in a wider slot. See Poster.astro
+const [wide, tall] = [760, 832];
+const [left, top] = [wide / 8, tall / 8];
+scene.resize(wide + left * 2, tall + top * 2, 1);
+scene.cam.setViewOffset(wide, tall, -left, -top, wide + left * 2, tall + top * 2);
+pose(HERO_DOLL, -0.38, { tall: 5.2, wide: 4.75, y: 1.55 });
+shoot("landing/hero");
+scene.body.visible = false;
+pose({ ...HERO_DOLL, gifts: [] }, -0.38, { tall: 5.2, wide: 4.75, y: 1.55 });
+shoot("landing/sidewalk");
+scene.body.visible = true;
+scene.cam.clearViewOffset();
+scene.resize(WIDTH, HEIGHT, 1);
+
 for (const part of [...WEARABLE_PARTS, ...REPEATABLE_PARTS] as Part[])
   for (const { piece } of optionsOf(part)) {
     const photo = scene.photo(part, piece, part === "hat" ? "bone" : "brick", PIECE);
