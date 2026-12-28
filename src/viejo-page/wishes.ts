@@ -1,4 +1,6 @@
 import { paintSky, Wishes } from "../../design/doll.js";
+import { now as serverNow } from "../clock";
+import { NICARAGUA_MIDNIGHT } from "../contract";
 import { el } from "../el";
 import type { App, View } from "./app";
 
@@ -27,6 +29,9 @@ const GLIDE = 7;
 const ALL = { tall: 5.2, wide: 4.75, y: 1.55 };
 /** Seconds that a lantern may still be on its way once he is back in his spot, if someone skipped the rest. */
 const RISEN = 6;
+/** How awake the volcano is, from 0 to 1, by how many nights are left: people can tell that something is coming. */
+const SMOKE = [1, 0.75, 0.5, 0.25];
+export const smokeAt = (time: number) => SMOKE[Math.floor((NICARAGUA_MIDNIGHT - time) / 86_400_000)] ?? 0;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
@@ -146,6 +151,7 @@ export function mountWishes(app: App): View {
           middle: needs.left / wide,
           unit: needs.unit * dpr,
           warmth,
+          smoke: smokeAt(serverNow()),
         });
     }
   };
