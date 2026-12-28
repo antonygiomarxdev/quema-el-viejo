@@ -53,7 +53,7 @@ describe("the preview of a viejo", () => {
       new Uint8Array(await before.response.arrayBuffer()),
     );
     const head = await headOf(`/v/${id}`);
-    expect(meta(head, "og:description")).toBe("Ya tiene 2 pólvoras y 1 mensaje que se abre a las doce del 31.");
+    expect(meta(head, "og:description")).toBe("Ya tiene 2 pólvoras y 1 deseo que se abre a las doce del 31.");
     expect(head, "a message stays sealed").not.toContain("deudas");
     expect(head, "the key of the build link").not.toContain(buildKey);
   });
@@ -62,6 +62,14 @@ describe("the preview of a viejo", () => {
     const viejo: Viejo = { id: "a", name: "Don Chepe", phrase: null, burnsAt: 0, contributions: [] };
     expect(describeViejo(viejo, false)).toBe("Se arma entre todos y se quema a las doce del 31.");
     expect(describeViejo(viejo, true)).toContain("Ya se quemó");
+  });
+
+  it("tells about a wish that came with a piece, with no gunpowder yet", async () => {
+    const { id, buildKey } = await create();
+    await add(id, buildKey, { part: "hat", piece: "strawHat", color: "bone", message: "Salud para todos" });
+    const head = await headOf(`/v/${id}`);
+    expect(meta(head, "og:description")).toBe("Ya tiene 1 deseo que se abre a las doce del 31.");
+    expect(head).not.toContain("Salud");
   });
 
   it("has no picture for a viejo that isn't there", async () => {

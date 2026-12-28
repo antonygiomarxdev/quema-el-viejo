@@ -255,7 +255,7 @@ flowchart LR
 ```
 
 - **No se suben imágenes.** El servidor la arma con piezas del catálogo, así que nadie puede colar otra cosa en la vista previa.
-- **Dice poco.** Lleva el nombre, el cartel, cuánta pólvora hay y cuántos mensajes esperan. La frase y los mensajes no salen, y la llave del link de armar nunca llega al servidor.
+- **Dice poco.** Lleva el nombre, el cartel, cuánta pólvora hay y cuántos deseos esperan. La frase y los deseos no salen, y la llave del link de armar nunca llega al servidor.
 - **Es quieta en todos los chats.** WhatsApp, Facebook y X solo muestran imágenes quietas.
 - **Una pieza nueva** sirve sin su capa: la imagen sale sin ella hasta que alguien corra `pnpm card`. En `/demo/card` se ve cómo queda.
 
