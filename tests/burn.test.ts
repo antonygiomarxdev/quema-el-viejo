@@ -12,6 +12,7 @@ const scene = {
   setDoll: vi.fn(),
   explode: vi.fn(),
   setFuse: vi.fn(),
+  lift: vi.fn(),
   ready: vi.fn(),
   show: vi.fn(),
   setLight: vi.fn(),
@@ -89,6 +90,8 @@ describe("midnight on the page of a viejo", () => {
     at(-61);
     expect(scene.ready).toHaveBeenCalled();
     expect(scene.setFuse.mock.lastCall?.[0]).toBeGreaterThan(0.9);
+    expect(scene.lift.mock.calls[0], "the lanterns stay until the last moment").toEqual([0]);
+    expect(scene.lift.mock.lastCall?.[0]).toBeGreaterThan(0.4);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(ask, "the final list").toHaveBeenCalledOnce();
     expect(scene.explode).not.toHaveBeenCalled();
