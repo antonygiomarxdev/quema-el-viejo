@@ -1,4 +1,4 @@
-import { playSound } from "../../design/doll.js";
+import { playSound, SHOW } from "../../design/doll.js";
 import { now } from "../clock";
 import type { Contribution } from "../contract";
 import { el } from "../el";
@@ -41,8 +41,8 @@ export function mountArrivals(slot: HTMLElement, app: App) {
   document.body.append(region);
 
   const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  /** At midnight nothing else lands: whatever was left, he has it on. */
-  const isOver = () => now() >= app.viejo.burnsAt;
+  /** Once the show starts nothing else lands: whatever was left, he has it on. */
+  const isOver = () => now() >= app.viejo.burnsAt + SHOW * 1000;
   /** With less motion he has everything on from the start, and only the notice comes. */
   const worn = () =>
     isCalm || isOver() ? app.viejo.contributions : app.viejo.contributions.filter((one) => !waiting.includes(one));

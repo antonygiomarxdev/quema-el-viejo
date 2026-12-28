@@ -3,7 +3,7 @@ import type { Contribution } from "../../../../../contract";
 import { addContribution, readContribution, whyNot } from "../../../../../server/contributions";
 import { failure, json, readBody } from "../../../../../server/http";
 import { tooMany } from "../../../../../server/limits";
-import { hasBurned, openWith } from "../../../../../server/viejos";
+import { hasBurned, isFuseLit, openWith } from "../../../../../server/viejos";
 
 export const prerender = false;
 
@@ -13,6 +13,7 @@ export const POST: APIRoute = async ({ params, request }) => {
   const viejo = await openWith("build_key", params.id, request);
   if (viejo instanceof Response) return viejo;
   if (hasBurned(viejo.burnsAt)) return failure(409, "Este viejo ya se quemó.");
+  if (isFuseLit(viejo.burnsAt)) return failure(409, "Ya se encendió la mecha. Nadie le puede poner nada más.");
 
   const body = await readBody(request);
   if (body instanceof Response) return body;

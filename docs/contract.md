@@ -6,12 +6,12 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/burn/` | Explosión, cenizas y sonido |
+| `src/burn/` | Las doce en la página de un viejo: la mecha, lo que se lee en cada momento, los mensajes y las cenizas |
 | `src/map/` | Dibujo de Nicaragua y su animación |
 | `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
 | `src/clock.ts` | La hora corregida y la fase de un viejo |
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
-| `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
+| `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js`, los sonidos en `sound.js` y los tiempos de la quema en `program.js` |
 | `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
 | `src/moderation/` | Lo que corre en `/moderate`, donde se deciden los reportes |
 | `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
@@ -65,6 +65,31 @@ Cada una es una entrada en `POWDER`, dentro de [`design/doll/powder.js`](../desi
 | `bigBang` | Mata suegra | Una pausa, y un bombazo que sacude la pantalla |
 
 Truenan de menor a mayor según su `weight`, y después revienta el viejo.
+
+## La quema
+
+El viejo revienta exactamente a las doce. `programOf()`, en [`design/doll/program.js`](../design/doll/program.js), dice qué pasa en cada segundo, antes y después de la medianoche. El 3D, los textos y las pruebas leen los mismos tiempos, y con la misma pólvora salen iguales en todos los teléfonos.
+
+```mermaid
+flowchart LR
+    A["-2:00 Se enciende la mecha"] --> B["-1:00 Cuenta en el cielo y pólvora de todos"]
+    B --> C["-0:10 Números gigantes"]
+    C --> D["-0:02 Oscuro y en silencio"]
+    D --> E["0:00 Revienta"]
+    E --> F["+0:08 Los deseos forman el año"]
+    F --> G["Amanece"]
+    G --> H["Las cenizas"]
+```
+
+- **Dos minutos antes ya nadie le pone nada.** El servidor responde 409, y cada teléfono pide la lista final en un momento distinto de ese primer minuto. Así todos queman el mismo viejo, aunque la página lleve horas abierta.
+- **Un minuto antes la página se hace a un lado.** El contador de siempre, los botones y los avisos se esconden, y la cuenta pasa al cielo.
+- **A nadie le falta su turno.** Toda la pólvora sale entre el segundo -56 y el -12. Si no cabe una por una, sale en 12 tandas.
+- **La escena sigue un solo dato: los segundos que faltan para la medianoche**, con la hora corregida del servidor. `mountBurn()`, en `src/burn/director.ts`, se lo pasa a `explode()` como `clock`. Quien abre antes, a la mitad o tarde cae en el segundo que va.
+- **Si la escena no sigue el reloj, la página la lleva de la mano.** Mientras `followsClock` no esté encendido en la escena, la página lanza cada pólvora en su turno y llama a `explode()` dos segundos antes, lo que tarda en reventar.
+- **Los deseos se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si una respuesta falla, vuelve a pedir. Sin señal, el viejo revienta igual y los deseos se abren cuando vuelve.
+- **Después quedan las cenizas**, con todos los deseos, quiénes lo armaron y un botón para verla otra vez.
+
+Para verla sin esperar al 31, abrí `/demo/burn`.
 
 ## Tipos
 
@@ -243,7 +268,7 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo`, o un 304 vacío si quien pregunta ya tiene lo último | No, siempre pregunta |
-| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
+| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta, desde dos minutos antes de la medianoche o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
 | `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
@@ -362,7 +387,7 @@ flowchart LR
 
 - **Hasta tres cosas caen una por una**, cada 3 segundos. Si son más, caen juntas con un solo aviso. Un toque las trae todas, y nada de esto impide poner algo.
 - **La primera visita no trae novedades**, y tampoco si el teléfono no deja guardar: el viejo sale como está.
-- **Con menos movimiento** en los ajustes del teléfono, sale completo y solo llega el aviso. A la medianoche ya no cae nada.
+- **Con menos movimiento** en los ajustes del teléfono, sale completo y solo llega el aviso. Desde un minuto antes de la medianoche ya no cae nada.
 - **Todo lo nuevo llega por `land()`**, en `src/viejo-page/arrivals.ts`. Para que caiga de otra manera, se cambia ahí.
 
 ## Cuánta gente aguanta
@@ -374,6 +399,7 @@ flowchart LR
     A["Abre la página"] --> P["Pregunta una vez"]
     B["Vuelve a la página, o le vuelve la señal"] --> P
     C["Pone o quita algo"] --> P
+    D["Se enciende la mecha, y otra vez a las doce"] --> P
     P --> Q["Muestra lo nuevo y no pregunta más"]
 ```
 
@@ -385,6 +411,7 @@ flowchart LR
 |---|---|---|
 | Abre un viejo y se queda lo que quiera | 3 | 44 |
 | Cada vez que vuelve | 1 | 22 |
+| Se queda para la quema | 2 más | 44 más |
 | Abre la portada | 1 | 0 |
 
 Son la página, la hora y la pregunta. Con mala señal la hora puede pedirse hasta 4 veces. Cada pregunta lee una fila por aporte y dos más, así que en viejos con más de unos 50 aportes se acaban primero las filas.
@@ -410,15 +437,12 @@ sequenceDiagram
 |---|---|
 | `keepInSync()` | Pone el reloj en hora y lo mantiene así. Espera el primer intento, que puede fallar |
 | `now()` | La hora corregida. Si el servidor no ha respondido, la del teléfono |
+| `whenInSync()` | Espera a que el reloj termine de ponerse en hora, por ejemplo después de que el teléfono estuvo bloqueado |
 | `phase(burnsAt, now())` | `waiting`, `burning` durante 90 segundos, o `ashes` |
 
 ```ts
 await keepInSync();
-const draw = () => {
-  if (phase(viejo.burnsAt, now()) === "burning") drawBurn(ctx, { elapsed: now() - viejo.burnsAt, ...rest });
-  requestAnimationFrame(draw);
-};
-draw();
+mountBurn({ main, scene, viejo, seconds: () => (now() - viejo.burnsAt) / 1000 });
 ```
 
 - **Esperá `keepInSync()` antes de quemar.** Un teléfono adelantado reventaría el viejo antes de tiempo.

@@ -157,8 +157,10 @@ export const setSound = (on) => {
 export const wakeSound = () => {
   try {
     open();
-    if (board.ctx.state === "suspended") board.ctx.resume();
+    if (board.ctx.state !== "running") board.ctx.resume(); // an iPhone says "interrupted" after being locked
   } catch {
     /* no sound here */
   }
 };
+/* Whether the phone already lets the page play */
+export const isSoundAwake = () => board.ctx?.state === "running";

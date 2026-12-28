@@ -11,6 +11,10 @@ const scene = {
   photo: vi.fn(() => null),
   draw: vi.fn(),
   show: vi.fn(),
+  setFuse: vi.fn(),
+  ready: vi.fn(),
+  explode: vi.fn(),
+  setLight: vi.fn(),
   greet: vi.fn(),
   // What the wishes need to float around him
   extras: [] as { list: unknown[] }[],
@@ -28,7 +32,7 @@ vi.mock("../src/openDoll", () => ({ openDoll: (slot: unknown, doll: unknown) => 
 /** What he had on when the page opened, before anything landed. */
 const openedWith = () => openDoll.mock.lastCall?.[1] as Doll;
 
-const { server, send, create } = useServer();
+const { server, send, db, create } = useServer();
 type Built = Awaited<ReturnType<typeof create>>;
 
 const find = <Found extends HTMLElement>(selector: string) => {
@@ -202,6 +206,50 @@ describe("with the view link", () => {
     expect(find("#pieces li").textContent).toBe("GorraJuan");
     expect(find("#care").textContent).not.toContain("Borrar");
     expect(find("footer").textContent).toContain("Para ponerle algo, pedí que te inviten.");
+  });
+});
+
+describe("around midnight", () => {
+  const powder = { author: "Kevin", part: "gunpowder", piece: "rocket", message: "La clase de mate" };
+  const burnIn = async ({ id }: Built, ms: number) =>
+    (await db())
+      .prepare("UPDATE viejos SET burns_at = ? WHERE id = ?")
+      .bind(Date.now() + ms, id)
+      .run();
+  const stage = () => document.body.dataset.burn;
+  beforeEach(() => {
+    delete document.body.dataset.burn;
+    scene.explode.mockClear();
+  });
+
+  it("closes the build screen two minutes before", async () => {
+    const viejo = await create();
+    await burnIn(viejo, 110_000);
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    await vi.waitFor(() => expect(find(".viejo footer .hint").textContent).toContain("Ya se encendió la mecha"));
+    expect(find("#build").hidden).toBe(true);
+    expect(stage()).toBeUndefined();
+  });
+
+  it("whoever arrives in the last minute lands in the middle of the show", async () => {
+    const viejo = await create();
+    await burnIn(viejo, 40_000);
+    await openPage(viejo);
+    await vi.waitFor(() => expect(stage()).toBe("show"));
+    expect(find(".tick").textContent).toMatch(/^(3\d|40)$/);
+    expect(scene.explode, "he still has a while to go").not.toHaveBeenCalled();
+  });
+
+  it("whoever arrives the day after finds the ashes, with the messages open", async () => {
+    const viejo = await create();
+    await send("POST", `/api/viejos/${viejo.id}/contributions`, powder, viejo.buildKey);
+    await burnIn(viejo, -86_400_000);
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    await vi.waitFor(() => expect(stage()).toBe("ashes"));
+    expect(find(".messages").textContent).toBe("La clase de mateKevin");
+    expect(scene.explode).toHaveBeenCalledOnce();
+    button("Verla otra vez").click();
+    await vi.waitFor(() => expect(stage()).toBe("show"));
   });
 });
 
