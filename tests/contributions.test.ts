@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOTH_COLORS, PIECES, POWDER } from "../design/doll.js";
-import { type Contribution, CLOSES_BEFORE, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
+import { CLOSES_BEFORE, type Contribution, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
 import { createKey } from "../src/server/keys";
 import { useServer } from "./helpers";
 
