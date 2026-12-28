@@ -1,6 +1,11 @@
+import { readdirSync } from "node:fs";
 import { createTestServer } from "@cloudflare/test-server";
 import { afterAll, beforeAll } from "vitest";
 import type { CreatedViejo } from "../src/contract";
+
+/** Every file under a folder, always with `/`: Windows lists them with `\\`. */
+export const filesIn = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" }).map((file) => file.replaceAll("\\", "/"));
 
 /** Serves the output of `astro build`, with an empty database for each test file. */
 export function useServer() {
