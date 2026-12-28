@@ -48,6 +48,7 @@ export function showSpeed(slot: HTMLElement, scene: Scene) {
       `Pausa más larga: ${(sorted.at(-1) ?? 0).toFixed(0)} ms`,
       `Se pegó ${freezes} veces, la peor ${longest.toFixed(0)} ms`,
       `Calidad: paso ${scene.level} de 3`,
+      `Movimiento: ${scene.reduced ? "reducido, lo pide el teléfono" : "completo"}`,
       `Dibujo: ${canvas.width} × ${canvas.height}, ${(canvas.width / (canvas.clientWidth || 1)).toFixed(2)} por punto`,
       `Pantalla: ${devicePixelRatio.toFixed(2)} por punto, ${screen.toFixed(0)} Hz`,
       `${render.calls} piezas, ${(render.triangles / 1000).toFixed(0)} mil triángulos`,
