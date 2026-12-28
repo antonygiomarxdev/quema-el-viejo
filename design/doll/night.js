@@ -357,7 +357,8 @@ export class Night {
     u.awake.value =
       t < SILENCE ? soft(clamp((t - SHOW) / 2.6)) : t < 0 ? 1 - soft(clamp((t - SILENCE) / 1.1)) : t < COVER ? 0.8 : 1;
     if (t < 0) {
-      main.set(fx.lamp.position.x, fx.lamp.position.y + 0.6, fx.lamp.position.z, fx.lamp.intensity * 0.05);
+      const { position: p, intensity } = fx.lamp.intensity > fx.steady.intensity ? fx.lamp : fx.steady;
+      main.set(p.x, p.y + 0.6, p.z, intensity * 0.05);
       // each time he grows the ground lights up around him, and more people wake up
       const i = growth.findLastIndex(([at]) => t >= at),
         since = i < 0 ? 0 : t - growth[i][0],

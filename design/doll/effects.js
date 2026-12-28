@@ -133,6 +133,8 @@ export class Effects {
     this.comets = [];
     // the light of each bang, on him and on the base
     this.lamp = new THREE.PointLight("#ffb066", 0, 0, 1.6);
+    // and the one of the pilot, apart: with only one, each bang would put it out for an instant
+    this.steady = this.lamp.clone();
     const glowRing = new THREE.RingGeometry(0.55, 1, 64, 3).rotateX(-Math.PI / 2),
       shine = [];
     for (let i = 0; i < glowRing.attributes.position.count; i++) {
@@ -168,8 +170,10 @@ export class Effects {
         blending: THREE.AdditiveBlending,
       }),
     );
-    this.all = [this.dots, this.papers.mesh, this.straw.mesh, this.halo, ...this.rings, ...this.smokes];
-    scene.add(...this.all, this.lamp);
+    this.warmth = this.halo.clone();
+    this.warmth.material = this.halo.material.clone();
+    this.all = [this.dots, this.papers.mesh, this.straw.mesh, this.halo, this.warmth, ...this.rings, ...this.smokes];
+    scene.add(...this.all, this.lamp, this.steady);
     this.clear();
   }
   clear() {
@@ -485,13 +489,11 @@ export class Effects {
       return false;
     });
     const { pilot } = this;
-    if (pilot.k > this.flash) {
-      this.lamp.position.copy(pilot.p);
-      this.halo.position.copy(pilot.p);
-      this.halo.scale.setScalar(pilot.size || 1.6);
-    }
-    const lit = Math.max(this.flash, pilot.k);
-    this.lamp.intensity = lit * 19;
+    this.steady.position.copy(pilot.p);
+    this.steady.intensity = pilot.k * 19;
+    this.warmth.position.copy(pilot.p);
+    this.warmth.scale.setScalar(pilot.size || 1.6);
+    this.lamp.intensity = this.flash * 19;
     for (const o of this.rings) {
       if (!o.visible) continue;
       o.userData.t += dt;
@@ -520,8 +522,13 @@ export class Effects {
       for (const k of ["position", "tint", "a"]) this.dots.geometry.attributes[k].needsUpdate = true;
     this.busy = alive;
     this.dots.visible = alive;
-    this.halo.material.opacity = Math.min(0.9, lit * 0.9);
-    this.halo.visible = lit > 0.02;
+    for (const [halo, k] of [
+      [this.halo, this.flash],
+      [this.warmth, pilot.k],
+    ]) {
+      halo.material.opacity = Math.min(0.9, k * 0.9);
+      halo.visible = k > 0.02;
+    }
     const { mat: m, quat: q, one } = this,
       f = Math.exp(-dt * 2.1);
     for (const set of [this.papers, this.straw]) {
@@ -560,8 +567,8 @@ export class Effects {
       s.scale.setScalar(u.size * (0.45 + Math.sqrt(x) * 1.2));
       s.material.rotation += u.spin * dt;
       // lit from inside by whatever is burning
-      const far = s.position.distanceTo(this.halo.position),
-        glow = Math.min(1, lit * 1.5 * Math.max(0, 1 - far / 5));
+      const near = (halo, k) => k * 1.5 * Math.max(0, 1 - s.position.distanceTo(halo.position) / 5),
+        glow = Math.min(1, near(this.halo, this.flash) + near(this.warmth, pilot.k));
       s.material.color.setRGB(0.3 + glow * 0.9, 0.36 + glow * 0.42, 0.39 + glow * 0.12);
       s.material.opacity = u.op * Math.max(0, 1 - x) * Math.min(1, x * 9);
       if (x >= 1) s.visible = false;
