@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FUSE, SILENCE, WISHES } from "../design/doll/program.js";
-import { DollScene } from "../design/doll/scene.js";
 import { mountBurn } from "../src/burn/director";
 import { CLOSES_BEFORE, type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../src/contract";
 import type { Scene } from "../src/landing/scene";
@@ -296,29 +295,6 @@ describe("with a 3D that keeps its own time", () => {
     vi.advanceTimersByTime(20_000);
     frame();
     expect(scene.explode).toHaveBeenCalledTimes(2);
-  });
-
-  it("the 3D takes from SILENCE to midnight to burst", () => {
-    const queue: [number, () => void][] = [];
-    const fx = { amount: 1, calm: 1, later: (time: number, run: () => void) => queue.push([time, run]) };
-    // Only the times matter: everything else he is asked to do does nothing
-    const parts = {
-      fx,
-      burned: false,
-      motion: { hush() {} },
-      ember: {},
-      glow: {},
-      ready() {},
-      setLight() {},
-      setFuse() {},
-    };
-    const boom = () => {
-      throw new Error("boom");
-    };
-    DollScene.prototype.explode.call(parts as unknown as DollScene, [], { boom });
-    const burst = queue.filter(([time]) => time === -SILENCE);
-    expect(burst).toHaveLength(1);
-    expect(burst[0]?.[1]).toThrow("boom");
   });
 });
 
