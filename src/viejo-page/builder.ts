@@ -42,7 +42,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
 
   const dress = (bounce = true) => {
     const preview = draft && draft.part !== "gunpowder" ? [draft] : [];
-    app.scene?.setDoll(toDoll([...app.viejo.contributions, ...preview]), bounce);
+    app.scene?.setDoll(toDoll([...app.worn(), ...preview]), bounce);
   };
 
   /* ---------- What stays in place ---------- */
@@ -286,7 +286,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
 
   let started = false;
   return {
-    paint() {
+    paint(landed = false) {
       if (!started) {
         started = true;
         open(TABS.find((part) => !isTaken(part)) ?? "gunpowder");
@@ -297,7 +297,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       const freed = !draft && !isTaken(tab) && optionsOf(tab).length > 0 && tab !== "props";
       if (lost || freed) open(tab);
       else {
-        dress(false);
+        dress(landed);
         paintGuide();
         paintTabs();
       }

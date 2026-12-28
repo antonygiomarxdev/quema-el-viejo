@@ -1,12 +1,12 @@
 import type { APIRoute } from "astro";
-import { json } from "../../../../server/http";
+import { jsonIfNew } from "../../../../server/http";
 import { deleteViejo, findViejo, openWith, whyNotSeen } from "../../../../server/viejos";
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, request }) => {
   const viejo = await findViejo(params.id);
-  return viejo ? json(viejo, { maxAge: 5 }) : whyNotSeen(params.id);
+  return viejo ? jsonIfNew(request, viejo) : whyNotSeen(params.id);
 };
 
 export const DELETE: APIRoute = async ({ params, request }) => {

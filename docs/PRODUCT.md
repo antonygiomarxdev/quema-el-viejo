@@ -6,7 +6,7 @@ Status: Draft
 
 Quemá el Viejo es una página web para armar un viejo, solo o en grupo, y verlo reventar a la medianoche del 31 de diciembre en Nicaragua. Es para familias y amigos que quieren quemarlo juntos aunque estén lejos. Las reglas que más importan: todos ven la explosión en el mismo instante, nadie necesita cuenta, y lo que se escribe solo se ve con el link.
 
-Last change: 2026-12-28, con la forma de reportar y ocultar un viejo
+Last change: 2026-12-28, con la forma de reportar y ocultar un viejo, y con lo nuevo que le cae encima al volver
 
 Decisiones que faltan pasar a su documento: [DECISIONS.md](DECISIONS.md). Palabras del proyecto: [GLOSSARY.md](GLOSSARY.md).
 
@@ -45,7 +45,7 @@ flowchart LR
 | ID | Nombre | Descripción |
 |---|---|---|
 | UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y entra a armarlo. Su teléfono guarda las llaves, sin mostrarlas, y desde ahí invita a los demás. |
-| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. La página avisa cuando llega algo nuevo y quién lo puso, también a quien vuelve después. Una de las partes es el cartel, con hasta 34 letras, que se lee desde que se pone. Con cualquier aporte puede ir un deseo para el año nuevo, de hasta 60 letras. Se ve llegar como una cartita cerrada que queda flotando junto al viejo. |
+| UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. Quien vuelve encuentra al viejo como lo vio la última vez, y lo nuevo le cae encima con el aviso de quién lo puso. Una de las partes es el cartel, con hasta 34 letras, que se lee desde que se pone. Con cualquier aporte puede ir un deseo para el año nuevo, de hasta 60 letras. Se ve llegar como una cartita cerrada que queda flotando junto al viejo. |
 | UC-3 | Esperar la medianoche | Cualquiera con un link ve el viejo y cuánto falta. |
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los deseos. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |

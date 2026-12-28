@@ -74,17 +74,36 @@ it.each([7, -7])("follows the server's time with the phone off by %i minutes", a
   phoneError = minutes * MINUTE;
   const clock = await openPage();
   expect(await clock.sync()).toBe(true);
-  expect(fetch).toHaveBeenCalledTimes(4);
   expect(clock.now()).toBe(serverTime);
   wait(5 * MINUTE);
   expect(clock.now()).toBe(serverTime);
 });
 
-it("keeps the fastest response", async () => {
-  trips = [trip(900, 100), trip(30, 10), trip(100, 700), trip(400, 0)];
+it("keeps the fastest of four slow responses", async () => {
+  trips = [trip(900, 100), trip(130, 110), trip(100, 700), trip(400, 0)];
   const clock = await openPage();
   await clock.sync();
-  expect(Math.abs(clock.now() - serverTime)).toBeLessThanOrEqual(20);
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(Math.abs(clock.now() - serverTime)).toBeLessThanOrEqual(10);
+});
+
+it("asks no more after a fast response", async () => {
+  trips = [trip(900, 100), trip(150, 50)];
+  const clock = await openPage();
+  await clock.sync();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(Math.abs(clock.now() - serverTime)).toBeLessThanOrEqual(100);
+});
+
+it("does not ask again on coming back while the clock is right", async () => {
+  const clock = await openPage();
+  await clock.keepInSync();
+  wait(30 * MINUTE);
+  page.dispatchEvent(new Event("visibilitychange"));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  phoneError = MINUTE;
+  page.dispatchEvent(new Event("visibilitychange"));
+  expect(fetch, "someone moved the phone's clock").toHaveBeenCalledTimes(2);
 });
 
 it("ignores changes to the phone's clock", async () => {

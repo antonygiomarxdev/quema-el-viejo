@@ -55,6 +55,20 @@ describe("creating a viejo", () => {
 });
 
 describe("viewing a viejo", () => {
+  it("answers nothing at all when there is nothing new", async () => {
+    const { id, buildKey } = await create();
+    const look = (tag = "") => server.fetch(`/api/viejos/${id}`, { headers: { "If-None-Match": tag } });
+    const tag = (await look()).headers.get("etag") ?? "";
+    const same = await look(tag);
+    expect(same.status).toBe(304);
+    expect(await same.text()).toBe("");
+    expect(same.headers.get("cache-control")).toBe("no-cache");
+    await send("POST", `/api/viejos/${id}/contributions`, { author: "Ana", part: "hair", piece: "mustache" }, buildKey);
+    const changed = await look(tag);
+    expect(changed.status).toBe(200);
+    expect(((await changed.json()) as Viejo).contributions).toHaveLength(1);
+  });
+
   it("shows it to anyone with the link, without any key", async () => {
     const { id } = await create({ name: "  Don\n Chepe ", phrase: "" });
     const response = await server.fetch(`/api/viejos/${id}`);
