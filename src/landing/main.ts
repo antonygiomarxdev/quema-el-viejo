@@ -1,9 +1,13 @@
 import { explodeMap } from "../map/explodeMap";
 import { openDoll } from "../openDoll";
+import { offerComeBack } from "./comeBack";
 import { startCountdown } from "./countdown";
 import { HERO_DOLL } from "./dolls";
 
 startCountdown();
+
+const start = document.querySelector<HTMLElement>(".hero-actions .primary");
+if (start) offerComeBack(start);
 
 const map = document.querySelector("#map-section");
 document.querySelector("#explode-map")?.addEventListener("click", () => map && explodeMap(map));
