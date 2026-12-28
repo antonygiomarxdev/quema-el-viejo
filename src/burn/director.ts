@@ -22,6 +22,8 @@ const FUSE_FROM = 0.4;
 const FUSE_TO = 0.985;
 /** Times per second it moves. */
 const FUSE_STEPS = 10;
+/** The last seconds of the fuse: the lanterns of the wishes rise to write the count, and the street goes dark. */
+const DUSK = 2.2;
 /** Seeing it again starts this many seconds before the first gunpowder. */
 const LEAD = 2;
 /** How long whoever arrives late waits for the list, in milliseconds, before burning with the one there is. */
@@ -269,7 +271,10 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     if (isLit && second < SHOW - 1) putOut();
     const next = stageAt(program, second);
     if (next !== stage) enter(next);
-    if (stage === "fuse") burnFuse(second);
+    if (stage === "fuse") {
+      burnFuse(second);
+      scene?.lift?.(Math.max(0, 1 - (SHOW - second) / DUSK));
+    }
     if (isLit && !scene?.followsClock) burnByHand(second);
 
     if (second > STAY_AWAKE && stage !== "ashes") release ??= keepAwake();

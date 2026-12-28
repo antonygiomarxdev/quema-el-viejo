@@ -93,7 +93,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     input.addEventListener("input", () => {
       wish = input.value;
     });
-    label.append(el("small", {}, "Queda en una cartita cerrada hasta las doce."));
+    label.append(el("small", {}, "Se vuelve un farolito y se abre a las doce."));
     return label;
   };
 
@@ -258,7 +258,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     const button = panel.querySelector("button");
     if (button) button.disabled = true;
     try {
+      const field = panel.querySelector<HTMLElement>("[name=message]")?.getBoundingClientRect();
       const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
+      if (message && field) app.write?.(message, author, field);
       // The message stays sealed on this phone too
       const mine: Contribution = { ...sent, n, ...(message && { message: null }) };
       wished ||= Boolean(message);

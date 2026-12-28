@@ -10,7 +10,7 @@ Una palabra para cada cosa. La revisión falla si una palabra de `Avoid` aparece
 | Cartel | Lo que el viejo lleva escrito en el pecho. Lo pone una persona, como cualquier pieza. | letrero, rótulo |
 | Frase | Lo que escribe quien crea el viejo. | lema |
 | Pólvora | Lo que hace más grande la explosión; se suma sin límite de piezas. | puntos, likes |
-| Deseo | Lo que alguien le desea a su gente para el año nuevo. Va con cualquier aporte, se ve como una cartita cerrada junto al viejo y se abre a medianoche. En los datos es `message`. | comentario, nota |
+| Deseo | Lo que alguien le desea a su gente para el año nuevo. Va con cualquier aporte, se ve como un farolito en el cielo del viejo y se abre a medianoche. En los datos es `message`. | comentario, nota |
 | Quema | La noche del 31 en la página: desde un minuto antes de la medianoche hasta las cenizas. | show, evento |
 | Link de armar | El que deja poner piezas y pólvora. En la página es "Invitar a mi gente". | link de edición |
 | Link de ver | El que solo deja mirar. | link público |

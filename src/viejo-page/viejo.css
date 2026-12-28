@@ -132,3 +132,70 @@
     transform: translateY(-24px) scale(0.94);
   }
 }
+
+/* The sky of the wishes covers the first screen, behind everything */
+.with-sky {
+  position: relative;
+  isolation: isolate;
+}
+.with-sky .sky {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.town {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.town canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.with-sky #doll {
+  overflow: visible;
+}
+.with-sky #doll canvas {
+  inset: auto;
+  max-width: none;
+  pointer-events: none;
+}
+.with-sky > :is(header, footer, .builder) {
+  position: relative;
+  z-index: 1;
+  text-shadow:
+    0 0 14px rgb(7 26 38 / 0.9),
+    0 1px 4px rgb(7 26 38 / 0.6);
+}
+.with-sky :is(blockquote, footer) {
+  color: var(--text);
+}
+.builder {
+  transition: opacity 0.4s 0.6s;
+}
+/* While a wish rises, only he and the sky are left */
+.wishing .builder {
+  transition-delay: 0s;
+  opacity: 0;
+  pointer-events: none;
+}
+.wishing #doll {
+  z-index: 2;
+}
+.wisher {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  transform: translateX(-50%);
+  color: var(--text);
+  font: 600 17px var(--font-body);
+  text-shadow: 0 1px 8px rgb(7 26 38 / 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* In the burn, the sky is the one of the 3D, and the words bring their own shadow */
+[data-burn] .sky {
+  display: none;
+}

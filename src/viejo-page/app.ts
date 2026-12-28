@@ -18,6 +18,8 @@ export interface App {
   isFresh(n: number): boolean;
   /** Asks the server if there is anything new. */
   refresh(): void;
+  /** What someone just wrote leaves the field and rises. Missing without 3D or with less motion. */
+  write?: (text: string, author: string, field: DOMRect) => void;
   /** Saves the new keys and repaints every view. */
   setKeys(keys: Keys): void;
 }

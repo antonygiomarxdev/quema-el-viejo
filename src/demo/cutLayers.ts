@@ -1,8 +1,8 @@
 import { Box3, MeshDepthMaterial, RGBADepthPacking, Vector3, WebGLRenderTarget } from "three";
-import { CLOTH_COLORS, DollScene, POWDER } from "../../design/doll.js";
+import { CLOTH_COLORS, DollScene, POWDER, paintSky, Wishes } from "../../design/doll.js";
 import { LOGO } from "../../design/logo.js";
 import type { Part } from "../contract";
-import { HEIGHT, SPOTS, WIDTH } from "../server/card/layers";
+import { HEIGHT, SKIES, SPOTS, WIDTH } from "../server/card/layers";
 import { BARE_DOLL, type Doll } from "../viejo";
 import { optionsOf } from "../viejo-page/names";
 
@@ -16,12 +16,16 @@ const SIDE = 600;
 /** Everything is drawn at twice the size, so the edges come out smooth. */
 const FINE = 2;
 const PAGE = [0x0f, 0x2d, 0x35] as const;
+/** The number of the first wish in the skies: it decides how each lantern looks. */
+const FIRST = 964;
 
 /** How the 256 colors of each picture are shared out. The first one is the background. */
 const CLOTH = { hat: [1, 38], shirt: [39, 46], pants: [85, 34] } as const;
 const INKS = 7; // shades between the cardboard and each of the two inks of the sign
 const SIGN = 119;
-const FIXED = [SIGN + INKS * 2, 256 - SIGN - INKS * 2] as const;
+/** Each sky brings its own, so a few are enough for a whole night. */
+const SKY = [SIGN + INKS * 2, 52] as const;
+const FIXED = [SKY[0] + SKY[1], 256 - SKY[0] - SKY[1]] as const;
 
 type Thing = {
   visible: boolean;
@@ -119,7 +123,7 @@ const boxOf = (seen: Thing[]): Box => {
 const pose = (doll: Partial<Doll>) => {
   scene.setDoll({ ...BARE_DOLL, ...doll }, false);
   scene.spin = scene.spinTarget = -0.3;
-  scene.frame = { tall: 5.6, wide: 4.6, y: 1.86 };
+  scene.frame = { tall: 7.37, wide: 4.6, y: 2.19 };
   scene.eye = null;
   scene.step(0.001);
   const camera = scene.cam as unknown as { aspect: number; updateProjectionMatrix(): void };
@@ -458,24 +462,26 @@ const flat = (box: Box, draw: (g: CanvasRenderingContext2D) => void) => {
 };
 const logo = new Image();
 logo.src = `data:image/svg+xml,${encodeURIComponent(
-  LOGO.stacked("#f4ead6", "#e2ae54").replace(
+  LOGO.horizontal("#f4ead6", "#e2ae54").replace(
     "<svg",
-    '<svg xmlns="http://www.w3.org/2000/svg" width="966" height="690"',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="226"',
   ),
 )}`;
 await logo.decode();
 fixed.push(
-  flat({ x: 60, y: 218, w: 238, h: 170 }, (g) => {
+  // Some chats cut the picture to the square in the middle, so everything that matters fits in there
+  flat({ x: 330, y: 14, w: 540, h: 113 }, (g) => {
     g.imageSmoothingQuality = "high";
-    g.drawImage(logo, 0, 0, 238, 170);
+    g.drawImage(logo, 0, 0, 540, 113);
   }),
-  flat({ x: 936, y: 240, w: 240, h: 150 }, (g) => {
-    g.font = '34px "Bagel Fat One"';
+  flat({ x: 400, y: 584, w: 400, h: 44 }, (g) => {
+    g.font = '30px "Bagel Fat One"';
+    const [start, end] = ["Se quema a las doce ", "del 31"];
+    const left = (400 - g.measureText(start + end).width) / 2;
     g.fillStyle = "#f4ead6";
-    g.fillText("Se quema", 0, 40);
-    g.fillText("a las doce", 0, 82);
+    g.fillText(start, left, 29);
     g.fillStyle = "#e2ae54";
-    g.fillText("del 31", 0, 124);
+    g.fillText(end, left + g.measureText(start).width, 29);
   }),
 );
 files.background = [...fixed];
@@ -581,6 +587,78 @@ for (const [n, color] of [
       );
     }
 
+/* ---------- The sky ---------- */
+// The same street and the same lanterns as on his page, with a few wishes and with many
+pose({});
+look({ x: 0, y: 0, w: WIDTH, h: HEIGHT });
+const lanterns = new Wishes(scene) as unknown as {
+  papers: Thing;
+  halos: Thing;
+  list: unknown[];
+  shown: boolean;
+  warmth: number;
+  low: number;
+  him: { cx: number; half: number };
+  measure(): void;
+  home(one: { side: number }, rank: number, into: Vector3): Vector3;
+  show(names: number[]): void;
+  step(seconds: number): void;
+};
+// They keep away from the logo, and the third one floats further out instead of higher: the picture isn't tall
+Object.assign(lanterns, { top: 127 / HEIGHT, wide: 540 / WIDTH });
+const { home } = lanterns;
+lanterns.home = (one, rank, into) =>
+  rank === 2 ? into.set(3.1 * one.side, 3.75, -0.7) : home.call(lanterns, one, rank, into);
+const skies: Record<string, string> = {};
+const nights: Record<string, Uint8Array> = {};
+for (const count of SKIES) {
+  await breathe(`El cielo con ${count}`);
+  Object.assign(lanterns, { list: [], shown: false, turns: 0 });
+  // Any wishes would do. With these ones, the first lanterns have different shapes and colors
+  lanterns.show(Array.from({ length: count }, (_, i) => FIRST + i));
+  lanterns.step(0);
+  lanterns.measure();
+  const { low, him, warmth } = lanterns;
+  const street = document.createElement("canvas");
+  street.width = WIDTH;
+  street.height = HEIGHT;
+  const g = street.getContext("2d") as CanvasRenderingContext2D;
+  paintSky(g, WIDTH, HEIGHT, { low, warmth, middle: him.cx, unit: (him.half / 1.45) * WIDTH });
+  const behind = g.getImageData(0, 0, WIDTH, HEIGHT).data;
+  isolate([lanterns.papers, lanterns.halos], () => {
+    scene.r.render(scene.s, scene.cam);
+    read();
+  });
+  const values = new Float32Array(WIDTH * HEIGHT * 3);
+  let last = 0;
+  for (let i = 0; i < WIDTH * HEIGHT; i++) {
+    const [x, y] = [i % WIDTH, (i / WIDTH) | 0];
+    const sum = [0, 0, 0, 0];
+    for (let s = 0; s < FINE * FINE; s++) {
+      const p = ((HEIGHT * FINE - 1 - (y * FINE + ((s / FINE) | 0))) * WIDTH * FINE + x * FINE + (s % FINE)) * 4;
+      for (let c = 0; c < 4; c++) sum[c] = (sum[c] as number) + (raw[p + c] as number) / FINE / FINE;
+    }
+    for (let c = 0; c < 3; c++) {
+      const color = (sum[c] as number) + (behind[i * 4 + c] as number) * (1 - (sum[3] as number) / 255);
+      values[i * 3 + c] = Math.min(255, color);
+      if (Math.abs(color - (PAGE[c] as number)) > 1.6) last = y;
+    }
+  }
+  // Below the street it is already the plain color of the page
+  const h = last + 1;
+  const night: Layer = {
+    x: 0,
+    y: 0,
+    w: WIDTH,
+    h,
+    near: new Uint8Array(WIDTH * h).fill(2),
+    values: values.slice(0, WIDTH * h * 3),
+    index: new Uint8Array(WIDTH * h),
+  };
+  skies[count] = base64(bytes(await choose([night], 3, ...SKY)));
+  nights[`sky-${count}`] = night.index;
+}
+
 /* ---------- Saving ---------- */
 const pack = (layers: Layer[]) => {
   const head = new Uint16Array(1 + layers.length * 4);
@@ -603,12 +681,18 @@ const output: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([name, layers]) => [`${name}.bin`, pack(layers)]),
 );
 output["letters.bin"] = base64(ink);
+for (const [name, index] of Object.entries(nights)) output[`${name}.bin`] = base64(index);
+// Changes when anything in the picture does, so nobody goes on showing a saved one
+const all = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(output) + base64(palette)));
+const version = [...new Uint8Array(all, 0, 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 output["card.json"] = btoa(
   JSON.stringify({
+    version,
     palette: base64(palette),
     cloth: Object.fromEntries(
       Object.entries(cloth).map(([part, colors]) => [part, { start: CLOTH[part as "hat"][0], colors }]),
     ),
+    sky: { start: SKY[0], colors: skies },
     sign: { corners, inks: [SIGN, SIGN + INKS], shades: INKS },
     letters: { size: SIZE, pad: PAD, wide, tall: TALL, at: Object.fromEntries(Object.entries(letters)) },
   }).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`),

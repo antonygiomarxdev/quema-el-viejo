@@ -38,11 +38,20 @@ export interface Scene {
     clearViewOffset(): void;
   };
   r: {
+    domElement: HTMLCanvasElement;
     dispose(): void;
     forceContextLoss(): void;
     getContext(): WebGL2RenderingContext;
     info: { render: { frame: number; calls: number; triangles: number } };
   };
+  /** Draws beyond his own spot: `width` by `height` in all, with him in the `w` by `h` that starts at x and y. */
+  setRoom(room: null | Record<"width" | "height" | "x" | "y" | "w" | "h", number>): void;
+  /** The lanterns of the wishes rise, from 0 (floating around him) to 1 (gone). */
+  lift?(risen: number): void;
+  /** How much they have risen. */
+  lifted?: number;
+  /** What moves around him on its own. */
+  extras: { step(seconds: number): void }[];
   setDoll(doll: Doll, bounce?: boolean): void;
   /** The first `setDoll`, in short steps so the page never freezes. */
   enter(doll: Doll): Promise<void>;

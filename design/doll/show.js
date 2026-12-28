@@ -50,7 +50,6 @@ export function cuesOf(s, gifts, program, o) {
 
   /* ---------- Night falls ---------- */
   cue(SHOW, () => {
-    s.leaving = 1 / 3.4; // what floats around him goes up to the sky
     s.spinTarget = -0.12;
     s.motion.stare = 0.8;
     s.motion.follow(0, 0.9);

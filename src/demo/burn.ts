@@ -1,10 +1,10 @@
-import { Wishes } from "../../design/doll.js";
 import { mountBurn } from "../burn/director";
 import { type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../contract";
 import { el } from "../el";
 import { openDoll } from "../openDoll";
 import { toDoll } from "../viejo";
 import { optionsOf } from "../viejo-page/names";
+import { mountWishes } from "../viejo-page/wishes";
 
 /** Seconds to midnight where a rehearsal starts: a moment before the show. */
 const START = -62;
@@ -72,10 +72,9 @@ if (main && slot && samples && seek && second) {
   const scene = await openDoll(slot, toDoll(first.contributions));
   // Until something is picked the clock stands still, far from midnight
   const burn = mountBurn({ main, scene, viejo: first, seconds: () => Number.NEGATIVE_INFINITY });
-  const wishes = scene && new Wishes(scene);
-  const letters = ({ contributions }: Viejo) =>
-    wishes?.show(contributions.filter(({ message }) => message !== undefined).map(({ n }) => n));
-  letters(first);
+  let { contributions } = first;
+  const wishes = mountWishes({ scene, worn: () => contributions });
+  wishes.paint();
   const show = (from: number) => {
     burn.play(from);
     seek.value = String(from);
@@ -87,7 +86,8 @@ if (main && slot && samples && seek && second) {
       button.addEventListener("click", () => {
         burn.update(viejo);
         scene?.setDoll(toDoll(viejo.contributions), false);
-        letters(viejo);
+        contributions = viejo.contributions;
+        wishes.paint();
         show(START);
       });
       return button;

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { PerspectiveCamera } from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Viejo } from "../src/contract";
 import type { Doll } from "../src/viejo";
@@ -16,17 +17,20 @@ const scene = {
   explode: vi.fn(),
   setLight: vi.fn(),
   greet: vi.fn(),
-  // What the wishes need to float around him
-  extras: [] as { list: unknown[] }[],
-  world: { add: vi.fn(), localToWorld: vi.fn() },
+  // What the wishes need to fill the sky
+  extras: [] as { list?: unknown[] }[],
+  s: { add: vi.fn() },
   fx: { burst: vi.fn(), spark: vi.fn() },
-  cam: { fov: 22 },
-  glow: { material: { map: null } },
+  cam: new PerspectiveCamera(22, 0.85, 1, 60),
+  r: { domElement: document.createElement("canvas") },
+  setRoom: vi.fn(),
+  resize: vi.fn(),
   prepare: vi.fn(),
   stir: vi.fn(),
 };
-/** The letters floating around him. */
-const letters = () => scene.extras.at(-1)?.list.length;
+scene.cam.position.set(0, 4, 14);
+/** The lanterns in his sky. */
+const lanterns = () => scene.extras.findLast(({ list }) => list)?.list?.length;
 const openDoll = vi.fn(async (_: unknown, doll: unknown) => (doll ? scene : null));
 vi.mock("../src/openDoll", () => ({ openDoll: (slot: unknown, doll: unknown) => openDoll(slot, doll) }));
 /** What he had on when the page opened, before anything landed. */
@@ -153,7 +157,7 @@ describe("with the build link", () => {
     await vi.waitFor(() => expect(notice()).toBe("¡Ya tiene tu Carga cerrada!Tu deseo se abre a las doce."));
     expect(scene.greet, "he thanks whoever added it").toHaveBeenCalled();
     expect(find("#pieces li").textContent).toContain("Dejó un deseo para las doce");
-    expect(letters()).toBe(1);
+    expect(lanterns()).toBe(1);
     expect(document.documentElement.outerHTML).not.toContain("La clase de mate");
     expect((await look(viejo)).contributions).toMatchObject([{ piece: "strip", message: null }]);
   });
@@ -339,12 +343,12 @@ describe("what others add", () => {
       expect(notice()).toContain("Kevin le puso cara");
       expect(openedWith()).toMatchObject({ hat: "cap", face: "calm", sign: "", gifts: [] });
       expect(lastDoll()).toMatchObject({ hat: "cap", face: "asleep", sign: "", gifts: [] });
-      expect(letters()).toBe(0);
+      expect(lanterns()).toBe(0);
       expect(tagged(), "the list is never behind").toEqual(["Ana", "Tía Nubia", "Kevin"]);
       vi.advanceTimersByTime(3000);
       expect(notice()).toContain("Tía Nubia le puso cartel");
       expect(lastDoll()).toMatchObject({ sign: "Me voy debiendo", gifts: [] });
-      expect(letters(), "her wish falls with it").toBe(1);
+      expect(lanterns(), "her wish falls with it").toBe(1);
       vi.advanceTimersByTime(3000);
       expect(notice()).toContain("Ana le metió pólvora");
       expect(lastDoll()).toMatchObject({ gifts: [{ type: "fountain" }] });
@@ -614,7 +618,7 @@ describe("coming back", () => {
   };
 
   it("the landing leads back to the viejos of this phone, the last one first", async () => {
-    expect((await openLanding())[0], "with none saved nothing changes").toBe("Armar mi viejo /new");
+    expect((await openLanding())[0], "with none saved nothing changes").toBe("Armar mi viejo /new/");
     const [first, last] = [await create({ name: "Don Chepe" }), await create({ name: "<b>Doña Paz</b>" })];
     await openPage(first, `#build=${first.buildKey}`);
     await new Promise((done) => setTimeout(done, 5));
@@ -622,12 +626,12 @@ describe("coming back", () => {
     expect((await openLanding()).slice(0, 3)).toEqual([
       `Volver a <b>Doña Paz</b> /v/${last.id}`,
       `Volver a Don Chepe /v/${first.id}`,
-      "Armar otro /new",
+      "Armar otro /new/",
     ]);
   });
 
   it("only looking at one saves nothing", async () => {
     await openPage(await create());
-    expect((await openLanding())[0]).toBe("Armar mi viejo /new");
+    expect((await openLanding())[0]).toBe("Armar mi viejo /new/");
   });
 });

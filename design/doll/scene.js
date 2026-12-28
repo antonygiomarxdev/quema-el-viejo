@@ -507,8 +507,9 @@ export class DollScene {
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
-    this.extras = []; // what moves around him on its own, each with its `step`, and `leave` to go away when he bursts
-    this.gone = this.leaving = 0;
+    this.warm = 0; // how much the lights of the sky warm him, from 0 to 1
+    this.extras = []; // what moves around him on its own, each with its `step`
+    this.gone = this.lifted = 0; // how much of him is gone, and how far the lanterns of the wishes have risen
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
     this.sway = 0;
@@ -571,7 +572,8 @@ export class DollScene {
     }
     this.reflect();
     this.setLight(this.lightName);
-    if (this.size) this.resize(this.size[0], this.size[1]);
+    if (this.size && this.room) this.setRoom(this.room);
+    else if (this.size) this.resize(this.size[0], this.size[1]);
     this.prepare();
   }
   /* Reflections cost half of each frame. Without them, gold keeps its own and the sky light makes up for the rest */
@@ -868,6 +870,7 @@ export class DollScene {
   }
   resize(w, h, dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1)) {
     if (!w || !h) return;
+    if (this.room) return this.setRoom(this.room); // whoever gave him the room says when it changes
     // the burn fills the whole screen: it draws as many points as the everyday canvas, so it costs the same
     if (this.below) dpr = Math.min(dpr, Math.sqrt(POINTS / (w * h)));
     this.size = [w, h, dpr]; // the canvas changes in `draw`: doing it here would leave it empty until then
@@ -879,6 +882,28 @@ export class DollScene {
   grain() {
     const [, h, dpr] = this.size;
     this.fx.dots.material.uniforms.e.value = h * dpr * (this.burned ? 0.06 : 0.045);
+  }
+  /* The lanterns of the wishes let go and rise to write the count: from 0, floating around him, to 1, gone */
+  lift(k) {
+    if (k === this.lifted) return;
+    this.lifted = k;
+    for (const { papers, halos } of this.extras)
+      for (const o of papers && halos ? [papers, halos] : []) {
+        o.position.y = this.reduced ? 0 : 24 * k ** 2.4;
+        o.visible = k < 1;
+      }
+  }
+  /* Draws beyond his own spot: `room` is the whole drawing, `w` by `h` is the spot he fits in, and x and y are where it
+     starts */
+  setRoom(room) {
+    this.room = room;
+    if (!room) return this.cam.clearViewOffset(); // back to his own spot, with the size of the next `resize`
+    // the sky takes more pixels, so a modest phone gives up a few that nobody misses
+    const dpr = Math.min((this.maxDpr || 2) * (this.level > 1 ? 0.9 : 1), devicePixelRatio || 1);
+    this.size = [room.w, room.h, dpr];
+    this.grain();
+    this.cam.aspect = room.w / room.h;
+    this.place(0);
   }
   place(k) {
     if (this.shot) {
@@ -898,6 +923,8 @@ export class DollScene {
     const d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
     this.cam.position.set(0, f.y + d * 0.2, d);
     this.cam.lookAt(0, f.y, 0);
+    const o = this.room;
+    if (o && this.size) this.cam.setViewOffset(this.size[0], this.size[1], -o.x, -o.y, o.width, o.height);
     this.shot?.(this.cam);
     this.cam.updateProjectionMatrix();
   }
@@ -942,6 +969,7 @@ export class DollScene {
     const program = o.program ?? programOf(gifts, POWDER);
     this.ready();
     this.burned = true;
+    this.lift(1);
     if (this.size) this.grain();
     this.nerves = 0;
     this.motion.hush();
@@ -1125,7 +1153,8 @@ export class DollScene {
     this.burned = false;
     if (this.size) this.grain();
     this.burning = null;
-    this.nerves = this.inside = this.gone = this.leaving = 0;
+    this.nerves = this.inside = this.gone = 0;
+    this.lift(0);
     this.ash.visible = false;
     this.frame = { ...FRAME };
     this.glide = 5;
@@ -1276,17 +1305,15 @@ export class DollScene {
     if (this.burned)
       this.fx.pilot.k += (this.inside * (1 + Math.sin(t * 19) * 0.12 * c) - this.fx.pilot.k) * near(dt, 9);
     this.fx.step(dt);
-    if (this.leaving) this.gone = Math.min(1, this.gone + dt * this.leaving);
-    for (const one of this.extras) {
-      one.leave?.(this.gone);
-      one.step(dt);
-    }
+    // in the burn there is only the night of the 31st, with lanterns of its own
+    for (const one of this.extras) if (!this.burned || one === this.night) one.step(dt);
     if (this.trembling && this.hat) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
     }
-    const k = this.fx.flash;
-    this.fill.intensity = this.sky + k * 1.5;
+    const k = this.fx.flash,
+      warm = this.warm * (1 - this.lifted);
+    this.fill.intensity = this.sky + k * 1.5 + warm * 0.9;
     if (this.rimmed > 0) {
       this.rimmed *= Math.exp(-dt * 4);
       if (this.rimmed < 0.05) {
@@ -1295,7 +1322,7 @@ export class DollScene {
       }
       this.rim.intensity = this.mood.rim + this.rimmed * 2;
     }
-    this.fill.color.setRGB(1, 1 - k * 0.28, 1 - k * 0.62);
+    this.fill.color.setRGB(1, 1 - k * 0.28 - warm * 0.14, 1 - k * 0.62 - warm * 0.3);
     this.flying = this.flying.filter((q) => {
       q.t += dt;
       const p = q.o.position,
@@ -1373,7 +1400,8 @@ export class DollScene {
   }
   /* Changing the size of a canvas erases it, so it happens only when it has to and right before drawing */
   fit() {
-    const [w, h, dpr] = this.size,
+    const [, , dpr] = this.size,
+      { width: w, height: h } = this.room ?? { width: this.size[0], height: this.size[1] },
       c = this.r.domElement;
     if (c.width === Math.floor(w * dpr) && c.height === Math.floor(h * dpr) && this.r.getPixelRatio() === dpr) return;
     this.r.setPixelRatio(dpr);
