@@ -49,3 +49,16 @@ it("keeps asking after losing the connection, and stops once the viejo is delete
   await vi.advanceTimersByTimeAsync(60_000);
   expect(ask).toHaveBeenCalledTimes(3);
 });
+
+it("loads the page again when a moderator hides him, so nothing of him stays on the screen", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const onChange = vi.fn();
+  watchViejo("example", onChange);
+  await vi.advanceTimersByTimeAsync(1000);
+  answer = async () => Response.json({ error: "Este viejo no está a la vista." }, { status: 410 });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reload).toHaveBeenCalledOnce();
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(ask).toHaveBeenCalledTimes(2);
+});

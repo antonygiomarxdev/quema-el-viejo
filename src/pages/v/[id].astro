@@ -6,14 +6,19 @@ import Countdown from "../../landing/Countdown.astro";
 import Poster from "../../landing/Poster.astro";
 import Base from "../../layouts/Base.astro";
 import { describe, pictureOf } from "../../server/preview";
-import { findViejo, hasBurned } from "../../server/viejos";
+import { findViejo, hasBurned, isHidden } from "../../server/viejos";
 
 export const prerender = false;
 
 const viejo = await findViejo(Astro.params.id);
 const burned = Boolean(viejo && hasBurned(viejo.burnsAt));
 if (viejo) Astro.response.headers.set("Cache-Control", "public, max-age=60");
-else Astro.response.status = 404;
+const hidden = !viejo && (await isHidden(Astro.params.id));
+if (!viejo) {
+  Astro.response.status = hidden ? 410 : 404;
+  // It may come back at any moment
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
 ---
 
 {viejo ? (
@@ -40,10 +45,21 @@ else Astro.response.status = 404;
       <div class="while-building"><Countdown /></div>
       <section id="pieces"></section>
       <section id="care" class="care"></section>
+      <section id="report" class="care" data-id={viejo.id}></section>
     </div>
     <script>
       import "../../viejo-page/main";
     </script>
+    <script>
+      import "../../viejo-page/report";
+    </script>
+  </Base>
+) : hidden ? (
+  <Base title="No está a la vista">
+    <main class="not-found">
+      <h1>Este viejo no está a la vista</h1>
+      <p>Lo ocultamos porque tenía algo que no va aquí. Podés <a href="/new">armar otro</a> o <a href="/">volver al inicio</a>.</p>
+    </main>
   </Base>
 ) : (
   <Base title="No está">
