@@ -10,6 +10,7 @@ const scene = {
   photo: vi.fn(() => null),
   draw: vi.fn(),
   show: vi.fn(),
+  greet: vi.fn(),
 };
 vi.mock("../src/openDoll", () => ({ openDoll: async () => scene }));
 
@@ -34,6 +35,8 @@ const write = (name: string, value: string) => {
 const pick = (value: string) => find<HTMLInputElement>(`input[type="radio"][value="${value}"]`).click();
 const submit = (form: string) => find<HTMLFormElement>(form).requestSubmit();
 const status = () => find("#build > [role=status]").textContent;
+/** The notice over the viejo. */
+const notice = () => document.querySelector(".arrival")?.textContent ?? "";
 const lastDoll = () => scene.setDoll.mock.lastCall?.[0];
 const look = async ({ id }: Built) => (await (await server.fetch(`/api/viejos/${id}`)).json()) as Viejo;
 
@@ -73,7 +76,7 @@ describe("with the build link", () => {
 
     write("author", "Tía Nubia");
     submit("#panel");
-    await vi.waitFor(() => expect(status()).toContain("Listo: Sombrero."));
+    await vi.waitFor(() => expect(notice()).toBe("¡Ya lo lleva puesto!Sombrero. Ya lo ven todos."));
     expect((await look(viejo)).contributions).toMatchObject([
       { author: "Tía Nubia", part: "hat", piece: "strawHat", color: "jade" },
     ]);
@@ -128,7 +131,8 @@ describe("with the build link", () => {
     write("message", "La clase de mate");
     write("author", "María");
     submit("#panel");
-    await vi.waitFor(() => expect(status()).toContain("Listo. Tu mensaje se lee a las doce."));
+    await vi.waitFor(() => expect(notice()).toBe("¡Ya tiene tu Carga cerrada!Revienta a las doce, con tu mensaje."));
+    expect(scene.greet, "he thanks whoever added it").toHaveBeenCalled();
     expect(find("#pieces li").textContent).toContain("Trae un mensaje para las doce");
     expect(document.documentElement.outerHTML).not.toContain("La clase de mate");
     expect((await look(viejo)).contributions).toMatchObject([{ piece: "strip", message: null }]);
@@ -166,6 +170,82 @@ describe("with the view link", () => {
     expect(find("#pieces li").textContent).toBe("GorraJuan");
     expect(find("#care").textContent).not.toContain("Borrar");
     expect(find("footer").textContent).toContain("Para ponerle algo, pedí que te inviten.");
+  });
+});
+
+describe("what others add", () => {
+  const add = ({ id, buildKey }: Built, author: string, part: string, piece: string, more: object = {}) =>
+    send("POST", `/api/viejos/${id}/contributions`, { author, part, piece, ...more }, buildKey);
+  const comeBack = () => document.dispatchEvent(new Event("visibilitychange"));
+  /** The first answer of the server has already been read. */
+  const settled = () => new Promise((done) => setTimeout(done, 100));
+  const tagged = () =>
+    [...document.querySelectorAll("#pieces li:has(.tag)")].map((item) => item.querySelector("small")?.textContent);
+
+  it("shows up on an open page with who sent it, and he reacts", async () => {
+    const viejo = await create();
+    await openPage(viejo);
+    scene.greet.mockClear();
+    scene.show.mockClear();
+    await add(viejo, "Kevin", "gunpowder", "fountain", { message: "Adiós, tesis" });
+    comeBack();
+    await vi.waitFor(() => expect(notice()).toBe("Kevin le metió pólvoraVolcán, con mensaje para las doce"));
+    expect(scene.greet).toHaveBeenCalledTimes(1);
+    expect(scene.show.mock.lastCall?.[0]).toBe("fountain");
+    expect(tagged()).toEqual(["Kevin"]);
+  });
+
+  it("leaves alone what someone is writing", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    button("Pólvora").click();
+    pick("rocket");
+    write("message", "Las deudas");
+    await add(viejo, "Kevin", "hat", "cap", { color: "navy" });
+    comeBack();
+    await vi.waitFor(() => expect(notice()).toBe("Kevin le puso sombreroGorra"));
+    expect(find<HTMLInputElement>('[name="message"]').value).toBe("Las deudas");
+    expect(find<HTMLInputElement>('[value="rocket"]').checked).toBe(true);
+  });
+
+  it("the first visit has no news, and the next one tells only what came in between", async () => {
+    const viejo = await create();
+    await add(viejo, "Juan", "hat", "cap", { color: "navy" });
+    await openPage(viejo);
+    await settled();
+    expect(notice()).toBe("");
+    expect(tagged()).toEqual([]);
+    await openPage(viejo);
+    await settled();
+    expect(notice(), "nothing came").toBe("");
+    await add(viejo, "Tía Nubia", "sign", "sign", { text: "Me voy <b>debiendo</b>" });
+    await openPage(viejo);
+    await vi.waitFor(() => expect(notice()).toBe("Tía Nubia le puso cartelMe voy <b>debiendo</b>"));
+    expect(tagged()).toEqual(["Tía Nubia"]);
+    expect(find("#pieces li").textContent, "the newest goes first").toContain("Tía Nubia");
+  });
+
+  it("sums up when a lot came, and leads to the list", async () => {
+    const viejo = await create();
+    await openPage(viejo);
+    for (const author of ["Kevin", "Tía Nubia", "Kevin", "Juan"]) await add(viejo, author, "gunpowder", "crackle");
+    await openPage(viejo);
+    await vi.waitFor(() => expect(notice()).toBe("Le pusieron 4 cosas nuevasKevin, Tía Nubia y 1 másVer"));
+    button("Ver").click();
+    expect(notice()).toBe("");
+    expect(tagged()).toHaveLength(4);
+  });
+
+  it("what this phone adds is never news to it", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    write("author", "María");
+    submit("#panel");
+    await vi.waitFor(() => expect(notice()).toContain("¡Ya lo lleva puesto!"));
+    expect(tagged()).toEqual([]);
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    await settled();
+    expect(notice()).toBe("");
   });
 });
 
