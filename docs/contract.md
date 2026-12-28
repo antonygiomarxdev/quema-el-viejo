@@ -68,22 +68,24 @@ Truenan de menor a mayor según su `weight`, y después revienta el viejo.
 
 ## La quema
 
-`programOf()`, en [`design/doll/program.js`](../design/doll/program.js), dice qué pasa en cada segundo después de la medianoche. El 3D, los textos y las pruebas leen los mismos tiempos, y con la misma pólvora salen iguales en todos los teléfonos.
+El viejo revienta exactamente a las doce. `programOf()`, en [`design/doll/program.js`](../design/doll/program.js), dice qué pasa en cada segundo, antes y después de la medianoche. El 3D, los textos y las pruebas leen los mismos tiempos, y con la misma pólvora salen iguales en todos los teléfonos.
 
 ```mermaid
 flowchart LR
-    A["Último minuto: la mecha"] --> B["Las doce: 5 s"]
-    B --> C["La pólvora: hasta 44 s"]
-    C --> D["Se infla y se calla: 2.8 s"]
-    D --> E["Revienta: 7 s"]
-    E --> F["Amanece: 5 s"]
-    F --> G["Las cenizas"]
+    A["-2:00 Se enciende la mecha"] --> B["-1:00 Cuenta en el cielo y pólvora de todos"]
+    B --> C["-0:10 Números gigantes"]
+    C --> D["-0:02 Oscuro y en silencio"]
+    D --> E["0:00 Revienta"]
+    E --> F["+0:08 Los deseos forman el año"]
+    F --> G["Amanece"]
+    G --> H["Las cenizas"]
 ```
 
-- **Nunca pasa de 64 segundos.** Si la pólvora no cabe una por una, sale en 12 tandas. A nadie le falta su turno.
-- **En el último minuto ya nadie le pone nada.** El servidor responde 409, y cada teléfono pide la lista final en un momento distinto de ese minuto. Así todos queman el mismo viejo, aunque la página lleve horas abierta.
+- **Dos minutos antes ya nadie le pone nada.** El servidor responde 409, y cada teléfono pide la lista final en un momento distinto de ese primer minuto. Así todos queman el mismo viejo, aunque la página lleve horas abierta.
+- **Un minuto antes la página se hace a un lado.** El contador de siempre, los botones y los avisos se esconden, y la cuenta pasa al cielo.
+- **A nadie le falta su turno.** Toda la pólvora sale entre el segundo -56 y el -12. Si no cabe una por una, sale en 12 tandas.
+- **La escena sigue un solo dato: los segundos que faltan para la medianoche**, con la hora corregida del servidor. `mountBurn()`, en `src/burn/director.ts`, se lo pasa a `explode()` como `clock`. Quien abre antes, a la mitad o tarde cae en el segundo que va.
 - **Los deseos se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si una respuesta falla, vuelve a pedir. Sin señal, el viejo revienta igual y los deseos se abren cuando vuelve.
-- **Quien llega tarde entra en el segundo que va.** `mountBurn()`, en `src/burn/director.ts`, le pasa a `explode()` un `clock` con los segundos desde la medianoche, y la escena avanza hasta ahí.
 - **Después quedan las cenizas**, con todos los deseos, quiénes lo armaron y un botón para verla otra vez.
 
 Para verla sin esperar al 31, abrí `/demo/burn`.
@@ -265,7 +267,7 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
-| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta, en el último minuto o si el viejo ya se quemó | No |
+| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta, desde dos minutos antes de la medianoche o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
 | `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
