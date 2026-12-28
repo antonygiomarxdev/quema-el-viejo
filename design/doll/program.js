@@ -1,39 +1,53 @@
-/* The program of the burn: what happens at each second after midnight. It draws nothing, so the 3D, the captions on the
+/* The program of the night: what happens at each second around midnight. It draws nothing, so the 3D, the words on the
    page and the tests all read the same times. With the same gunpowder it is the same on every phone.
-   All the times are in seconds, and 0 is midnight */
+   All the times are in seconds, and 0 is midnight, when he bursts. To change the rhythm, change the numbers here */
 
-/* The fire goes up to him while the whole neighborhood goes off. It is also the time phones have to get the messages */
-export const OPENING = 5;
-/* Everybody's gunpowder fits in here, no matter how much there is */
-export const POWDER_TIME = 44;
-/* He swells, light comes out of his seams, and then nothing is heard */
-export const SWELL = 1.8;
-export const SILENCE = 1;
-/* From the blast to dawn, while the sky answers, and from dawn to the ashes */
-export const SKY = 7;
+/* The fuse is lit and nobody adds anything else, so every phone gets the whole list before the show */
+export const FUSE = -120;
+/* Night falls, and the countdown takes over the sky */
+export const SHOW = -60;
+/* Everybody's gunpowder goes off in between, no matter how much there is, and he grows with each one */
+export const POWDER_FROM = -56;
+export const POWDER_TO = -12;
+/* The big numbers. The last two are not shown: everything goes dark, and people say them out loud */
+export const COUNT = -10;
+export const SILENCE = -2;
+/* After the blast, the wishes light up one by one until they form the new year, and then comes dawn */
+export const WISHES = 8;
+export const WISHES_TIME = 24;
+export const YEAR = 6;
 export const DAWN = 5;
-/* The last minute, before midnight: the fuse is already burning */
-export const FUSE = 60;
 
-/* The least time a turn lasts: enough to read who it is from, and longer with a message */
+/* The least time a gunpowder lasts, to read who it is from, and the time to read a wish */
 const NAME = 2.2;
-const MESSAGE = 3.4;
-/* When there is too much for one by one, it goes off in this many volleys */
+const WISH = 3.4;
+/* When there are too many for one by one, they go in this many groups */
 const VOLLEYS = 12;
+const WISH_GROUPS = 7;
 
-/* `gifts` is the gunpowder in the order it was added: [{ type, message }]. A message that is still sealed is null, and
-   without one there is no field: that is known before midnight, so nobody's times change when the messages open.
-   `powder` is POWDER, for the weight and the length of each one.
-   Returns `turns`, from the smallest to the biggest: [{ at, long, gifts }], where `gifts` are positions in the list */
-export function programOf(gifts, powder) {
+/* The positions of `list` in `groups` groups of about the same size, one after the other */
+const share = (list, groups) =>
+  Array.from({ length: groups }, (_, k) =>
+    list.slice(Math.round((k * list.length) / groups), Math.round(((k + 1) * list.length) / groups)),
+  );
+
+/* `gifts` is the gunpowder in the order it was added: [{ type }]. `powder` is POWDER, for the weight and the length of
+   each one. `wishes` is how many people left a wish: that is known before midnight, though not what they say.
+   Returns
+     turns    the gunpowder, from the smallest to the biggest, ending right before the count: [{ at, long, gifts }],
+              where `gifts` are positions in the list
+     wishes   the same for the wishes: [{ at, long, wishes }], in the order they were left
+     year, dawn and end   when the new year is formed, when day breaks and when only the ashes are left */
+export function programOf(gifts, powder, wishes = 0) {
   const known = (i) => powder[gifts[i].type] ?? Object.values(powder)[0],
     order = gifts.map((_, i) => i).sort((a, b) => known(a).weight - known(b).weight || a - b),
-    lasts = (i) => Math.max(known(i).long + 0.4, gifts[i].message === undefined ? NAME : MESSAGE),
-    alone = order.reduce((sum, i) => sum + lasts(i), 0);
+    lasts = (i) => Math.max(known(i).long + 0.4, NAME),
+    alone = order.reduce((sum, i) => sum + lasts(i), 0),
+    room = POWDER_TO - POWDER_FROM;
   /** @type {{ at: number, long: number, gifts: number[] }[]} */
   let turns;
-  if (alone <= POWDER_TIME) {
-    let at = OPENING;
+  if (alone <= room) {
+    let at = POWDER_TO - alone;
     turns = order.map((i) => {
       const turn = { at, long: lasts(i), gifts: [i] };
       at += turn.long;
@@ -41,20 +55,17 @@ export function programOf(gifts, powder) {
     });
   } else {
     const n = Math.min(VOLLEYS, order.length),
-      long = POWDER_TIME / n;
-    turns = Array.from({ length: n }, (_, k) => ({
-      at: OPENING + k * long,
-      long,
-      gifts: order.slice(Math.round((k * order.length) / n), Math.round(((k + 1) * order.length) / n)),
-    }));
+      long = room / n;
+    turns = share(order, n).map((some, k) => ({ at: POWDER_FROM + k * long, long, gifts: some }));
   }
-  const last = turns.at(-1),
-    swell = last ? last.at + last.long : OPENING,
-    silence = swell + SWELL,
-    boom = silence + SILENCE,
-    dawn = boom + SKY;
-  return { turns, swell, silence, boom, dawn, end: dawn + DAWN };
+  const groups = Math.min(WISH_GROUPS, wishes),
+    long = Math.min(WISH, WISHES_TIME / (groups || 1)),
+    all = Array.from({ length: wishes }, (_, i) => i),
+    /** @type {{ at: number, long: number, wishes: number[] }[]} */
+    read = share(all, groups).map((some, k) => ({ at: WISHES + k * long, long, wishes: some })),
+    year = WISHES + groups * long;
+  return { turns, wishes: read, year, dawn: year + YEAR, end: year + YEAR + DAWN };
 }
 
-/* The turn that is on at that second, or undefined */
-export const turnAt = ({ turns }, second) => turns.findLast(({ at, long }) => second >= at && second < at + long);
+/* The turn that is on at that second, or undefined. `turns` is either list of the program */
+export const turnAt = (turns, second) => turns.findLast(({ at, long }) => second >= at && second < at + long);
