@@ -163,15 +163,15 @@ No hay cuentas: cada viejo tiene tres llaves, y cada una abre algo distinto. Son
 
 ```mermaid
 flowchart LR
-    C["Alguien crea un viejo"] --> V["Link de ver<br/>/v/ID"]
-    C --> B["Link de armar<br/>/v/ID#build=LLAVE"]
+    C["Alguien crea un viejo"] --> V["Link de ver"]
+    C --> B["Link de armar"]
     C --> O["Código privado"]
     V --> V1["Mirar y esperar las doce"]
     B --> B1["Mirar, poner piezas y meter pólvora"]
     O --> O1["Quitar piezas, cambiar el link de armar y borrar el viejo"]
 ```
 
-- **La llave de armar va después de `#`.** El navegador no manda esa parte al servidor, así que no queda en ningún registro ni en la vista previa del chat.
+- **El link de ver es `/v/ID`**, y el de armar, `/v/ID#build=LLAVE`. El navegador no manda al servidor lo que va después de `#`, así que la llave no queda en ningún registro ni en la vista previa del chat.
 - **Se entregan una sola vez**, al crear el viejo. La base guarda el SHA-256 de la llave de armar y del código privado: ni leyéndola se puede cambiar un viejo ajeno.
 - **Para usarlas**, van en el encabezado `Authorization: Bearer LLAVE`, nunca en la dirección.
 
