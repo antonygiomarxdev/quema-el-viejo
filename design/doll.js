@@ -1,6 +1,6 @@
 /* The viejo in 3D. Import the doll from here; each part has its own file in doll/ */
 export { build, PIECES } from "./doll/pieces.js";
 export { POWDER } from "./doll/powder.js";
-export { DollScene, FULL, LIGHTS } from "./doll/scene.js";
+export { DollScene, FULL, isSideways, LIGHTS } from "./doll/scene.js";
 export { CLOTH_COLORS, CLOTH_NAMES, DYES } from "./doll/shapes.js";
 export { isSoundOn, playSound, setSound, wakeSound } from "./doll/sound.js";
