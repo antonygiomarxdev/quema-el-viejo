@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOTH_COLORS, PIECES, POWDER } from "../design/doll.js";
-import { type Contribution, LAST_MINUTE, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
+import { type Contribution, CLOSES_BEFORE, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
 import { createKey } from "../src/server/keys";
 import { useServer } from "./helpers";
 
@@ -159,12 +159,12 @@ describe("wishes", () => {
     expect(await reason(late)).toBe("Este viejo ya se quemó.");
   });
 
-  it("in the last minute the fuse is burning: nothing else gets in, and the messages stay sealed", async () => {
+  it("once the fuse is burning: nothing else gets in, and the messages stay sealed", async () => {
     const viejo = await create();
     await add(viejo, POWDER_WITH_MESSAGE);
-    await burnIn(viejo, LAST_MINUTE + 30_000);
+    await burnIn(viejo, CLOSES_BEFORE + 30_000);
     expect((await add(viejo, HAT)).status).toBe(201);
-    await burnIn(viejo, LAST_MINUTE - 5000);
+    await burnIn(viejo, CLOSES_BEFORE - 5000);
     const late = await add(viejo, { author: "Juan", part: "gunpowder", piece: "strip" });
     expect(late.status).toBe(409);
     expect(await reason(late)).toBe("Ya se encendió la mecha. Nadie le puede poner nada más.");
