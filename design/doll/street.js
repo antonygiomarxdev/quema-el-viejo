@@ -363,7 +363,7 @@ c=tone*((vec3(.13,.21,.25)+vec3(.24,.31,.33)*max(0.,dot(n,normalize(vec3(-.45,.8
       low = 0.9;
     c.width = w;
     c.height = h;
-    paintSky(c.getContext("2d"), w, h, { low, unit, middle: 0.4 });
+    paintSky(c.getContext("2d"), w, h, { low, unit, middle: 0.4, smoke: 1 });
     const map = new THREE.CanvasTexture(c),
       tall = (wide * h) / w,
       sunk = 3.4, // the painted houses stay behind the real ones
