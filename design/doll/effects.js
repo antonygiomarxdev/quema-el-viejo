@@ -1,8 +1,10 @@
 /* Sparks, paper, straw, smoke and light. It is all made once, up front: nothing loads at midnight */
 import * as THREE from "three";
+import { nextSeed, random, seeded } from "./random.js";
 
 const at = (x, y, z) => new THREE.Vector3(x, y, z);
-const any = (n) => (Math.random() - 0.5) * n;
+const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+const any = (n) => (random() - 0.5) * n;
 
 /* Reading "#ffd27a" thousands of times per second takes longer than moving the sparks: each color is read once */
 const tints = new Map();
@@ -28,8 +30,10 @@ export class Effects {
     this.queue = [];
     this.flash = 0;
     this.shake = 0;
+    this.pilot = { p: at(0, 0, 0), k: 0 }; // a light that stays on when nothing is going off: the fuse, or what is inside him
+    this.mute = false; // catching up with a show that already started: time goes by, and nothing is drawn
     this.floor = o.floor ?? 0.01;
-    this.n = 2600;
+    this.n = 4200;
     const { n } = this,
       g = new THREE.BufferGeometry();
     this.p = new Float32Array(n * 3);
@@ -172,17 +176,17 @@ export class Effects {
     this.queue = [];
     this.comets = [];
     this.strong = [];
-    this.flash = this.shake = 0;
+    this.flash = this.shake = this.pilot.k = 0;
+    this.mute = false;
     this.rings.forEach((o) => {
       o.visible = false;
     });
     this.life.fill(0);
     this.a.fill(0);
-    const none = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const o of [this.papers, this.straw]) {
       o.list.forEach((p, i) => {
         p.on = 0;
-        o.mesh.setMatrixAt(i, none);
+        o.mesh.setMatrixAt(i, NONE);
       });
       o.mesh.instanceMatrix.needsUpdate = true;
     }
@@ -191,10 +195,12 @@ export class Effects {
     });
     this.busy = true;
   }
+  /* Each thing that waits takes its own chance with it, so it comes out the same whatever happens in between */
   later(s, f) {
-    this.queue.push([this.t + s, f]);
+    this.queue.push([(this.now ?? this.t) + s, f, nextSeed()]);
   }
   spark(x, y, z, vx, vy, vz, color, size, life, g = 3.4) {
+    if (this.mute) return;
     this.i = (this.i + 1) % this.n;
     const i = this.i,
       j = i * 3,
@@ -216,32 +222,34 @@ export class Effects {
   throw(set, p, f) {
     set.k = (set.k + 1) % set.list.length;
     const o = set.list[set.k],
-      a = Math.random() * 6.28,
-      e = Math.random();
+      a = random() * 6.28,
+      e = random();
     o.on = 1;
     o.p.copy(p);
-    o.v.set(Math.cos(a) * f * e, f * (0.4 + Math.random() * 0.8), Math.sin(a) * f * e);
-    o.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    o.v.set(Math.cos(a) * f * e, f * (0.4 + random() * 0.8), Math.sin(a) * f * e);
+    o.r.set(random() * 6, random() * 6, random() * 6);
     o.w.set(any(9), any(9), 0);
   }
   smoke(p, size, op = 0.4, rise = 1) {
-    if (this.amount < 0.5 && Math.random() > this.amount * 1.4) return;
+    if (this.mute) return;
+    if (this.amount < 0.5 && random() > this.amount * 1.4) return;
     this.m = (this.m + 1) % this.smokes.length;
     const s = this.smokes[this.m];
     s.visible = true;
     s.position.copy(p);
-    s.material.rotation = Math.random() * 6.28;
+    s.material.rotation = random() * 6.28;
     s.userData = {
       t: 0,
-      life: 2.4 + Math.random() * 1.8,
+      life: 2.4 + random() * 1.8,
       size: size * 1.35,
       op: op * 1.5,
       spin: any(0.7),
-      v: at(any(0.8), (0.35 + Math.random() * 0.7) * rise, any(0.6)),
+      v: at(any(0.8), (0.35 + random() * 0.7) * rise, any(0.6)),
     };
   }
   /* Never more than three strong flashes per second: the rest stay soft, because of photosensitive epilepsy */
   light(p, k, size) {
+    if (this.mute) return;
     if (k > 0.45) {
       this.strong = this.strong.filter((t) => this.t - t < 1);
       if (this.strong.length >= 3) k = 0.3;
@@ -258,9 +266,9 @@ export class Effects {
   }
   burst(p, n, f, colors, paper = 0, size = 9, light = 1) {
     for (let i = 0; i < n * this.calm * this.amount; i++) {
-      const a = Math.random() * 6.283,
-        b = Math.acos(2 * Math.random() - 1),
-        r = f * (0.35 + Math.random() * 0.75);
+      const a = random() * 6.283,
+        b = Math.acos(2 * random() - 1),
+        r = f * (0.35 + random() * 0.75);
       this.spark(
         p.x,
         p.y,
@@ -269,8 +277,8 @@ export class Effects {
         Math.cos(b) * r + f * 0.15,
         Math.sin(b) * Math.sin(a) * r,
         colors[i % colors.length],
-        size * (0.5 + Math.random()),
-        0.5 + Math.random() * 0.9,
+        size * (0.5 + random()),
+        0.5 + random() * 0.9,
       );
     }
     for (let i = 0; i < paper * this.calm * this.amount; i++) this.throw(this.papers, p, f * 0.75);
@@ -282,7 +290,7 @@ export class Effects {
   }
   /* A ball of light with a trail. `end` runs where it goes out */
   comet(p, v, color, o = {}) {
-    if (this.comets.length < 150)
+    if (this.comets.length < 170)
       this.comets.push({
         p: p.clone(),
         v: v.clone(),
@@ -304,18 +312,19 @@ export class Effects {
       const y = 1 - (2 * (i + 0.5)) / n,
         r = Math.sqrt(1 - y * y),
         a = i * 2.39996,
-        k = f * (0.92 + Math.random() * 0.16);
+        k = f * (0.92 + random() * 0.16);
       this.comet(p, at(Math.cos(a) * r * k, y * k + f * 0.12, Math.sin(a) * r * k), colors[i % colors.length], {
-        life: 0.85 + Math.random() * 0.35,
-        g: 1.5,
-        tail: 0.6,
+        life: (o.life || 0.85) * (1 + random() * 0.4),
+        g: o.g ?? 1.5,
+        drag: o.drag,
+        tail: o.tail || 0.6,
         size: o.size || 9,
         end:
           o.glitter === false
             ? null
             : (q) => {
                 for (let j = 0; j < 3; j++)
-                  this.later(j * 0.09 + Math.random() * 0.2, () =>
+                  this.later(j * 0.09 + random() * 0.2, () =>
                     this.spark(q.x + any(0.25), q.y + any(0.25), q.z + any(0.25), 0, -0.2, 0, "#fff4d8", 8, 0.16, 0.5),
                   );
               },
@@ -323,6 +332,75 @@ export class Effects {
     }
     this.burst(p, 70, f * 0.55, [colors[0], "#fff0c8"], o.paper || 0, 9, 0);
     this.light(p, o.light ?? 0.42, 2.4 + f * 0.9);
+  }
+  /* A willow: golden rain that opens slowly and hangs in the sky */
+  willow(p, f, o = {}) {
+    this.shell(p, f, o.colors || ["#ffc46a", "#ffdf9a", "#ff9f4a"], {
+      n: 24,
+      life: 1.5,
+      g: 1.9,
+      drag: 1.5,
+      tail: 1.25,
+      size: 8,
+      light: 0.36,
+      ...o,
+    });
+  }
+  /* Draws with lights: they leave `from`, find their place in `points` and twinkle there. When they let go, they fall */
+  draw(points, from, { hold = 2, size = 7, colors = ["#ffe2a0", "#fff4d8", "#ffc46a"], fall = 1.5, reach = 0.9 } = {}) {
+    const each = (step, f) => {
+      for (let i = 0; i < points.length; i += step) f(points[i], colors[i % colors.length], i);
+    };
+    // air slows them down, so this speed leaves each one right in its place
+    each(1, (q, color) =>
+      this.spark(
+        from.x,
+        from.y,
+        from.z,
+        (q.x - from.x) * 1.72,
+        (q.y - from.y) * 1.72,
+        (q.z - from.z) * 1.72,
+        color,
+        size,
+        reach * 2.6,
+        0,
+      ),
+    );
+    const beats = Math.round(hold / 0.09);
+    for (let b = 0; b < beats; b++)
+      this.later(reach + b * 0.09, () =>
+        each(4, (_, __, i) => {
+          const q = points[(i + b) % points.length];
+          this.spark(
+            q.x + any(0.02),
+            q.y + any(0.02),
+            q.z,
+            0,
+            0,
+            0,
+            colors[(i + b) % 3],
+            size * (0.8 + random() * 0.9),
+            0.62,
+            0,
+          );
+        }),
+      );
+    this.later(reach + hold, () =>
+      each(1, (q, color, i) =>
+        this.spark(
+          q.x,
+          q.y,
+          q.z,
+          any(0.5),
+          random() * 0.5,
+          any(0.5),
+          color,
+          size * (0.7 + random() * 0.6),
+          fall * (0.6 + random() * 0.8),
+          0.9 + (i % 5) * 0.35,
+        ),
+      ),
+    );
   }
   /* The shock wave along the ground */
   ring(p, size, color = "#ffd9a0") {
@@ -339,7 +417,7 @@ export class Effects {
       const set = i % 3 ? this.papers : this.straw;
       this.throw(set, p, 1);
       const o = set.list[set.k],
-        k = 1.5 + Math.random() * 0.9;
+        k = 1.5 + random() * 0.9;
       o.v
         .copy(eye)
         .sub(p)
@@ -351,17 +429,17 @@ export class Effects {
   /* Embers that keep falling, slowly, until dawn */
   embers(seconds, n = 26) {
     for (let i = 0; i < seconds * n * this.calm * this.amount; i++)
-      this.later(Math.random() * seconds, () =>
+      this.later(random() * seconds, () =>
         this.spark(
           any(5),
-          2.4 + Math.random() * 3.4,
+          2.4 + random() * 3.4,
           any(3.4) - 0.6,
           any(0.5),
           -0.1,
           any(0.3),
           i % 3 ? "#ff9a4a" : "#ffd27a",
-          5 + Math.random() * 4,
-          2 + Math.random() * 1.6,
+          5 + random() * 4,
+          2 + random() * 1.6,
           0.5,
         ),
       );
@@ -370,9 +448,11 @@ export class Effects {
     this.t += dt;
     for (let i = 0; i < this.queue.length; i++)
       if (this.queue[i]?.[0] <= this.t) {
-        const f = this.queue[i][1];
+        const [due, f, seed] = this.queue[i];
         this.queue[i] = null;
-        f();
+        this.now = due;
+        seeded(seed, f);
+        this.now = null;
       }
     this.queue = this.queue.filter(Boolean);
     this.flash *= Math.exp(-dt * 6);
@@ -388,22 +468,29 @@ export class Effects {
       this.spark(c.p.x, c.p.y, c.p.z, 0, 0, 0, "#fff4d8", c.size * (0.6 + k * 0.7), 0.05, 0);
       for (c.due += dt * 46 * this.amount; c.due > 1; c.due--)
         this.spark(
-          c.p.x - c.v.x * dt * Math.random(),
-          c.p.y - c.v.y * dt * Math.random(),
+          c.p.x - c.v.x * dt * random(),
+          c.p.y - c.v.y * dt * random(),
           c.p.z,
           any(0.12),
           any(0.12),
           any(0.12),
           c.color,
           c.size * (0.45 + k * 0.4),
-          c.tail * (0.5 + Math.random() * 0.8),
+          c.tail * (0.5 + random() * 0.8),
           0.7,
         );
       if (c.life > 0) return true;
       c.end?.(c.p);
       return false;
     });
-    this.lamp.intensity = this.flash * 19;
+    const { pilot } = this;
+    if (pilot.k > this.flash) {
+      this.lamp.position.copy(pilot.p);
+      this.halo.position.copy(pilot.p);
+      this.halo.scale.setScalar(pilot.size || 1.6);
+    }
+    const lit = Math.max(this.flash, pilot.k);
+    this.lamp.intensity = lit * 19;
     for (const o of this.rings) {
       if (!o.visible) continue;
       o.userData.t += dt;
@@ -432,8 +519,8 @@ export class Effects {
       for (const k of ["position", "tint", "a"]) this.dots.geometry.attributes[k].needsUpdate = true;
     this.busy = alive;
     this.dots.visible = alive;
-    this.halo.material.opacity = Math.min(0.9, this.flash * 0.9);
-    this.halo.visible = this.flash > 0.02;
+    this.halo.material.opacity = Math.min(0.9, lit * 0.9);
+    this.halo.visible = lit > 0.02;
     const { mat: m, quat: q, one } = this,
       f = Math.exp(-dt * 2.1);
     for (const set of [this.papers, this.straw]) {
@@ -455,10 +542,10 @@ export class Effects {
           low = Math.hypot(p.p.x, p.p.z + 0.46) < 1.0 ? this.floor + 0.5 : h < 2.05 ? this.floor : -0.33;
         if (p.p.y < low + 0.01) {
           p.p.y = low + (i % 9) * 0.002;
-          p.r.set(heavy ? Math.PI / 2 : -Math.PI / 2 + any(0.3), heavy ? 0 : any(0.3), Math.random() * 6);
-          p.on = 2;
+          p.r.set(heavy ? Math.PI / 2 : -Math.PI / 2 + any(0.3), heavy ? 0 : any(0.3), random() * 6);
+          p.on = h < 2.75 ? 2 : 0; // further out it would end up on top of the words
         }
-        set.mesh.setMatrixAt(i, m.compose(p.p, q.setFromEuler(p.r), one));
+        set.mesh.setMatrixAt(i, p.on ? m.compose(p.p, q.setFromEuler(p.r), one) : NONE);
       });
       set.mesh.visible = out;
       if (moving) set.mesh.instanceMatrix.needsUpdate = true;
@@ -473,8 +560,8 @@ export class Effects {
       s.material.rotation += u.spin * dt;
       // lit from inside by whatever is burning
       const far = s.position.distanceTo(this.halo.position),
-        lit = Math.min(1, this.flash * 1.5 * Math.max(0, 1 - far / 5));
-      s.material.color.setRGB(0.3 + lit * 0.9, 0.36 + lit * 0.42, 0.39 + lit * 0.12);
+        glow = Math.min(1, lit * 1.5 * Math.max(0, 1 - far / 5));
+      s.material.color.setRGB(0.3 + glow * 0.9, 0.36 + glow * 0.42, 0.39 + glow * 0.12);
       s.material.opacity = u.op * Math.max(0, 1 - x) * Math.min(1, x * 9);
       if (x >= 1) s.visible = false;
     }
