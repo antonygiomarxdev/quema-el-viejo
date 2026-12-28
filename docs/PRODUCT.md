@@ -50,7 +50,7 @@ flowchart LR
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los deseos. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |
 | UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. Al tocar un departamento se ven los muñecos de quienes aceptaron salir, sin nombres, cartel, textos ni links. |
-| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera con el link puede reportarlo en dos toques, sin que se guarde quién avisó. Un reporte no oculta nada por sí solo: lo decide una persona con permiso, que lo oculta con su frase, su cartel y sus deseos, y lo puede volver a mostrar. Mientras está oculto nadie lo ve, ni quien lo creó. |
+| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera con el link puede reportarlo en dos toques, sin que se guarde quién avisó. Un reporte no oculta nada por sí solo: lo decide quien mantiene el proyecto, o alguien a quien le dio permiso, que lo oculta con su frase, su cartel y sus deseos, y lo puede volver a mostrar. Queda anotado quién lo decidió y cuándo. Mientras está oculto nadie lo ve, y quien lo creó solo puede borrarlo. |
 
 ## 6. Alcance
 

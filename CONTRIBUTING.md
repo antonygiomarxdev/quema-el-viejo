@@ -248,10 +248,10 @@ Si querés publicar tu propia copia:
 
 ## Dar permiso para ocultar viejos
 
-Los reportes se deciden en `/moderate`, desde un teléfono con permiso. También lo da quien mantiene el proyecto:
+Los reportes se deciden en `/moderate`, desde un teléfono con permiso. Lo da solo quien mantiene el proyecto, con su cuenta de Cloudflare. No anotés un código si no sabés de quién es el teléfono:
 
 1. En ese teléfono, abrí [quema-el-viejo.antonygiomarx.dev/moderate](https://quema-el-viejo.antonygiomarx.dev/moderate) y tocá **Copiar el código de este teléfono**. No es una clave, así que se puede mandar por un chat.
-2. Anotalo en la base publicada, con un nombre para reconocerlo:
+2. Anotalo en la base publicada, con un nombre que no se repita. Ese nombre queda en cada decisión:
 
    ```bash
    pnpm exec cf d1 query 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd --sql "INSERT INTO moderators VALUES ('CODIGO', 'Teléfono de Antony')"

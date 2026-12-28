@@ -16,7 +16,9 @@ Antony Giomar, quien mantiene el proyecto, el 27 de diciembre de 2026.
 
 > Dale, hacelo ya
 
-Fue la respuesta a si se hacía ya la forma de reportar y ocultar viejos, que es parte de la tarea 23.
+> Asegúrate que nadie más que yo o algún mod que yo diga logre ocultarlo, eso es delicado
+
+La primera fue la respuesta a si se hacía ya la forma de reportar y ocultar viejos, que es parte de la tarea 23.
 
 ## El problema detrás
 
@@ -32,6 +34,7 @@ El nombre, la frase, el cartel, las firmas y los deseos son texto libre. Si algu
 Aceptada el 28 de diciembre de 2026, por el camino corto. Qué hace está en [PRODUCT](../PRODUCT.md), en UC-7, y cómo se usa, en el [contrato](../contract.md#reportar-y-ocultar):
 
 Short path: migrations/0005_reports.sql
+Short path: public/_headers
 Short path: src/moderation/main.ts
 Short path: src/moderation/moderation.css
 Short path: src/pages/api/moderation/index.ts
@@ -40,4 +43,6 @@ Short path: src/pages/api/viejos/[id]/reports.ts
 Short path: src/pages/moderate.astro
 Short path: src/reasons.ts
 Short path: src/server/moderation.ts
+Short path: src/viejo-page/eraseButton.ts
+Short path: src/viejo-page/hidden.ts
 Short path: src/viejo-page/report.ts
