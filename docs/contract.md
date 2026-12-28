@@ -326,10 +326,15 @@ flowchart LR
 
 - **No se suben imágenes.** El servidor la arma con piezas del catálogo, así que nadie puede colar otra cosa en la vista previa.
 - **Dice poco.** Lleva el nombre, el cartel, cuánta pólvora hay y cuántos deseos esperan. La frase y los deseos no salen, y la llave del link de armar nunca llega al servidor.
+- **Lo importante va al centro.** WhatsApp a veces corta la imagen al cuadrado del medio, de 630 por 630. Ahí caben el logo, el viejo y la hora.
 - **Es quieta en todos los chats.** WhatsApp, Facebook y X solo muestran imágenes quietas.
 - **Una pieza nueva** sirve sin su capa: la imagen sale sin ella hasta que alguien corra `pnpm card`. En `/demo/card` se ve cómo queda.
 
-En buscadores solo salen la portada y `/new`. Las páginas de los viejos llevan `noindex`, porque se llega a ellas solo con el link.
+En buscadores solo salen la portada y `/new/`. Las páginas de los viejos llevan `noindex`, porque se llega a ellas solo con el link.
+
+La portada y `/new/` comparten otra imagen, `public/share.jpg`. Es JPEG, el formato que toman todos los chats. También la guarda `pnpm card`.
+
+WhatsApp guarda la vista previa de un link que ya vio. Para ver la nueva antes, se le agrega algo al final de la dirección, como `?v=2`.
 
 ## Armar entre varios
 

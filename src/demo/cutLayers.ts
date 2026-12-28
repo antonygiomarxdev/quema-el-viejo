@@ -119,7 +119,7 @@ const boxOf = (seen: Thing[]): Box => {
 const pose = (doll: Partial<Doll>) => {
   scene.setDoll({ ...BARE_DOLL, ...doll }, false);
   scene.spin = scene.spinTarget = -0.3;
-  scene.frame = { tall: 5.6, wide: 4.6, y: 1.86 };
+  scene.frame = { tall: 7.37, wide: 4.6, y: 2.19 };
   scene.eye = null;
   scene.step(0.001);
   const camera = scene.cam as unknown as { aspect: number; updateProjectionMatrix(): void };
@@ -458,24 +458,26 @@ const flat = (box: Box, draw: (g: CanvasRenderingContext2D) => void) => {
 };
 const logo = new Image();
 logo.src = `data:image/svg+xml,${encodeURIComponent(
-  LOGO.stacked("#f4ead6", "#e2ae54").replace(
+  LOGO.horizontal("#f4ead6", "#e2ae54").replace(
     "<svg",
-    '<svg xmlns="http://www.w3.org/2000/svg" width="966" height="690"',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="226"',
   ),
 )}`;
 await logo.decode();
 fixed.push(
-  flat({ x: 60, y: 218, w: 238, h: 170 }, (g) => {
+  // Some chats cut the picture to the square in the middle, so everything that matters fits in there
+  flat({ x: 330, y: 14, w: 540, h: 113 }, (g) => {
     g.imageSmoothingQuality = "high";
-    g.drawImage(logo, 0, 0, 238, 170);
+    g.drawImage(logo, 0, 0, 540, 113);
   }),
-  flat({ x: 936, y: 240, w: 240, h: 150 }, (g) => {
-    g.font = '34px "Bagel Fat One"';
+  flat({ x: 400, y: 584, w: 400, h: 44 }, (g) => {
+    g.font = '30px "Bagel Fat One"';
+    const [start, end] = ["Se quema a las doce ", "del 31"];
+    const left = (400 - g.measureText(start + end).width) / 2;
     g.fillStyle = "#f4ead6";
-    g.fillText("Se quema", 0, 40);
-    g.fillText("a las doce", 0, 82);
+    g.fillText(start, left, 29);
     g.fillStyle = "#e2ae54";
-    g.fillText("del 31", 0, 124);
+    g.fillText(end, left + g.measureText(start).width, 29);
   }),
 );
 files.background = [...fixed];
@@ -603,8 +605,12 @@ const output: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([name, layers]) => [`${name}.bin`, pack(layers)]),
 );
 output["letters.bin"] = base64(ink);
+// Changes when anything in the picture does, so nobody goes on showing a saved one
+const all = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(output) + base64(palette)));
+const version = [...new Uint8Array(all, 0, 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 output["card.json"] = btoa(
   JSON.stringify({
+    version,
     palette: base64(palette),
     cloth: Object.fromEntries(
       Object.entries(cloth).map(([part, colors]) => [part, { start: CLOTH[part as "hat"][0], colors }]),

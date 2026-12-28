@@ -566,7 +566,7 @@ describe("coming back", () => {
   };
 
   it("the landing leads back to the viejos of this phone, the last one first", async () => {
-    expect((await openLanding())[0], "with none saved nothing changes").toBe("Armar mi viejo /new");
+    expect((await openLanding())[0], "with none saved nothing changes").toBe("Armar mi viejo /new/");
     const [first, last] = [await create({ name: "Don Chepe" }), await create({ name: "<b>Doña Paz</b>" })];
     await openPage(first, `#build=${first.buildKey}`);
     await new Promise((done) => setTimeout(done, 5));
@@ -574,12 +574,12 @@ describe("coming back", () => {
     expect((await openLanding()).slice(0, 3)).toEqual([
       `Volver a <b>Doña Paz</b> /v/${last.id}`,
       `Volver a Don Chepe /v/${first.id}`,
-      "Armar otro /new",
+      "Armar otro /new/",
     ]);
   });
 
   it("only looking at one saves nothing", async () => {
     await openPage(await create());
-    expect((await openLanding())[0]).toBe("Armar mi viejo /new");
+    expect((await openLanding())[0]).toBe("Armar mi viejo /new/");
   });
 });

@@ -93,6 +93,16 @@ describe("drawing the picture", () => {
       expect(await drawCard({ ...HERO_DOLL, ...change }, load), JSON.stringify(change)).not.toEqual(plain);
   });
 
+  it("keeps the logo and the words where a chat that cuts it to a square still shows them", () => {
+    const head = new Uint16Array(Uint8Array.from(readFileSync("public/card/background.bin")).buffer, 0, 13);
+    expect(head[0]).toBe(3);
+    for (const layer of [0, 1, 2]) {
+      const [x, , width] = head.subarray(1 + layer * 4) as unknown as [number, number, number];
+      expect(x, `${layer}`).toBeGreaterThanOrEqual((1200 - 630) / 2);
+      expect(x + width, `${layer}`).toBeLessThanOrEqual((1200 + 630) / 2);
+    }
+  });
+
   it("goes out without a piece that has no layer yet", async () => {
     const png = await drawCard({ ...HERO_DOLL, hat: "brandNewHat" }, load);
     expect(sizeOf(png.buffer as ArrayBuffer)).toEqual([1200, 630]);
@@ -106,14 +116,45 @@ describe("drawing the picture", () => {
   });
 });
 
+describe("the picture of the landing", () => {
+  it("is a JPEG that every chat takes, with its real size and type", async () => {
+    const response = await server.fetch("/share.jpg");
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    const jpeg = new DataView(await response.arrayBuffer());
+    expect(jpeg.byteLength).toBeLessThan(250_000);
+    // Each part says how long it is, and the one that starts the picture says its size
+    let at = 2;
+    while ((jpeg.getUint8(at + 1) & 0xfc) !== 0xc0) at += 2 + jpeg.getUint16(at + 2);
+    expect([jpeg.getUint16(at + 7), jpeg.getUint16(at + 5)]).toEqual([1200, 630]);
+    for (const path of ["/", "/new/"]) {
+      const head = await headOf(path);
+      expect(meta(head, "og:image:type")).toBe("image/jpeg");
+      // Without this one, WhatsApp may show no picture
+      expect(meta(head, "og:url")).toBe(`https://quema-el-viejo.antonygiomarx.dev${path}`);
+    }
+  });
+
+  it("still answers where links shared before look for it", async () => {
+    const response = await server.fetch("/share.png", { redirect: "manual" });
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toContain("/share.jpg");
+  });
+
+  it("is what the links inside the page lead to, with no detour on the way", async () => {
+    const body = await (await server.fetch("/")).text();
+    expect(body).toContain('href="/new/"');
+    expect((await server.fetch("/new/", { redirect: "manual" })).status).toBe(200);
+  });
+});
+
 describe("search engines", () => {
-  it.each(["/", "/new"])("may list %s, with one address and its picture", async (path) => {
+  it.each(["/", "/new/"])("may list %s, with one address and its picture", async (path) => {
     const head = await headOf(path);
     const site = "https://quema-el-viejo.antonygiomarx.dev";
     expect(head).not.toContain("noindex");
-    expect(head).toMatch(new RegExp(`<link rel="canonical" href="${site}${path}/?"`));
+    expect(head).toMatch(new RegExp(`<link rel="canonical" href="${site}${path}"`));
     expect(meta(head, "description")?.length).toBeGreaterThan(40);
-    expect(meta(head, "og:image")).toBe(`${site}/share.png`);
+    expect(meta(head, "og:image")).toBe(`${site}/share.jpg`);
     expect(await (await server.fetch("/sitemap.xml")).text()).toContain(`<loc>${site}${path}</loc>`);
   });
 
@@ -121,7 +162,6 @@ describe("search engines", () => {
     const robots = await (await server.fetch("/robots.txt")).text();
     expect(robots).toContain("/sitemap.xml");
     expect(robots).not.toContain("/v/");
-    expect(sizeOf(await (await server.fetch("/share.png")).arrayBuffer())).toEqual([1200, 630]);
   });
 
   it.each(["/demo/pieces", "/demo/card"])("don't list %s", async (path) => {

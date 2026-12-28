@@ -5,6 +5,8 @@ import { type Deflate, toPng } from "./png";
 import { write } from "./sign";
 
 const bytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+/** Changes when `pnpm card` draws something in another way. */
+export const VERSION = card.version;
 type Dyed = Record<string, { start: number; colors: Record<string, string> }>;
 
 /** The colors of a picture: the shared ones, and the ones of the cloth he wears. */
