@@ -289,6 +289,16 @@ body:not(.building) .while-building {
   accent-color: var(--brick);
 }
 
+.pieces .tag {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ember);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Creating one */
 .new {
   display: grid;

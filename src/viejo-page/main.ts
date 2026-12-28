@@ -33,11 +33,14 @@ if (slot && build && list && care) {
     viejo,
     keys: loadKeys(viejo.id),
     scene: await openDoll(slot, toDoll(viejo.contributions as Contribution[])),
-    update(next) {
+    update(next, mine) {
       app.viejo = next;
       if (build.hidden) app.scene?.setDoll(toDoll(next.contributions));
+      arrivals.update(mine);
       paint();
+      if (!burned) arrivals.tell(mine);
     },
+    isFresh: (n) => arrivals.isFresh(n),
     refresh: () => watch.refresh(),
     setKeys(keys) {
       app.keys = { ...keys, name: viejo.name, seen: Date.now() };
@@ -48,7 +51,8 @@ if (slot && build && list && care) {
   };
 
   // Piece names come with the 3D, so all of this loads after the text and the countdown
-  const [{ mountBuilder }, { mountList }, { mountCare }] = await Promise.all([
+  const [{ mountArrivals }, { mountBuilder }, { mountList }, { mountCare }] = await Promise.all([
+    import("./arrivals"),
     import("./builder"),
     import("./list"),
     import("./care"),
@@ -59,6 +63,7 @@ if (slot && build && list && care) {
     document.body.classList.add("building");
     views.push(mountBuilder(build, app));
   };
+  const arrivals = mountArrivals(slot, app);
   const owner = mountCare(care, app);
   views.push(mountList(list, app), owner);
   openBuilder();

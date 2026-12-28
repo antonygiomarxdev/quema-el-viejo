@@ -45,6 +45,7 @@ Short path: src/server/text.ts
 Short path: src/server/viejos.ts
 Short path: src/viejo-page/api.ts
 Short path: src/viejo-page/app.ts
+Short path: src/viejo-page/arrivals.ts
 Short path: src/viejo-page/builder.css
 Short path: src/viejo-page/builder.ts
 Short path: src/viejo-page/care.ts

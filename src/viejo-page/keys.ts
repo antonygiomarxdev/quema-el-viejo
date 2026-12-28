@@ -8,6 +8,7 @@ export interface Keys {
 }
 
 const nameOf = (id: string) => `viejo:${id}`;
+const lastOf = (id: string) => `last:${id}`;
 
 const read = (name: string) => {
   try {
@@ -29,6 +30,7 @@ export const saveKeys = (id: string, keys: Keys) => write(nameOf(id), JSON.strin
 export const forgetKeys = (id: string) => {
   try {
     localStorage.removeItem(nameOf(id));
+    localStorage.removeItem(lastOf(id));
   } catch {
     // Nothing was saved either
   }
@@ -76,6 +78,13 @@ export function loadKeys(id: string): Keys {
   saveKeys(id, keys);
   return keys;
 }
+
+/** The newest contribution this phone has shown, to tell what is new on the next visit. Missing on the first one. */
+export const loadLast = (id: string) => {
+  const last = read(lastOf(id));
+  return last === null ? undefined : Number(last);
+};
+export const saveLast = (id: string, n: number) => write(lastOf(id), String(n));
 
 /** The name this phone signs with, so we don't ask every time. */
 export const loadAuthor = () => read("author") ?? "";

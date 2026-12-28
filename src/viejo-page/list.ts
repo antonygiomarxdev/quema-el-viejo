@@ -4,7 +4,7 @@ import { Refused, removePiece } from "./api";
 import type { App, View } from "./app";
 import { labelOf } from "./names";
 
-/** Who added each thing. The owner can remove them from here. */
+/** Who added each thing, the newest first. The owner can remove them from here. */
 export function mountList(root: HTMLElement, app: App): View {
   const list = el("ul", { class: "pieces" });
   const status = el("p", { class: "hint", role: "status" });
@@ -34,6 +34,7 @@ export function mountList(root: HTMLElement, app: App): View {
         "span",
         {},
         label,
+        app.isFresh(n) && el("span", { class: "tag" }, "Nuevo"),
         el("small", {}, author),
         message !== undefined && el("small", {}, message ?? "Trae un mensaje para las doce"),
       ),
@@ -45,7 +46,7 @@ export function mountList(root: HTMLElement, app: App): View {
     paint() {
       const { contributions } = app.viejo;
       status.textContent = contributions.length ? "" : "Todavía no le han puesto nada.";
-      list.replaceChildren(...contributions.map(item));
+      list.replaceChildren(...contributions.map(item).reverse());
     },
   };
 }
