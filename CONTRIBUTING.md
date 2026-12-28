@@ -202,20 +202,38 @@ Esto lo hace quien mantiene el proyecto.
 2. Si el número que salió no es el de la rama, cambiale el nombre a la rama.
 3. Abrí el pull request contra `main` y aceptalo con **Create a merge commit**. La etiqueta de la versión se crea sola.
 4. Abrí otro de `main` a `develop`, también con **Create a merge commit**, para que las dos ramas sigan juntas.
+5. [Publicá producción](#publicar-la-página).
 
 Nada se publica en npm: Changesets aquí solo lleva la versión y la lista de cambios.
 
 ## Publicar la página
 
-Esto también lo hace quien mantiene el proyecto, porque usa su cuenta de Cloudflare. Para ayudar no hace falta: `pnpm dev` y las pruebas usan una base en tu computadora y nunca tocan la publicada.
+Hay dos páginas con el mismo código, y no comparten nada más:
+
+| | Preview | Producción |
+|---|---|---|
+| **Para qué** | Mirar los cambios antes que la gente | La que usa la gente |
+| **Dirección** | `quema-el-viejo-preview.antonygiomarx.dev` | [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) |
+| **Sale de** | `develop`, o una rama que haya que probar | Solo `main` |
+| **Se publica con** | `pnpm deploy:preview` | `pnpm deploy:production` |
+| **Base de datos** | La suya, con viejos de prueba | La de los viejos de la gente |
+| **Buscadores** | No sale | Salen la portada y `/new/` |
+| **Medianoche** | La del 31, o en 3 minutos si tocás **Ensayar la medianoche** | Solo la del 31 |
+
+La preview todavía no está creada en Cloudflare: falta su base.
 
 ```mermaid
 flowchart LR
-    A["cf auth login"] --> B["Migrar la base"]
-    B --> C["pnpm build"]
-    C --> D["cf deploy --prebuilt"]
-    D --> E["Probar en un teléfono"]
+    PR["Tu pull request"] -->|"pruebas y revisión"| D["develop"]
+    D -->|"pnpm deploy:preview"| P["Preview"]
+    P --> T{"¿Se ve bien en un teléfono?"}
+    T -- No --> PR
+    T -- Sí --> R["release/x.y.z"]
+    R --> M["main"]
+    M -->|"pnpm deploy:production"| G["Producción"]
 ```
+
+Publicar lo hace quien mantiene el proyecto, porque usa su cuenta de Cloudflare. Para ayudar no hace falta: `pnpm dev` y las pruebas usan una base en tu computadora y nunca tocan las publicadas.
 
 1. Entrá a Cloudflare, solo la primera vez:
 
@@ -223,29 +241,57 @@ flowchart LR
    pnpm exec cf auth login
    ```
 
-2. Si hay archivos nuevos en `migrations/`, aplicalos a la base publicada. Es el mismo comando de `db:local`, pero sin `--local`:
+2. Publicá la preview:
 
    ```bash
-   pnpm exec cf d1 migrations apply 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd
+   git checkout develop && git pull
+   pnpm install
+   pnpm deploy:preview
    ```
 
-3. Construí la página y subila:
+3. Abrila en un teléfono. Se reconoce por la franja amarilla del borde izquierdo. Creá un viejo, entrá con sus dos links y, abajo, tocá **Que reviente en 3 minutos**.
+4. Cuando esté bien, [sacá la versión](#sacar-una-versión) y publicá producción:
 
    ```bash
-   pnpm build
-   pnpm exec cf deploy --prebuilt
+   git checkout main && git pull
+   pnpm install
+   pnpm deploy:production
    ```
 
-4. Abrí [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) en un teléfono, creá un viejo y entrá con sus dos links.
+Cada comando aplica los cambios que falten en su base, construye su página y la sube.
 
-El `id` de la base está en `cloudflare.config.ts` y en `db:local`, dentro de `package.json`, y tiene que ser el mismo en los dos. No es una clave: sin la cuenta no abre nada. Las claves nunca van en el repo.
+### Por qué una no puede pisar a la otra
 
-La dirección está en `domains`, también en `cloudflare.config.ts`. `workersDev: false` y `previewUrls: false` apagan las otras direcciones que da Cloudflare, para que haya una sola.
+- **Todo lo propio de cada página está en `sites.ts`:** su nombre en Cloudflare, su dirección, su base y sus límites. Una prueba revisa que no compartan nada.
+- **Lo construido lleva anotado para cuál es.** Si no coincide con la que pediste, `cf` se detiene antes de subir.
+- **Producción solo sale de `main`.** `pnpm deploy:production` se detiene en otra rama, con commits de más o con cambios sin guardar.
+- **El ensayo de la medianoche no existe en producción.** Su ruta y su botón ni siquiera entran al construirla, y otra prueba lo revisa.
+
+### Volver atrás
+
+```mermaid
+flowchart LR
+    A["Algo salió mal en producción"] --> B["En Cloudflare: Deployments, la versión anterior, Rollback"]
+    B --> C["La gente ya ve la de antes"]
+    C --> D["Arreglo en hotfix/nombre, desde main"]
+    D --> E["main, y de ahí a develop"]
+    E --> F["pnpm deploy:production"]
+```
+
+- **Volver a la versión anterior** toma segundos y no toca los viejos de la gente. Está en el panel de Cloudflare, dentro de `quema-el-viejo`.
+- **La base no vuelve atrás.** Por eso un archivo de `migrations/` solo agrega: la versión de antes tiene que seguir funcionando con la base nueva.
+- **En la preview** alcanza con publicar otra vez la rama que estaba bien.
+
+### Direcciones y claves
+
+El `id` de cada base está en `sites.ts`. El de producción también está en `db:local`, dentro de `package.json`, y tiene que ser el mismo. No es una clave: sin la cuenta no abre nada. Las claves nunca van en el repo.
+
+`workersDev: false` y `previewUrls: false`, en `cloudflare.config.ts`, apagan las otras direcciones que da Cloudflare, para que cada página tenga una sola.
 
 Si querés publicar tu propia copia:
 
-- **Base:** creá la tuya en D1 y poné su `id` en los dos lugares.
-- **Dirección:** cambiá `domains` por un dominio que esté en tu cuenta. Si no tenés, borrá `domains` y poné `workersDev: true`: Cloudflare te da una dirección gratis.
+- **Base:** creá la tuya en D1 y poné su `id` en `sites.ts` y en `db:local`.
+- **Dirección:** cambiá `domain` por uno que esté en tu cuenta. Si no tenés, borrá `domains` de `cloudflare.config.ts` y poné `workersDev: true`: Cloudflare te da una dirección gratis.
 
 ## Dar permiso para ocultar viejos
 
