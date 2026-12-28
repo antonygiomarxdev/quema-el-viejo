@@ -198,7 +198,9 @@ flowchart LR
 
 Esto lo hace quien mantiene el proyecto.
 
-1. Sacá `release/<x.y.z>` de `develop` y corré `pnpm release:version`. Junta las notas en [CHANGELOG.md](CHANGELOG.md), sube el número de versión y borra las notas usadas.
+Cada tanda de cambios que ya entró a `develop` y se probó sale como una versión, sin esperar a juntar muchos. Cada versión nombra a quienes ayudaron.
+
+1. Sacá `release/<x.y.z>` de `develop` y corré `pnpm release:version`. Junta las notas en [CHANGELOG.md](CHANGELOG.md), sube el número de versión y borra las notas usadas. Al final de esa versión agregá `### Thanks`, con el usuario de cada persona y qué hizo. Cuenta mandar código o dibujos, y también avisar de un fallo o proponer algo.
 2. Si el número que salió no es el de la rama, cambiale el nombre a la rama.
 3. Abrí el pull request contra `main` y aceptalo con **Create a merge commit**. La etiqueta de la versión se crea sola.
 4. Abrí otro de `main` a `develop`, también con **Create a merge commit**, para que las dos ramas sigan juntas.
