@@ -1,15 +1,15 @@
-/* Quemá el Viejo: colores y letras. Todo lo demás los toma de aquí. */
+/* Quemá el Viejo: colors and fonts. Everything else takes them from here. */
 :root,
 [data-theme="night"] {
-  --page: #0f2d35; /* el fondo, siempre liso */
+  --page: #0f2d35; /* the background, always plain */
   --text: #f4ead6;
-  --soft: #9dbab7; /* texto secundario */
-  --line: #35606a; /* bordes de campos y opciones */
-  --main: #f4ead6; /* el botón principal, uno por pantalla */
+  --soft: #9dbab7; /* secondary text */
+  --line: #35606a; /* borders of fields and options */
+  --main: #f4ead6; /* the primary button, one per screen */
   --on-main: #14323a;
   color-scheme: dark;
 }
-/* El amanecer, y la versión clara */
+/* Dawn, and the light version */
 [data-theme="day"] {
   --page: #ebe5d8;
   --text: #2a2a28;
@@ -20,11 +20,11 @@
   color-scheme: light;
 }
 :root {
-  --ember: #e2ae54; /* la luz: mecha, puntos del mapa */
-  --brick: #c4553d; /* lo escogido, en poca cantidad */
-  --paper: #f4ead6; /* el logo sobre oscuro */
-  --ink: #14323a; /* el logo sobre claro */
-  --powder: #a2483b; /* el fondo del icono */
+  --ember: #e2ae54; /* the light: fuse, map dots */
+  --brick: #c4553d; /* the selection, used sparingly */
+  --paper: #f4ead6; /* the logo on dark */
+  --ink: #14323a; /* the logo on light */
+  --powder: #a2483b; /* the icon background */
 
   --font-display: "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
   --font-body: "Figtree", system-ui, sans-serif;

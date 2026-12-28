@@ -1,8 +1,8 @@
-/* Los sonidos, en un solo lugar. Son grabaciones de pólvora de verdad: están en `design/sounds/`,
-   y de quién es cada una, en CREDITS.md.
-   Cada línea es un sonido: cuántas tomas tiene (`burst-1.mp3`, `burst-2.mp3`…), qué tan fuerte suena
-   y cuánto cambia de tono cada vez, para que dos truenos seguidos no suenen iguales.
-   El que no está aquí, o no ha cargado, se hace con código */
+/* All the sounds in one place. They are recordings of real gunpowder: the files are in `design/sounds/`,
+   and who made each one, in CREDITS.md.
+   Each line is a sound: how many takes it has (`burst-1.mp3`, `burst-2.mp3`…), how loud it plays
+   and how much the pitch varies each time, so two bangs in a row never sound the same.
+   Any sound missing here, or not loaded yet, is made with code */
 export const RECORDINGS = {
   snap: { takes: 4, volume: 0.6, vary: 0.14 },
   pop: { takes: 3, volume: 0.55, vary: 0.1 },
@@ -19,7 +19,7 @@ const fileOf = (name, take) => new URL(`../sounds/${name}-${take}.mp3`, import.m
 
 const board = { on: true, ctx: null, out: null, noise: null, loaded: {}, last: {} };
 
-/* Ruido que se apaga: `type` es el filtro, `f` por dónde empieza y `rise` cuánto tarda en subir */
+/* Fading noise: `type` is the filter, `f` where it starts and `rise` how long it takes to build up */
 function noise(dur, vol, f, type = "lowpass", rise = 0) {
   const { ctx } = board;
   const n = ctx.currentTime;
@@ -37,7 +37,7 @@ function noise(dur, vol, f, type = "lowpass", rise = 0) {
   source.start(n, Math.random());
   source.stop(n + dur);
 }
-/* Un tono que va de `a` a `b` */
+/* A tone that goes from `a` to `b` */
 function tone(a, b, dur, vol, wave = "sine") {
   const { ctx } = board;
   const n = ctx.currentTime;
@@ -55,9 +55,9 @@ function tone(a, b, dur, vol, wave = "sine") {
 
 export const SOUNDS = {
   pop: () => noise(0.09, 0.22, 3800, "bandpass"),
-  // un truenito seco, de triquitraca
+  // a dry little bang, from a triquitraca
   snap: () => noise(0.05, 0.3, 2600 + Math.random() * 2600, "bandpass"),
-  // el triángulo
+  // the triángulo
   crack: () => {
     noise(0.13, 0.55, 5200, "highpass");
     noise(0.1, 0.35, 1400);
@@ -68,26 +68,26 @@ export const SOUNDS = {
   },
   whistle: () => tone(500, 2300, 0.62, 0.06),
   hiss: () => noise(1.7, 0.13, 6500, "highpass", 0.1),
-  // el cachiflín corriendo por el piso
+  // the cachiflín running on the ground
   buzz: () => {
     noise(1.5, 0.12, 4200, "bandpass", 0.05);
     tone(900, 320, 0.35, 0.05, "sawtooth");
     tone(420, 1100, 0.9, 0.035, "sawtooth");
   },
-  // la vela romana cuando escupe una bola
+  // the roman candle spitting out a ball
   launch: () => SOUNDS.plop(),
-  // al poner una pieza
+  // when a piece is added
   plop: () => {
     tone(190, 70, 0.16, 0.28);
     noise(0.12, 0.12, 1500);
   },
-  // la mata suegra: se siente más de lo que se oye
+  // the mata suegra: felt more than heard
   quake: () => {
     noise(2.2, 0.9, 480);
     tone(74, 22, 1.4, 0.9);
     noise(0.16, 0.5, 3600);
   },
-  // el viejo
+  // the viejo
   boom: () => {
     noise(1.9, 0.75, 650);
     tone(95, 28, 1.1, 0.7);
@@ -99,7 +99,7 @@ function open() {
   if (board.ctx) return;
   const ctx = new AudioContext();
   board.ctx = ctx;
-  // muchos truenos a la vez se pasan del límite: esto los aprieta en vez de dejar que raspen
+  // many bangs at once go over the limit: this squeezes them instead of letting them clip
   board.out = ctx.createDynamicsCompressor();
   board.out.threshold.value = -12;
   board.out.ratio.value = 8;
@@ -118,10 +118,10 @@ async function load(name, take) {
     const sound = await board.ctx.decodeAudioData(await file.arrayBuffer());
     board.loaded[name] = [...(board.loaded[name] ?? []), sound];
   } catch {
-    /* sin la grabación suena el de código */
+    /* without the recording, the one made with code plays */
   }
 }
-/* Una toma al azar, que no sea la de hace un momento */
+/* A random take, but not the last one played */
 function record(name, takes) {
   const { ctx } = board;
   const { volume, vary } = RECORDINGS[name];
@@ -145,7 +145,7 @@ export function playSound(name) {
     if (takes) record(name, takes);
     else SOUNDS[name]?.();
   } catch {
-    /* aquí no hay sonido */
+    /* no sound here */
   }
 }
 export const isSoundOn = () => board.on;
@@ -153,12 +153,12 @@ export const setSound = (on) => {
   board.on = on;
   if (on) playSound("tick");
 };
-/* El teléfono solo deja sonar después de un toque */
+/* Phones only allow sound after a tap */
 export const wakeSound = () => {
   try {
     open();
     if (board.ctx.state === "suspended") board.ctx.resume();
   } catch {
-    /* aquí no hay sonido */
+    /* no sound here */
   }
 };
