@@ -55,7 +55,6 @@ El logo, el design system y la landing marcan la línea para todo lo demás. Ya 
 
 | Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
 |---|---|---|---|---|
-| [Reloj corregido y cuenta regresiva](https://github.com/antonygiomarxdev/quema-el-viejo/issues/3) | Crítica | Media | TypeScript | Lunes 28 |
 | [La explosión, igual en todos los teléfonos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | JavaScript y animación | Martes 29 |
 | [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | Alta | Fácil | TypeScript | Lunes 28 |
 | [Los textos de la página](https://github.com/antonygiomarxdev/quema-el-viejo/issues/7) | Alta | Fácil | Escribir | Martes 29 |
