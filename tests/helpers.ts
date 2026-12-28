@@ -13,10 +13,15 @@ export function useServer() {
   });
   afterAll(() => server.close());
 
-  const send = (method: string, path: string, body?: unknown, key?: string) =>
+  // Each request comes from a new address, so tests never hit the per-visitor limit
+  let visitors = 0;
+  const newVisitor = () => `10.0.${visitors >> 8}.${visitors++ & 255}`;
+
+  const send = (method: string, path: string, body?: unknown, key?: string, ip = newVisitor()) =>
     server.fetch(path, {
       method,
       headers: {
+        "CF-Connecting-IP": ip,
         ...(body !== undefined && { "Content-Type": "application/json" }),
         ...(key && { Authorization: `Bearer ${key}` }),
       },
