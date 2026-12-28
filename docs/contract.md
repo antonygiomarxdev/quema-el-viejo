@@ -11,6 +11,8 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
+| `src/viejo-page/` | Lo que corre en la página de un viejo |
+| `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
 | `src/pages/` | Páginas y API: cada archivo es una dirección |
@@ -155,14 +157,44 @@ Es `fixtures/family-viejo.json`:
 ]
 ```
 
+## Las llaves de un viejo
+
+No hay cuentas: cada viejo tiene tres llaves, y cada una abre algo distinto. Son 22 letras al azar, que nadie adivina probando.
+
+```mermaid
+flowchart LR
+    C["Alguien crea un viejo"] --> V["Link de ver"]
+    C --> B["Link de armar"]
+    C --> O["Código privado"]
+    V --> V1["Mirar y esperar las doce"]
+    B --> B1["Mirar, poner piezas y meter pólvora"]
+    O --> O1["Quitar piezas, cambiar el link de armar y borrar el viejo"]
+```
+
+- **El link de ver es `/v/ID`**, y el de armar, `/v/ID#build=LLAVE`. El navegador no manda al servidor lo que va después de `#`, así que la llave no queda en ningún registro ni en la vista previa del chat.
+- **Se entregan una sola vez**, al crear el viejo. La base guarda el SHA-256 de la llave de armar y del código privado: ni leyéndola se puede cambiar un viejo ajeno.
+- **Para usarlas**, van en el encabezado `Authorization: Bearer LLAVE`, nunca en la dirección.
+
+```mermaid
+erDiagram
+    viejos {
+        text id PK "el link de ver"
+        text name "hasta 24 letras"
+        text phrase "hasta 100 letras, o nada"
+        integer burns_at "el instante en que revienta"
+        text build_key_hash "SHA-256 de la llave de armar"
+        text owner_code_hash "SHA-256 del código privado"
+    }
+```
+
 ## Rutas
 
-Hoy existen `GET /api/map` y `GET /api/health`. Las demás son lo acordado para quien las construya.
+Ya existen `GET /v/:id`, `POST /api/viejos`, `GET /api/viejos/:id`, `GET /api/map` y `GET /api/health`. Las demás son lo acordado para quien las construya.
 
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
-| `POST /api/viejos` | Crea un viejo | No |
+| `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
 | `POST /api/viejos/:id/contributions` | Agrega pieza o pólvora, con su mensaje; responde 409 si esa parte ya está puesta | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Quien lo creó quita una pieza | No |
@@ -171,6 +203,8 @@ Hoy existen `GET /api/map` y `GET /api/health`. Las demás son lo acordado para 
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
+
+Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
 
 ## Armar entre varios
 
