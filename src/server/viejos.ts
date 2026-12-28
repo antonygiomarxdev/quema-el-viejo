@@ -76,3 +76,17 @@ export async function renewBuildKey(id: string): Promise<string> {
 
 /** Deletes the viejo with all its contributions. */
 export const deleteViejo = (id: string) => env.DB.prepare("DELETE FROM viejos WHERE id = ?").bind(id).run();
+
+/** Its place on the map, or null when it is not there. Only the owner gets to know. */
+export const placeOf = (id: string) =>
+  env.DB.prepare("SELECT place_id FROM viejos WHERE id = ?").bind(id).first<number | null>("place_id");
+
+/** Puts it on a place of the map, or takes it off with null. Returns whether the place exists. */
+export async function moveTo(id: string, placeId: number | null): Promise<boolean> {
+  const { meta } = await env.DB.prepare(
+    "UPDATE viejos SET place_id = ?1 WHERE id = ?2 AND (?1 IS NULL OR EXISTS (SELECT 1 FROM places WHERE id = ?1))",
+  )
+    .bind(placeId, id)
+    .run();
+  return meta.changes > 0;
+}
