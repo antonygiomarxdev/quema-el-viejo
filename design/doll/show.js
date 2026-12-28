@@ -41,6 +41,8 @@ export function cuesOf(s, gifts, program, o) {
     { street, fire } = night,
     { sound = () => {}, seed = nextSeed() } = o,
     { turns, wishes, year, dawn, end } = program,
+    // whatever thunders before midnight is a bit lower, so the blast has somewhere to go
+    low = (name, loud = 1) => sound(name, loud * 0.36),
     cues = [],
     cue = (at, f) => cues.push([at, f, `${seed} ${cues.length}`]),
     at = (x, y, z) => s.world.localToWorld(V(x, y, z)),
@@ -53,7 +55,7 @@ export function cuesOf(s, gifts, program, o) {
     s.motion.stare = 0.8;
     s.motion.follow(0, 0.9);
     sound("bell");
-    sound("drone");
+    sound("drone", 0.5);
   });
   cue(SHOW + 2.6, () => {
     s.motion.stare = 0;
@@ -62,7 +64,7 @@ export function cuesOf(s, gifts, program, o) {
   // the count: a beat each second, and a bell every ten
   for (let n = SHOW + 1; n < SILENCE; n++)
     cue(n, () => {
-      sound("beat", n >= COUNT ? 0.7 + 0.3 * ((n - COUNT) / 8) : 0.35);
+      sound("beat", n >= COUNT ? 0.45 + 0.2 * ((n - COUNT) / 8) : 0.25);
       if (n % 10 === 0) sound("bell", 0.6);
     });
   // the rest of the country doesn't wait: far away, behind the houses, one here and there
@@ -122,7 +124,7 @@ export function cuesOf(s, gifts, program, o) {
         if (mesh) mesh.visible = false;
         s.sway = 0.4 + w.weight * 0.05;
         s.jolt(p.x, Math.min(1, w.weight / 8), w.bang ?? 0.15);
-        w.play(fx, p, sound, { mesh, path });
+        w.play(fx, p, low, { mesh, path });
         fx.smoke(p, 0.8, 0.3);
         o.onGift?.(gifts[i], i);
       });
@@ -152,7 +154,7 @@ export function cuesOf(s, gifts, program, o) {
   growth.forEach(([t], i) => {
     cue(t, () => {
       const force = 0.4 + 0.6 * ((i + 1) / growth.length);
-      sound("grow", force);
+      sound("grow", 0.5 * force);
       night.kick = 0.16 * force;
       s.swell = 0.16;
       s.trembling = 0.4 + 3 * ((i + 1) / growth.length);
@@ -218,7 +220,7 @@ export function cuesOf(s, gifts, program, o) {
         });
       if (i % 2 === 0) s.jolt(p.x, 0.35 + 0.65 * k);
       night.kick = Math.max(night.kick, 0.02 + 0.06 * k);
-      sound(i % 3 ? "snap" : "pop", 0.45 + 0.5 * k);
+      low(i % 3 ? "snap" : "pop", 0.45 + 0.5 * k);
     });
   }
   cue(-4.6, () => {
@@ -543,6 +545,10 @@ export function cuesOf(s, gifts, program, o) {
       }),
     );
 
+  // and everybody else goes on celebrating until dawn, farther and farther away
+  for (let t = 6.4, i = 0; t < dawn; t += 0.9 + ((i * 0.618) % 1) * 1.1, i++)
+    cue(t, () => sound("far", (0.2 + random() * 0.3) * (t < 12 ? 1 : 0.7)));
+
   /* ---------- The wishes write the new year ---------- */
   for (const turn of wishes) cue(turn.at, () => sound("glitter", 0.5));
   cue(year, () => {
@@ -580,9 +586,7 @@ export function cuesOf(s, gifts, program, o) {
 
 /* Dust that runs away from him along the ground, at `v` */
 function dust(fx, p, v, size, op, rise) {
-  if (fx.mute) return;
-  fx.smoke(p, size, op, rise);
-  fx.smokes[fx.m].userData.v.copy(v);
+  fx.smoke(p, size, op, rise)?.userData.v.copy(v);
 }
 
 /* Sparks and light through his seams */
