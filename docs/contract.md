@@ -14,6 +14,7 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
 | `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
 | `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
+| `src/server/card/` y `public/card/` | La imagen que sale al compartir: quien la junta, y las capas |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
 | `src/pages/` | Páginas y API: cada archivo es una dirección |
@@ -218,6 +219,7 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
+| `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
 | `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora con su mensaje. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
@@ -234,6 +236,30 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos y poner 120 aportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
 
 Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
+
+## Al compartir el link
+
+Cada viejo tiene su propia imagen, de 1200 por 630, con lo que lleve puesto en ese momento. El servidor gratis de Cloudflare no puede con el 3D, así que trabaja como un álbum de recortes: el 3D se corta una sola vez en capas, y el servidor solo pega las que le tocan a cada quien.
+
+```mermaid
+flowchart LR
+    subgraph U["Una vez, con pnpm card"]
+        D["El viejo en 3D"] --> C["Una capa por pieza, con su color y qué tan cerca está"]
+    end
+    subgraph S["Cuando un chat pide la vista previa"]
+        V["Los aportes del viejo"] --> P["Pega sus capas"]
+        P --> T["Escribe el cartel"]
+        T --> I["card.png"]
+    end
+    C --> P
+```
+
+- **No se suben imágenes.** El servidor la arma con piezas del catálogo, así que nadie puede colar otra cosa en la vista previa.
+- **Dice poco.** Lleva el nombre, el cartel, cuánta pólvora hay y cuántos mensajes esperan. La frase y los mensajes no salen, y la llave del link de armar nunca llega al servidor.
+- **Es quieta en todos los chats.** WhatsApp, Facebook y X solo muestran imágenes quietas.
+- **Una pieza nueva** sirve sin su capa: la imagen sale sin ella hasta que alguien corra `pnpm card`. En `/demo/card` se ve cómo queda.
+
+En buscadores solo salen la portada y `/new`. Las páginas de los viejos llevan `noindex`, porque se llega a ellas solo con el link.
 
 ## Armar entre varios
 
