@@ -52,6 +52,8 @@ const write = (name: string, value: string) => {
 const pick = (value: string) => find<HTMLInputElement>(`input[type="radio"][value="${value}"]`).click();
 const submit = (form: string) => find<HTMLFormElement>(form).requestSubmit();
 const status = () => find("#build > [role=status]").textContent;
+/** The line next to the button that puts it on. */
+const trying = () => find(".action [role=status]").textContent;
 /** The notice over the viejo. */
 const notice = () => document.querySelector(".arrival")?.textContent ?? "";
 const lastDoll = () => scene.setDoll.mock.lastCall?.[0];
@@ -107,11 +109,41 @@ describe("with the build link", () => {
     await vi.waitFor(() => expect(find("#pieces").textContent).toContain("Cartel: Me voy debiendoKevin"));
   });
 
+  it("opens with only what he has on, whatever part is looked at", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    const bare = openedWith();
+    for (const part of ["Sombrero", "Cartel", "Barba", "Camisa", "Pantalón", "Zapatos", "Cara", "Accesorios"]) {
+      button(part).click();
+      expect(lastDoll(), part).toEqual(bare);
+      expect(document.querySelector(".options :checked"), part).toBeNull();
+      expect(find<HTMLButtonElement>(".action button").disabled, part).toBe(true);
+      expect(trying(), part).toMatch(/para ver cómo le queda\.$/);
+    }
+  });
+
+  it("says that what is being tried on isn't his yet, and that it was left behind", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    write("author", "La abuela");
+    submit("#panel");
+    pick("cap");
+    expect(trying()).toBe("Así le queda. Tocá Ponérselo para dejárselo.");
+    expect(button("Ponérselo").disabled).toBe(false);
+    button("Cartel").click();
+    expect(status()).toBe("Lo que le probaste no quedó puesto.");
+    expect(lastDoll()).toMatchObject({ hat: "none" });
+    write("text", "Me voy debiendo");
+    expect(trying()).toBe("Así le queda. Tocá Colgárselo para dejárselo.");
+    expect((await look(viejo)).contributions, "nothing was sent without a piece").toEqual([]);
+  });
+
   it("builds a whole viejo in a few taps", async () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
     for (const [i, text] of ["", "Me voy debiendo", "", "", "", "", ""].entries()) {
       if (text) write("text", text);
+      else find<HTMLInputElement>(".options input").click();
       if (!i) write("author", "Juan");
       submit("#panel");
       await vi.waitFor(() => expect(document.querySelectorAll("#pieces li")).toHaveLength(i + 1));
@@ -132,12 +164,16 @@ describe("with the build link", () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
     write("author", "María");
+    pick("strawHat");
     const cap = { author: "Juan", part: "hat", piece: "cap", color: "navy" };
     await send("POST", `/api/viejos/${viejo.id}/contributions`, cap, viejo.buildKey);
     submit("#panel");
     await vi.waitFor(() => expect(find("#panel").textContent).toBe("Juan ya se encargó: Gorra."));
     await vi.waitFor(() => expect(lastDoll()).toMatchObject({ hat: "cap", hatColor: "navy" }), 3000);
     expect(notice()).toBe("Juan le puso sombreroGorra");
+    expect(status(), "it stays, so nobody thinks that theirs went in").toBe(
+      "Alguien se te adelantó, así que lo tuyo no quedó puesto.",
+    );
   });
 
   it("gunpowder carries a wish that is not shown again, not even on that phone", async () => {
@@ -164,6 +200,7 @@ describe("with the build link", () => {
     button("Barba").click();
     expect(find<HTMLInputElement>('[name="message"]').value).toBe("Salud para todos");
     write("author", "La abuela");
+    find<HTMLInputElement>(".options input").click();
     submit("#panel");
     await vi.waitFor(() => expect(notice()).toContain("Tu deseo se abre a las doce."));
     expect((await look(viejo)).contributions).toMatchObject([{ part: "hair", message: null }]);
@@ -185,12 +222,13 @@ describe("with the build link", () => {
   it("sends nothing without a name, and explains when the link no longer works", async () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
+    pick("cap");
     submit("#panel");
-    expect(status()).toBe("Poné tu nombre, para que sepan quién fue.");
+    expect(trying()).toBe("Poné tu nombre, para que sepan quién fue.");
     await send("POST", `/api/viejos/${viejo.id}/build-key`, undefined, viejo.ownerCode);
     write("author", "Juan");
     submit("#panel");
-    await vi.waitFor(() => expect(status()).toBe("Este link ya no sirve para armar. Pedí que te manden el nuevo."));
+    await vi.waitFor(() => expect(trying()).toBe("Este link ya no sirve para armar. Pedí que te manden el nuevo."));
     expect((await look(viejo)).contributions).toEqual([]);
   });
 });
@@ -382,6 +420,7 @@ describe("what others add", () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
     write("author", "María");
+    pick("cap");
     submit("#panel");
     await told(() => expect(notice()).toContain("¡Ya lo lleva puesto!"));
     expect(tagged()).toEqual([]);
