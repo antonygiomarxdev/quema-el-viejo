@@ -17,6 +17,9 @@ importers:
       '@fontsource/figtree':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource/permanent-marker':
+        specifier: ^6.0.0
+        version: 6.0.0
       astro:
         specifier: ^7.5.3
         version: 7.5.3(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -752,6 +755,9 @@ packages:
 
   '@fontsource/figtree@6.0.0':
     resolution: {integrity: sha512-qAaaYOwszFue0MxyERWRa5lOS2hm3IvI9NlqZReowS75QWwb1Z4YaGs8NwCcnUoOCqilxNm+0aAWImDdDiy/WQ==}
+
+  '@fontsource/permanent-marker@6.0.0':
+    resolution: {integrity: sha512-2meK1nC2V1ibe1adZoaxQMtqJkQbJ/QdUjUEyq+l2vRwbm7jKfNUWmhqfjuiWgS0JPsiqZ7lZvdHG0aQPwQdFQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3388,6 +3394,8 @@ snapshots:
   '@fontsource/bagel-fat-one@6.0.0': {}
 
   '@fontsource/figtree@6.0.0': {}
+
+  '@fontsource/permanent-marker@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 
