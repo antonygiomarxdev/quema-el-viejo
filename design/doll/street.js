@@ -230,7 +230,8 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
       new THREE.PlaneGeometry(wide * 1.6, tall),
       new THREE.ShaderMaterial({
         uniforms: { ...this.shared, map: { value: map }, low: { value: 1 - low } },
-        vertexShader: "varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        vertexShader:
+          "varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader: `varying vec2 q;uniform sampler2D map;uniform float glow;uniform float low;
 void main(){vec2 u=vec2(.5+(q.x-.5)*1.6,q.y);u.x=abs(mod(u.x+1.,2.)-1.);vec3 c=texture2D(map,u).rgb;float y=max(0.,q.y-low);
 c+=vec3(1.,.42,.16)*glow*exp(-y*7.)*.55+vec3(.5,.2,.35)*glow*exp(-y*2.4)*.16;gl_FragColor=vec4(c,1.);}`,
@@ -239,6 +240,10 @@ c+=vec3(1.,.42,.16)*glow*exp(-y*7.)*.55+vec3(.5,.2,.35)*glow*exp(-y*2.4)*.16;gl_
     o.position.set(0, LOW - sunk + tall * (low - 0.5), z);
     this.group.add(o);
     // where the volcano opens
-    this.mouth = new THREE.Vector3(((0.4 - 0.5) * w + unit * 1.52) * (wide / w), LOW - sunk + 2.05 * unit * (wide / w), z + 1);
+    this.mouth = new THREE.Vector3(
+      ((0.4 - 0.5) * w + unit * 1.52) * (wide / w),
+      LOW - sunk + 2.05 * unit * (wide / w),
+      z + 1,
+    );
   }
 }

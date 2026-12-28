@@ -212,14 +212,14 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     [-1.6, 1.3],
     [-2.6, 0.9],
   ];
-  queue.forEach((name, i) =>
+  queue.forEach((name, i) => {
     cue(when[i], () => {
       const [x, z] = spots[i];
       POWDER[name].play(fx, V(x, 0.2, z), sound, {});
       s.jolt(x, 0.8);
       blast.kick = Math.max(blast.kick, 0.05);
-    }),
-  );
+    });
+  });
   // the little ones, each time closer to the last: from two a second to more than anyone can count
   let gap = 0.42,
     n = 0;
@@ -341,18 +341,22 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * 6.283 + any(0.25),
         v = 7 + random() * 9;
-      fire.puff(V(Math.cos(a) * 0.6, 0.7, Math.sin(a) * 0.5), V(Math.cos(a) * v, 0.6 + random() * 3, Math.sin(a) * v * 0.72), {
-        drag: 2.6,
-        size: 0.2,
-        big: 0.95 + random() * 0.7,
-        grow: 3.6,
-        heat: 1.1 + random() * 0.3,
-        cool: 1 + random() * 0.8,
-        life: 1.5 + random() * 0.8,
-        rise: 0.9,
-        seed: 90 + i * 1.9,
-        turn: any(1.4),
-      });
+      fire.puff(
+        V(Math.cos(a) * 0.6, 0.7, Math.sin(a) * 0.5),
+        V(Math.cos(a) * v, 0.6 + random() * 3, Math.sin(a) * v * 0.72),
+        {
+          drag: 2.6,
+          size: 0.2,
+          big: 0.95 + random() * 0.7,
+          grow: 3.6,
+          heat: 1.1 + random() * 0.3,
+          cool: 1 + random() * 0.8,
+          life: 1.5 + random() * 0.8,
+          rise: 0.9,
+          seed: 90 + i * 1.9,
+          turn: any(1.4),
+        },
+      );
     }
     // the dust of the street, running away from him
     for (let i = 0; i < 26; i++) {
@@ -411,7 +415,18 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     for (let i = 0; i < 260 * fx.amount; i++) {
       const a = random() * 6.283,
         v = 3 + random() * 9;
-      fx.spark(0, 1.5, 0, Math.cos(a) * v, 8 + random() * 14, Math.sin(a) * v, HOT[i % 3], 5 + random() * 6, 1.4 + random() * 1.6, 7);
+      fx.spark(
+        0,
+        1.5,
+        0,
+        Math.cos(a) * v,
+        8 + random() * 14,
+        Math.sin(a) * v,
+        HOT[i % 3],
+        5 + random() * 6,
+        1.4 + random() * 1.6,
+        7,
+      );
     }
     sound("quake");
   });
@@ -442,7 +457,18 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
       for (let j = 0; j < n; j++) {
         const a = random() * 6.283,
           v = 3 + random() * 7;
-        fx.spark(p.x, p.y, p.z, Math.cos(a) * v, 4 + random() * 9, Math.sin(a) * v, HOT[j % 3], (5 + random() * 5) * size, 0.8 + random(), 7);
+        fx.spark(
+          p.x,
+          p.y,
+          p.z,
+          Math.cos(a) * v,
+          4 + random() * 9,
+          Math.sin(a) * v,
+          HOT[j % 3],
+          (5 + random() * 5) * size,
+          0.8 + random(),
+          7,
+        );
       }
       for (let j = 0; j < 4; j++)
         fire.puff(p, V(any(9), 8 + j * 4.2, any(5)), {
@@ -493,7 +519,18 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
       for (let j = 0; j < 7; j++) {
         const a = random() * 6.283,
           v = 1 + random() * 11;
-        fx.spark(m.x + any(1), m.y, m.z, Math.cos(a) * v, 20 + random() * 27, 0, HOT[(i + j) % 3], 26 + random() * 40, 1.5 + random() * 1.5, 13);
+        fx.spark(
+          m.x + any(1),
+          m.y,
+          m.z,
+          Math.cos(a) * v,
+          20 + random() * 27,
+          0,
+          HOT[(i + j) % 3],
+          26 + random() * 40,
+          1.5 + random() * 1.5,
+          13,
+        );
       }
     });
   // the new year, over the town
@@ -502,7 +539,13 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
   );
   for (let i = 0; i < 14; i++)
     cue(5.2 + i * 0.28, () =>
-      fx.shell(V(any(30), 17 + random() * 17, -26 - random() * 22), 13, SKY[i % 5], { n: 30, size: 32, life: 1.4, tail: 0.8, glitter: false }),
+      fx.shell(V(any(30), 17 + random() * 17, -26 - random() * 22), 13, SKY[i % 5], {
+        n: 30,
+        size: 32,
+        life: 1.4,
+        tail: 0.8,
+        glitter: false,
+      }),
     );
   return cues.sort((a, b) => a[0] - b[0]);
 }
@@ -520,7 +563,9 @@ function lens(blast) {
       const k = (blast.t - from) / long;
       if (k > 1) return false;
       const e = clamp(k) ** 1.15;
-      to.set(x * near, y * near, -near).applyQuaternion(s.cam.quaternion).add(s.cam.position);
+      to.set(x * near, y * near, -near)
+        .applyQuaternion(s.cam.quaternion)
+        .add(s.cam.position);
       q.o.position.copy(q.from).lerp(to, e);
       q.o.position.y += Math.sin(e * Math.PI) * 0.8;
       q.o.setRotationFromEuler(spin.set(turn[0] * e, turn[1] * e, turn[2] * e));
@@ -558,7 +603,9 @@ function lens(blast) {
         small = mix(1, 0.3, come), // small and close looks the same as big and far, and nothing gets in the way
         away = mix(mix(5.4, fit * 1.12, come), 0.55, hit) * small;
       sign.o.scale.setScalar(small);
-      to.set(0.02, mix(-0.18, 0, come) * away, -away).applyQuaternion(s.cam.quaternion).add(s.cam.position);
+      to.set(0.02, mix(-0.18, 0, come) * away, -away)
+        .applyQuaternion(s.cam.quaternion)
+        .add(s.cam.position);
       sign.o.position.copy(sign.from).lerp(to, clamp(t / 0.9));
       q1.copy(s.cam.quaternion)
         .multiply(q0.setFromEuler(spin.set((1 - come) * -7.2 + 0.05, (1 - come) * 1.2, 0.09 * (1 - hit))))
