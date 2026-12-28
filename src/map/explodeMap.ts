@@ -1,6 +1,6 @@
 const COLORS = ["var(--ember)", "var(--brick)", "#c98084", "var(--text)", "#4f9285"];
 
-/** Hace reventar el mapa que está dentro de un elemento. De muestra: la hora de cada lugar es la tarea 20 del repo. */
+/** Sets off the map inside an element. A sample: the time of each place is issue 20 of the repo. */
 export function explodeMap(container: Element) {
   const rings = container.querySelector(".rings");
   if (!rings) return;

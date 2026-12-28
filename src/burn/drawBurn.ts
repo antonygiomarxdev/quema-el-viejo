@@ -1,18 +1,18 @@
 import { BURN_MS } from "../clock";
 
 export interface BurnFrame {
-  /** De 0 a BURN_MS. */
+  /** From 0 to BURN_MS. */
   elapsed: number;
   gunpowder: number;
-  /** Mismo número, mismo dibujo en todos los teléfonos. */
+  /** Same number, same drawing on every phone. */
   seed: number;
-  /** Sin destellos, para quien pide menos movimiento. */
+  /** No flashes, for people who ask for reduced motion. */
   reducedMotion: boolean;
 }
 
 /**
- * Dibuja un cuadro de la quema. De relleno: una bola que crece.
- * La explosión de verdad es la tarea 4 del repo.
+ * Draws one frame of the burn. A placeholder: a growing ball.
+ * The real explosion is issue 4 of the repo.
  */
 export function drawBurn(ctx: CanvasRenderingContext2D, { elapsed, gunpowder }: BurnFrame) {
   const { width, height } = ctx.canvas;

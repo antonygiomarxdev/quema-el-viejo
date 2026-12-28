@@ -6,7 +6,7 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     assets: { notFoundHandling: "404-page" },
     env: {
-      // De mentira: alcanza para correr en tu computadora. La base real se pone al salir al público
+      // A fake id: enough to run on your computer. The real database comes with the public launch
       DB: bindings.d1({ name: "quema-el-viejo", id: "00000000-0000-4000-8000-000000000000" }),
       // Requests per minute from one address. They are generous: a whole house, or many people on the same
       // mobile carrier, can share a single address.

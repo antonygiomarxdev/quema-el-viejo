@@ -8,7 +8,7 @@ startCountdown();
 const map = document.querySelector("#map-section");
 document.querySelector("#explode-map")?.addEventListener("click", () => map && explodeMap(map));
 
-// El 3D pesa más que toda la página, así que llega después del texto y de la cuenta
+// The 3D weighs more than the whole page, so it comes after the text and the countdown
 const slot = document.querySelector<HTMLElement>("#hero-slot");
 const loadScene = async () => {
   if (!slot || !(await openDoll(slot, HERO_DOLL))) return;

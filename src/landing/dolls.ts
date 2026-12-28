@@ -1,6 +1,6 @@
 import type { Doll } from "../viejo";
 
-/** Los viejos de ejemplo de la portada. Los nombres de las piezas son los de design/doll/pieces.js. */
+/** The sample viejos on the landing. Piece names are the ones in design/doll/pieces.js. */
 const BASE: Doll = {
   face: "calm",
   hair: "beard",
