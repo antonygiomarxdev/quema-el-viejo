@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 import type { Viejo } from "../contract";
 import { toDoll } from "../viejo";
-import { drawCard } from "./card";
+import { drawCard, VERSION } from "./card";
 
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
@@ -22,7 +22,7 @@ export function describe({ contributions }: Viejo, burned: boolean): string {
 
 /** Changes when he does, so a chat that already has the picture asks for the new one. */
 export const pictureOf = ({ id, contributions }: Viejo) =>
-  `/v/${id}/card.png?v=${contributions.length}-${contributions.at(-1)?.n ?? 0}`;
+  `/v/${id}/card.png?v=${VERSION}-${contributions.length}-${contributions.at(-1)?.n ?? 0}`;
 
 /** The layers this server already read. They never change until the next version is published. */
 const read = new Map<string, Promise<ArrayBuffer | null>>();
@@ -32,7 +32,7 @@ export async function cardOf({ contributions }: Viejo, origin: string, assets: F
   const doll = toDoll(contributions);
   const look = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(doll)));
   const name = [...new Uint8Array(look)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  const key = `${origin}/card/${name}.png`;
+  const key = `${origin}/card/${VERSION}/${name}.png`;
   // The one from Cloudflare, not the one from the browser
   const { default: cache } = caches as unknown as { default: Cache };
   const saved = await cache.match(key);
