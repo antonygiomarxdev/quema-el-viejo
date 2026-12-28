@@ -10,7 +10,8 @@ export const GET: APIRoute = async ({ params }) => {
 };
 
 export const DELETE: APIRoute = async ({ params, request }) => {
-  const viejo = await openWith("owner_code", params.id, request);
+  // What someone made is theirs to delete, even after a moderator hid it
+  const viejo = await openWith("owner_code", params.id, request, { evenHidden: true });
   if (viejo instanceof Response) return viejo;
   await deleteViejo(viejo.id);
   return new Response(null, { status: 204 });

@@ -63,8 +63,16 @@ export const whyNotSeen = async (id: unknown) => ((await isHidden(id)) ? hidden(
 /** The key that comes in the header, which may not be a key at all. */
 export const keyIn = (request: Request) => request.headers.get("authorization")?.replace(/^Bearer /, "");
 
-/** The viejo that the key in the header opens, or the error response. `kind` says which of the two keys is needed. */
-export async function openWith(kind: "build_key" | "owner_code", id: unknown, request: Request) {
+/**
+ * The viejo that the key in the header opens, or the error response. `kind` says which of the two keys is needed.
+ * A hidden one stays closed, even to its owner, unless `evenHidden`.
+ */
+export async function openWith(
+  kind: "build_key" | "owner_code",
+  id: unknown,
+  request: Request,
+  { evenHidden = false } = {},
+) {
   const key = keyIn(request);
   const row =
     isKey(id) &&
@@ -74,7 +82,7 @@ export async function openWith(kind: "build_key" | "owner_code", id: unknown, re
       .bind(id)
       .first<{ id: string; burnsAt: number; hiddenAt: number | null; hash: string }>());
   if (!row) return missing();
-  if (row.hiddenAt !== null) return hidden();
+  if (row.hiddenAt !== null && !evenHidden) return hidden();
   if (isKey(key) && (await hashKey(key)) === row.hash) return { id: row.id, burnsAt: row.burnsAt };
   return failure(
     403,

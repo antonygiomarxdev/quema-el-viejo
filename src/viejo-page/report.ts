@@ -2,12 +2,12 @@ import { REPORT_REASONS } from "../contract";
 import { el } from "../el";
 import { REASONS } from "../reasons";
 import { Refused, reportViejo } from "./api";
-import { isOwner, saveReported, wasReported } from "./keys";
+import { ownerKey, saveReported, wasReported } from "./keys";
 
 const root = document.querySelector<HTMLElement>("#report");
 const id = root?.dataset.id ?? "";
 // Whoever is in charge of it doesn't report it: they can take out the piece, or delete him
-if (root && !isOwner(id)) mountReport(root);
+if (root && !ownerKey(id)) mountReport(root);
 
 /** Two taps: open it, and say why. It loads on its own, so it works even when the 3D doesn't. */
 function mountReport(root: HTMLElement) {

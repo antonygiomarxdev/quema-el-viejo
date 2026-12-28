@@ -54,8 +54,8 @@ export function savedViejos(): { id: string; name: string }[] {
 
 const savedKeys = (id: string) => JSON.parse(read(nameOf(id)) ?? "{}") as Keys;
 
-/** Whether this phone is in charge of the viejo. */
-export const isOwner = (id: string) => Boolean(savedKeys(id).owner);
+/** The key that puts this phone in charge of the viejo, if it has it. */
+export const ownerKey = (id: string) => savedKeys(id).owner;
 
 /** The viejos this phone already reported, so it never does it twice. */
 export const wasReported = (id: string) => read(reportOf(id)) !== null;
