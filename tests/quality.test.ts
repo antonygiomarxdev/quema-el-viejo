@@ -23,6 +23,38 @@ const draw = (scene: ReturnType<typeof makeScene>, frames: number, gap: number) 
 
 beforeEach(() => sessionStorage.clear());
 
+describe("the canvas", () => {
+  it("is never erased without drawing again", () => {
+    const scene = makeScene();
+    const setSize = vi.fn();
+    const render = vi.fn();
+    const canvas = { width: 100, height: 100 };
+    Object.assign(scene, {
+      r: {
+        domElement: canvas,
+        getPixelRatio: () => 1,
+        setPixelRatio() {},
+        setSize,
+        render,
+        shadowMap: {},
+      },
+      cam: {},
+      place() {},
+      reflect() {},
+      setLight() {},
+      waiting: Promise.resolve(),
+    });
+    scene.fx.dots = { material: { uniforms: { e: {} } } };
+    scene.resize(200, 200, 1);
+    scene.draw();
+    expect(setSize).not.toHaveBeenCalled();
+    scene.waiting = null;
+    scene.draw();
+    expect(setSize).toHaveBeenCalledOnce();
+    expect(render).toHaveBeenCalledOnce();
+  });
+});
+
 describe("quality on a phone", () => {
   it("stays the same after one long pause", () => {
     const scene = makeScene();
@@ -53,6 +85,16 @@ describe("quality on a phone", () => {
     expect(scene.level).toBe(2);
     draw(scene, 2000, FRAME);
     expect(scene.level).toBe(2);
+  });
+
+  it("waits for him to finish a gesture before changing anything", () => {
+    const scene = makeScene();
+    scene.busy = true;
+    draw(scene, 200, 45);
+    expect(scene.level).toBe(0);
+    scene.busy = false;
+    draw(scene, 41, FRAME);
+    expect(scene.level).toBe(1);
   });
 
   it("only loses sparks while he explodes", () => {
