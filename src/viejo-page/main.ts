@@ -104,36 +104,38 @@ if (slot && build && list && care) {
     if (ownerCode) owner.enter(ownerCode);
   };
   const watch = watchViejo(viejo.id, (next) => app.update(next));
+  // Without an answer, at least what came with the page
+  watch.opened.then(() => {
+    if (!burned) arrivals.tell();
+  });
+
   /** Under the countdown. */
   const say = (text: string) => {
     const hint = document.querySelector(".viejo footer .hint");
     if (hint) hint.textContent = text;
   };
   // A phone running fast would burn him early: first the server says what time it is
-  await keepInSync();
-  burn = mountBurn({
-    main: document.querySelector<HTMLElement>(".viejo") ?? document.body,
-    scene: app.scene,
-    viejo: app.viejo,
-    seconds: () => (now() - viejo.burnsAt) / 1000,
-    live: {
-      isComplete: isClosed,
-      onSoon() {
-        say("Dejá esta página abierta: a las doce revienta solo.");
-        const lastCall = "Dos minutos antes de las doce se enciende la mecha. Ponele ya lo que falte.";
-        build.prepend(el("p", { class: "guide", role: "status" }, lastCall));
+  keepInSync().then(() => {
+    burn = mountBurn({
+      main: document.querySelector<HTMLElement>(".viejo") ?? document.body,
+      scene: app.scene,
+      viejo: app.viejo,
+      seconds: () => (now() - viejo.burnsAt) / 1000,
+      live: {
+        isComplete: isClosed,
+        onSoon() {
+          say("Dejá esta página abierta: a las doce revienta solo.");
+          const lastCall = "Dos minutos antes de las doce se enciende la mecha. Ponele ya lo que falte.";
+          build.prepend(el("p", { class: "guide", role: "status" }, lastCall));
+        },
+        onFuse() {
+          watch.stop();
+          closeBuilder();
+          document.querySelector(".viejo footer .hint + .hint")?.remove();
+          say("Ya se encendió la mecha. Nadie le puede poner nada más.");
+        },
+        onLoad: (next) => app.update(next),
       },
-      onFuse() {
-        watch.stop();
-        closeBuilder();
-        document.querySelector(".viejo footer .hint + .hint")?.remove();
-        say("Ya se encendió la mecha. Nadie le puede poner nada más.");
-      },
-      onLoad: (next) => app.update(next),
-    },
-  });
-  // Without an answer, at least what came with the page
-  watch.opened.then(() => {
-    if (!burned) arrivals.tell();
+    });
   });
 }
