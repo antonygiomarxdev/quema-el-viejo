@@ -56,6 +56,7 @@ Cada una es una entrada en `POWDER`, dentro de [`design/doll/powder.js`](../desi
 | `crackle` | Triquitraca | Muchos truenitos secos que saltan |
 | `triangle` | Triángulo | Un solo trueno seco, con papelitos |
 | `zigzag` | Cachiflín | Corre en zigzag por el piso |
+| `butterfly` | Mariposa | Gira en el suelo con sus lucecitas, sale volando y arriba abre dos alas de luz |
 | `fountain` | Volcán | Una fuente de chispas que sube y baja |
 | `romanCandle` | Candela romana | Bolas de luz, una por una |
 | `rocket` | Cohete | Sube con su vara y abre arriba |
@@ -72,16 +73,17 @@ Truenan de menor a mayor según su `weight`, y después revienta el viejo.
 flowchart LR
     A["Último minuto: la mecha"] --> B["Las doce: 5 s"]
     B --> C["La pólvora: hasta 44 s"]
-    C --> D["Se infla y se calla: 2.8 s"]
-    D --> E["Revienta: 7 s"]
+    C --> D["Se infla y se calla: 3.2 s"]
+    D --> E["Revienta y escribe el año: 11 s"]
     E --> F["Amanece: 5 s"]
     F --> G["Las cenizas"]
 ```
 
-- **Nunca pasa de 64 segundos.** Si la pólvora no cabe una por una, sale en 12 tandas. A nadie le falta su turno.
+- **Nunca pasa de 69 segundos.** Si la pólvora no cabe una por una, sale en 12 tandas. A nadie le falta su turno.
 - **En el último minuto ya nadie le pone nada.** El servidor responde 409, y cada teléfono alcanza a tener la lista completa antes de las doce.
 - **Los mensajes se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si no hay señal, el viejo revienta igual y los mensajes se abren cuando vuelve.
 - **Quien llega tarde entra en el segundo que va.** `mountBurn()`, en `src/burn/director.ts`, le pasa a `explode()` un `clock` con los segundos desde la medianoche, y la escena avanza hasta ahí.
+- **Todos ven lo mismo.** El `seed` es el `id` del viejo: de ahí sale todo el azar, con `random()`, de `design/doll/random.js`.
 - **Después quedan las cenizas**, con todos los mensajes, quiénes lo armaron y un botón para verla otra vez.
 
 Para verla sin esperar al 31, abrí `/demo/burn`.

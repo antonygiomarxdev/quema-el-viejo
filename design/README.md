@@ -30,6 +30,9 @@ Después entrá a `http://localhost:4000`. Arriba están las pantallas: portada,
 | `doll/sound.js` | Los sonidos: cuál suena, qué tan fuerte y cuánto cambia |
 | `sounds/` | Las grabaciones, en MP3 |
 | `doll/scene.js` | Lo viste, lo alumbra y lo hace explotar |
+| `doll/program.js` | A qué segundo pasa cada cosa en la quema |
+| `doll/show.js` | Qué se ve en cada una |
+| `doll/random.js` | El azar que sale igual en todos los teléfonos |
 | `doll/motion.js` | Lo que lo hace parecer vivo: cómo respira, a dónde mira y qué hace cuando lo tocan |
 | `index.html`, `prototype.js` y `prototype.css` | El prototipo |
 
@@ -85,7 +88,27 @@ Con el proyecto corriendo, `/demo/pieces` te deja ponérsela al viejo, y `pnpm t
 
 ## Agregar una pólvora
 
-Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, su forma, cuánto dura, qué hace y cómo suena. La pantalla, la foto y la medianoche la toman solas.
+Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, su forma, cuánto dura, qué hace y cómo suena. La pantalla, la foto y la medianoche la toman solas. Para el azar usá `random()` y no `Math.random()`: así todos ven lo mismo.
+
+## La quema
+
+`explode()` recorre las señales que arma `cuesOf()`, en `doll/show.js`: cada una es un segundo y lo que pasa en ese momento.
+
+```mermaid
+flowchart LR
+    A["Último minuto: la noche se cierra y él sigue la mecha con los ojos"] --> B["Las doce: truena todo el horizonte"]
+    B --> C["La pólvora, de menor a mayor, y él se asusta con cada una"]
+    C --> D["Se infla y le sale luz por las costuras"]
+    D --> E["Silencio"]
+    E --> F["Revienta, el cielo contesta y se escribe el año"]
+    F --> G["Amanece sobre las cenizas"]
+```
+
+- **Manda el reloj, no los cuadros.** Si el teléfono se atrasa, la escena da los pasos que faltan sin dibujarlos ni sonar.
+- **Cada señal trae su propia semilla**, así no importa qué pasó antes ni a cuántos cuadros va cada teléfono.
+- **En una tanda se dibujan 4 pólvoras como mucho.** Con 500 cuesta lo mismo que con 60.
+
+Para verla en cualquier segundo, abrí `/demo/burn` con `pnpm dev`.
 
 ## Cambiar un sonido
 
