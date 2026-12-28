@@ -22,6 +22,8 @@ const MOVE = 0.9;
 const STAY = 1.6;
 /** The whole viejo, with room for the lanterns at his sides. */
 const ALL = { tall: 5.2, wide: 4.75, y: 1.55 };
+/** Seconds that a lantern may still be on its way once he is back in his spot, if someone skipped the rest. */
+const RISEN = 6;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
@@ -37,7 +39,9 @@ export function mountWishes(app: App): View {
 
   const lanterns = new Wishes(scene) as unknown as Lanterns;
   const canvas = scene.r.domElement;
-  const back = el("canvas", { class: "sky", "aria-hidden": "true" });
+  const [cold, warm] = [el("canvas"), el("canvas")];
+  const town = el("div", { class: "town" }, cold, warm);
+  const back = el("div", { class: "sky", "aria-hidden": "true" }, town);
   page.prepend(back);
   page.classList.add("with-sky");
 
@@ -47,11 +51,20 @@ export function mountWishes(app: App): View {
   /** 0 is his spot on the page, and 1 is lower and with the whole sky above him. */
   let aside = 0;
   let going = 0;
+  /** Where the words over the sky end, in pixels. */
+  let words = 0;
+  /** While a wish rises from the bottom, the drawing reaches the bottom. Otherwise it ends at his feet: it's a third less. */
+  let deep = false;
+  let tall = 1;
   const arrange = () => {
+    deep ||= aside > 0 || going > 0;
+    tall = deep ? whole.height : Math.min(whole.height, home.y + home.h);
+    if (canvas.style.height !== `${tall}px`) canvas.style.height = `${tall}px`;
+    lanterns.top = words / tall;
     const show = { x: 0, y: whole.height * 0.36, w: whole.width, h: whole.height * 0.56 };
     const k = smooth(aside);
     const at = (key: keyof Spot) => home[key] + (show[key] - home[key]) * k;
-    scene.setRoom({ ...whole, x: at("x"), y: at("y"), w: at("w"), h: at("h") });
+    scene.setRoom({ width: whole.width, height: tall, x: at("x"), y: at("y"), w: at("w"), h: at("h") });
   };
   const measure = () => {
     const [all, spot] = [page.getBoundingClientRect(), slot.getBoundingClientRect()];
@@ -62,38 +75,75 @@ export function mountWishes(app: App): View {
       left: `${-home.x}px`,
       top: `${-home.y}px`,
       width: `${whole.width}px`,
-      height: `${whole.height}px`,
     });
     Object.assign(back.style, { width: `${whole.width}px`, height: `${whole.height}px` });
     // The box of what is written over the sky, and not of the whole header, which is wider
-    const words = document.createRange();
-    words.selectNodeContents(page.querySelector("header") ?? page);
-    const box = words.getBoundingClientRect();
-    lanterns.top = Math.max(0, box.bottom - all.top) / whole.height;
+    const text = document.createRange();
+    text.selectNodeContents(page.querySelector("header") ?? page);
+    const box = text.getBoundingClientRect();
+    words = Math.max(0, box.bottom - all.top);
     lanterns.wide = box.width / whole.width;
     arrange();
+    paint();
+    street();
     scene.draw();
   };
 
   /* ---------- The street behind him ---------- */
-  let painted = "";
-  let sharp = false;
-  const street = () => {
+  /** What the painting covers, counted from where he is on the ground, in units of the 3D. */
+  type Cover = { left: number; right: number; up: number; unit: number };
+  const DOWN = 1.9; // below, it is already the plain color of the page
+  let cover: Cover | undefined;
+  const now = () => {
     lanterns.measure();
-    const { low, him, warmth } = lanterns;
-    const look = [low, him.cx, him.half, warmth * 0.4, whole.width / 1e4, whole.height / 1e4]
-      .map((n) => n.toFixed(3))
-      .join();
-    if (look === painted && sharp) return;
-    // While something changes, with fewer pixels
-    sharp = look === painted;
-    painted = look;
-    const dpr = sharp ? Math.min(2, devicePixelRatio || 1) : 1;
-    back.width = whole.width * dpr;
-    back.height = whole.height * dpr;
-    const pen = back.getContext("2d");
-    if (!pen) return;
-    paintSky(pen, back.width, back.height, { low, middle: him.cx, unit: (him.half / 1.45) * back.width, warmth });
+    const { low, him } = lanterns;
+    return { x: him.cx * whole.width, y: low * tall, unit: (him.half / 1.45) * whole.width };
+  };
+  /** Painted twice, on a cold night and on a warm one, so afterwards nothing is painted again: it only moves and fades. */
+  const paint = () => {
+    const needs: Cover = { left: 0, right: 0, up: 0, unit: 0 };
+    const was = { aside, deep };
+    for (aside of [0, 1]) {
+      arrange();
+      const { x, y, unit } = now();
+      // a bit more, for when the camera moves away
+      needs.left = Math.max(needs.left, (x / unit) * 1.25);
+      needs.right = Math.max(needs.right, ((whole.width - x) / unit) * 1.25);
+      needs.up = Math.max(needs.up, (y / unit) * 1.25);
+      needs.unit = Math.max(needs.unit, unit);
+    }
+    ({ aside, deep } = was);
+    arrange();
+    const fits = (["left", "right", "up"] as const).every((side) => cover && cover[side] >= needs[side] * 0.85);
+    if (cover && fits && Math.abs(cover.unit / needs.unit - 1) < 0.1) return;
+    cover = needs;
+    const [wide, tall] = [needs.left + needs.right, needs.up + DOWN];
+    // Sharp, without spending more memory than a photo of the phone's screen
+    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(2_600_000 / (wide * tall * needs.unit ** 2)));
+    for (const [warmth, one] of [cold, warm].entries()) {
+      one.width = wide * needs.unit * dpr;
+      one.height = tall * needs.unit * dpr;
+      Object.assign(one.style, { width: `${wide * needs.unit}px`, height: `${tall * needs.unit}px` });
+      const pen = one.getContext("2d");
+      if (pen)
+        paintSky(pen, one.width, one.height, {
+          low: needs.up / tall,
+          middle: needs.left / wide,
+          unit: needs.unit * dpr,
+          warmth,
+        });
+    }
+  };
+  let placed = "";
+  const street = () => {
+    if (!cover) return;
+    const { x, y, unit } = now();
+    const k = unit / cover.unit;
+    const transform = `translate(${(x - cover.left * unit).toFixed(1)}px, ${(y - cover.up * unit).toFixed(1)}px) scale(${k.toFixed(4)})`;
+    if (transform !== placed) town.style.transform = transform;
+    placed = transform;
+    const opacity = lanterns.warmth.toFixed(3);
+    if (warm.style.opacity !== opacity) warm.style.opacity = opacity;
   };
 
   /* ---------- Writing one ---------- */
@@ -101,6 +151,7 @@ export function mountWishes(app: App): View {
   page.append(signed);
   let mine: Lanterns["list"][number] | undefined;
   let left = 0;
+  let rested = 0;
   /** How close the camera was, to go back to it. */
   let closer: typeof scene.frame | undefined;
   const finish = () => {
@@ -116,6 +167,8 @@ export function mountWishes(app: App): View {
     : (text, author, field) => {
         const all = page.getBoundingClientRect();
         const [x, y] = [field.left + field.width / 2 - all.left, field.top + field.height / 2 - all.top];
+        deep = true;
+        arrange();
         left = lanterns.write(text, author, [x / whole.width, Math.min(0.88, Math.max(0.8, y / whole.height))]) + STAY;
         mine = lanterns.list.find(({ name }) => name === null);
         signed.textContent = author;
@@ -133,6 +186,11 @@ export function mountWishes(app: App): View {
         aside = going > aside ? Math.min(1, aside + by) : Math.max(0, aside - by);
         arrange();
       }
+      if (deep && !aside && !going && (rested += seconds) > RISEN) {
+        rested = 0;
+        deep = false;
+        arrange();
+      }
       if (left > 0) {
         if (scene.frame !== ALL) {
           closer = scene.frame;
@@ -145,7 +203,7 @@ export function mountWishes(app: App): View {
           at.y -= 0.62;
           at.project(scene.cam);
           signed.hidden = left > 3 + STAY; // once it is on its way
-          signed.style.translate = `${((at.x + 1) / 2) * whole.width}px ${((1 - at.y) / 2) * whole.height}px`;
+          signed.style.translate = `${((at.x + 1) / 2) * whole.width}px ${((1 - at.y) / 2) * tall}px`;
         }
       }
       street();
