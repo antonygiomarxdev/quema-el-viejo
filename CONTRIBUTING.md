@@ -12,6 +12,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Mandar tu parte](#mandar-tu-parte)
 - [Cómo se acepta un cambio](#cómo-se-acepta-un-cambio)
 - [Sacar una versión](#sacar-una-versión)
+- [Publicar la página](#publicar-la-página)
 - [Reglas para todos](#reglas-para-todos)
 - [Documentos del producto](#documentos-del-producto)
 
@@ -198,6 +199,43 @@ Esto lo hace quien mantiene el proyecto.
 4. Abrí otro de `main` a `develop`, también con **Create a merge commit**, para que las dos ramas sigan juntas.
 
 Nada se publica en npm: Changesets aquí solo lleva la versión y la lista de cambios.
+
+## Publicar la página
+
+Esto también lo hace quien mantiene el proyecto, porque usa su cuenta de Cloudflare. Para ayudar no hace falta: `pnpm dev` y las pruebas usan una base en tu computadora y nunca tocan la publicada.
+
+```mermaid
+flowchart LR
+    A["cf auth login"] --> B["Migrar la base"]
+    B --> C["pnpm build"]
+    C --> D["cf deploy --prebuilt"]
+    D --> E["Probar en un teléfono"]
+```
+
+1. Entrá a Cloudflare, solo la primera vez:
+
+   ```bash
+   pnpm exec cf auth login
+   ```
+
+2. Si hay archivos nuevos en `migrations/`, aplicalos a la base publicada. Es el mismo comando de `db:local`, pero sin `--local`:
+
+   ```bash
+   pnpm exec cf d1 migrations apply 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd
+   ```
+
+3. Construí la página y subila:
+
+   ```bash
+   pnpm build
+   pnpm exec cf deploy --prebuilt
+   ```
+
+4. Abrí la página publicada en un teléfono y probá crear un viejo.
+
+El `id` de la base está en `cloudflare.config.ts` y en `db:local`, dentro de `package.json`, y tiene que ser el mismo en los dos. No es una clave: sin la cuenta no abre nada. Las claves nunca van en el repo.
+
+Si querés publicar tu propia copia, creá tu base D1 y poné su `id` en los dos lugares.
 
 ## Reglas para todos
 
