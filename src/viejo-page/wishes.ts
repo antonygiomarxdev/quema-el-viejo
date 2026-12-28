@@ -15,11 +15,14 @@ type Lanterns = {
   show(names: number[]): void;
   write(text: string, author: string, from: [number, number]): number;
 };
-type Spot = Record<"x" | "y" | "w" | "h", number>;
+const SPOT = ["x", "y", "w", "h"] as const;
+type Spot = Record<(typeof SPOT)[number], number>;
 
 /** Seconds that he takes to step aside for the sky, and that the sky stays after the lantern is up. */
 const MOVE = 0.9;
 const STAY = 1.6;
+/** How quickly he glides to his spot when the page around him changes. */
+const GLIDE = 7;
 /** The whole viejo, with room for the lanterns at his sides. */
 const ALL = { tall: 5.2, wide: 4.75, y: 1.55 };
 /** Seconds that a lantern may still be on its way once he is back in his spot, if someone skipped the rest. */
@@ -39,6 +42,7 @@ export function mountWishes(app: App): View {
 
   const lanterns = new Wishes(scene) as unknown as Lanterns;
   const canvas = scene.r.domElement;
+
   const [cold, warm] = [el("canvas"), el("canvas")];
   const town = el("div", { class: "town" }, cold, warm);
   const back = el("div", { class: "sky", "aria-hidden": "true" }, town);
@@ -48,29 +52,39 @@ export function mountWishes(app: App): View {
   /* ---------- The room: the whole first screen ---------- */
   let whole = { width: 1, height: 1 };
   let home: Spot = { x: 0, y: 0, w: 1, h: 1 };
+  /** How far he still is from his spot, after the page around him changed. He glides there. */
+  let off: Spot = { x: 0, y: 0, w: 0, h: 0 };
   /** 0 is his spot on the page, and 1 is lower and with the whole sky above him. */
   let aside = 0;
   let going = 0;
+  let placedAt = 0;
   /** Where the words over the sky end, in pixels. */
   let words = 0;
   /** While a wish rises from the bottom, the drawing reaches the bottom. Otherwise it ends at his feet: it's a third less. */
   let deep = false;
   let tall = 1;
   const arrange = () => {
+    placedAt = aside;
     deep ||= aside > 0 || going > 0;
     tall = deep ? whole.height : Math.min(whole.height, home.y + home.h);
     if (canvas.style.height !== `${tall}px`) canvas.style.height = `${tall}px`;
     lanterns.top = words / tall;
     const show = { x: 0, y: whole.height * 0.36, w: whole.width, h: whole.height * 0.56 };
     const k = smooth(aside);
-    const at = (key: keyof Spot) => home[key] + (show[key] - home[key]) * k;
+    const at = (key: keyof Spot) => {
+      const from = home[key] + off[key];
+      return from + (show[key] - from) * k;
+    };
     scene.setRoom({ width: whole.width, height: tall, x: at("x"), y: at("y"), w: at("w"), h: at("h") });
   };
   const measure = () => {
     const [all, spot] = [page.getBoundingClientRect(), slot.getBoundingClientRect()];
     if (!spot.width || !spot.height) return;
+    const before = { ...home };
+    const same = whole.width === all.width && !scene.reduced;
     whole = { width: all.width, height: Math.min(all.height, Math.max(innerHeight, spot.bottom - all.top)) };
     home = { x: spot.left - all.left, y: spot.top - all.top, w: spot.width, h: spot.height };
+    for (const key of SPOT) off[key] = same ? off[key] + before[key] - home[key] : 0;
     Object.assign(canvas.style, {
       left: `${-home.x}px`,
       top: `${-home.y}px`,
@@ -102,7 +116,8 @@ export function mountWishes(app: App): View {
   /** Painted twice, on a cold night and on a warm one, so afterwards nothing is painted again: it only moves and fades. */
   const paint = () => {
     const needs: Cover = { left: 0, right: 0, up: 0, unit: 0 };
-    const was = { aside, deep };
+    const was = { aside, deep, off };
+    off = { x: 0, y: 0, w: 0, h: 0 };
     for (aside of [0, 1]) {
       arrange();
       const { x, y, unit } = now();
@@ -112,7 +127,7 @@ export function mountWishes(app: App): View {
       needs.up = Math.max(needs.up, (y / unit) * 1.25);
       needs.unit = Math.max(needs.unit, unit);
     }
-    ({ aside, deep } = was);
+    ({ aside, deep, off } = was);
     arrange();
     const fits = (["left", "right", "up"] as const).every((side) => cover && cover[side] >= needs[side] * 0.85);
     if (cover && fits && Math.abs(cover.unit / needs.unit - 1) < 0.1) return;
@@ -181,12 +196,13 @@ export function mountWishes(app: App): View {
 
   scene.extras.push({
     step(seconds) {
-      if (aside !== going) {
-        const by = seconds / MOVE;
-        aside = going > aside ? Math.min(1, aside + by) : Math.max(0, aside - by);
-        arrange();
-      }
-      if (deep && !aside && !going && (rested += seconds) > RISEN) {
+      const by = seconds / MOVE;
+      const gliding = SPOT.some((key) => off[key]);
+      for (const key of SPOT) off[key] = Math.abs(off[key]) < 0.3 ? 0 : off[key] * Math.exp(-seconds * GLIDE);
+      if (aside !== going) aside = going > aside ? Math.min(1, aside + by) : Math.max(0, aside - by);
+      if (gliding || aside !== placedAt) arrange();
+      rested = deep && !aside && !going ? rested + seconds : 0;
+      if (rested > RISEN) {
         rested = 0;
         deep = false;
         arrange();

@@ -726,6 +726,7 @@ export class DollScene {
   }
   resize(w, h, dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1)) {
     if (!w || !h) return;
+    if (this.room) return this.setRoom(this.room); // whoever gave him the room says when it changes
     this.size = [w, h, dpr]; // the canvas changes in `draw`: doing it here would leave it empty until then
     this.fx.dots.material.uniforms.e.value = h * dpr * 0.045;
     this.cam.aspect = w / h;
