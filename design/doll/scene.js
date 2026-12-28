@@ -384,6 +384,7 @@ export class DollScene {
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
+    this.extras = []; // what moves around him on its own, each with its `step`
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
     this.sway = 0;
@@ -1023,7 +1024,9 @@ export class DollScene {
     const t = this.t,
       c = this.reduced ? 0 : 1;
     this.spin += (this.spinTarget - this.spin) * (1 - Math.exp(-dt * 6));
+    const facing = this.world.rotation.y;
     this.world.rotation.y = this.spin + Math.sin(t * 0.3) * 0.06 * c;
+    this.swift = Math.abs(this.world.rotation.y - facing) > dt * 0.12 || this.motion.busy || this.flying.length > 0;
     this.sway *= Math.exp(-dt * 0.9);
     this.fade(dt);
     if (this.hat) {
@@ -1047,6 +1050,7 @@ export class DollScene {
     const f = 1 + c * (Math.sin(t * 9) * 0.1 + Math.sin(t * 14.3) * 0.08);
     this.glow.scale.setScalar(0.5 * f);
     this.fx.step(dt);
+    for (const one of this.extras) one.step(dt);
     if (this.trembling) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
@@ -1110,7 +1114,9 @@ export class DollScene {
       this.setLight(this.lightName);
     }
     this.n = ((this.n || 0) + 1) % (this.shadowEach || 3);
-    this.r.shadowMap.needsUpdate = !this.n || !this.live; // the shadow moves slowly: a few times per second is enough
+    // breathing barely moves the shadow, so an old one still fits. When he turns or makes a gesture, an old one lands
+    // on the wrong place and the edges flicker
+    this.r.shadowMap.needsUpdate = !this.n || !this.live || this.swift;
     this.r.render(this.s, this.cam);
     if (this.shown) return;
     this.shown = true;

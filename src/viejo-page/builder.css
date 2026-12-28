@@ -235,7 +235,7 @@ body:not(.building) .while-building {
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-:is(.pieces, .options, .switch) small {
+:is(.pieces, .panel, .switch) small {
   display: block;
   color: var(--soft);
   font-size: 15px;
@@ -287,6 +287,16 @@ body:not(.building) .while-building {
   height: 22px;
   margin: 0;
   accent-color: var(--brick);
+}
+
+.pieces .tag {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ember);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Creating one */

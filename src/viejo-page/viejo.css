@@ -60,3 +60,72 @@
 .not-found a {
   color: var(--ember);
 }
+
+/* The notice of what was just added. It covers the name and never his hat, and stays in sight further down the page */
+.arrival {
+  position: fixed;
+  inset: 6px 12px auto;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.arrival .card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(100%, 400px);
+  min-height: 48px;
+  padding: 4px 16px 4px 8px;
+  border-radius: var(--radius);
+  background: var(--main);
+  box-shadow:
+    0 0 0 2px var(--ember),
+    0 0 26px -4px var(--ember);
+  color: var(--on-main);
+  font-size: 15px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.arrival p {
+  min-width: 0;
+}
+.arrival b {
+  display: block;
+  font-size: 16px;
+}
+.arrival img {
+  flex: none;
+  height: 38px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--page);
+}
+.arrival .text-link {
+  flex: none;
+  min-width: 44px;
+  margin-block: -4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 16px var(--font-body);
+  text-decoration-color: currentColor;
+  cursor: pointer;
+}
+/* Leaves room above when the page moves to show them */
+#doll,
+#pieces {
+  scroll-margin-top: 60px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrival .card {
+    animation: arrive 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.94);
+  }
+}
