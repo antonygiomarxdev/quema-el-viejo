@@ -117,3 +117,31 @@ it("none ends up behind the name or the phrase", () => {
     );
   }
 });
+
+it("nothing leaps when others arrive: every lantern moves little by little", () => {
+  const wishes = new Wishes(makeScene());
+  wishes.show([1]);
+  const before = new Map<number, number[]>();
+  let count = 1;
+  for (let frame = 0; frame < 60 * 9; frame++) {
+    // one, then another, and then many at once
+    if ([30, 60, 75, 90].includes(frame)) wishes.show(upTo(++count));
+    if (frame > 120 && frame % 20 === 0 && count < 150) {
+      count += 9;
+      wishes.show(upTo(count));
+    }
+    const warmth = wishes.warmth;
+    wishes.step(1 / 60);
+    expect(wishes.warmth - warmth, "nor does the light of the sky").toBeLessThan(0.02);
+    for (const { name, pos } of wishes.list) {
+      const was = before.get(name);
+      if (!pos) continue;
+      const now: number[] = pos.clone().project(wishes.scene.cam).toArray();
+      if (was) {
+        const moved = Math.hypot((now[0] as number) - (was[0] as number), (now[1] as number) - (was[1] as number));
+        expect(moved, `lantern ${name}, frame ${frame}`).toBeLessThan(0.02);
+      }
+      before.set(name, now);
+    }
+  }
+});

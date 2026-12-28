@@ -8,8 +8,11 @@ import { mix, V } from "./shapes.js";
 
 /** How many are drawn. Past this, the oldest are already too far to see. */
 export const MOST_WISHES = 320;
-/** Lanterns up close, made of paper. The rest are far enough to be only a light. */
-const NEAR = 44;
+/** Lanterns up close, made of paper, and how big their light is, for each quality step of the scene. The rest are far
+    enough to be only a light. */
+const CLOSE = [44, 32, 16, 10];
+const GLOW = [2.9, 2.6, 2, 1.7];
+const NEAR = CLOSE[0];
 /** Seconds: the open sheet stays, rolls up, takes its shape with the flame, and rises. */
 const READ = 0.8,
   ROLL = 0.95,
@@ -33,6 +36,8 @@ const HUES = [
 ].map((pair) => pair.map((c) => new THREE.Color(c).convertLinearToSRGB()));
 const SHAPES = 5;
 
+/** How eagerly each lantern looks for its place. */
+const PULL = 1.4;
 /** The camera sees a bit farther than this. */
 const REACH = 52;
 
@@ -132,7 +137,7 @@ varying vec4 c; varying vec2 k;
 void main() {
   vec2 q = gl_PointCoord - .5;
   float d = length(q) * 2.;
-  float a = pow(max(0., 1. - d), 2.6) * .62 + pow(max(0., 1. - d), 9.) * .3;
+  float e = max(0., 1. - d), f = e * e, a = f * (.3 + .32 * e) + f * f * f * f * .3; // no powers: a phone draws many
   // from far away: a little body, taller than wide
   vec2 b = abs(q * vec2(1.25, 1.)) - .05;
   float body = smoothstep(.05, .0, length(max(b, 0.)) - .035) * k.x * (.75 + .5 * smoothstep(-.1, .1, q.y));
@@ -149,7 +154,7 @@ export class Wishes {
     // the words over the sky: where they end and how wide they are, both from 0 to 1
     this.top = 0;
     this.wide = 0;
-    const sheet = new THREE.PlaneGeometry(1, 1, 30, 12),
+    const sheet = new THREE.PlaneGeometry(1, 1, 20, 9),
       g = new THREE.InstancedBufferGeometry();
     g.index = sheet.index;
     g.setAttribute("position", sheet.attributes.position);
@@ -205,13 +210,14 @@ export class Wishes {
     );
     g.instanceCount = 0;
     h.setDrawRange(0, 0);
-    this.lamp = new THREE.PointLight("#ffb066", 0, 0, 1.5); // the newest one, on him and on the sidewalk
-    this.sky = new THREE.HemisphereLight("#ffb878", "#5b3a2a", 0); // and all of them together
+    this.shine = 0; // how much the newest one lights him, with the lamp of the effects: another one costs every pixel
+    this.lit = V();
     for (const o of [this.papers, this.halos]) o.frustumCulled = false; // they move, and three.js only measures them once
-    scene.s.add(this.papers, this.halos, this.lamp, this.sky);
+    scene.s.add(this.papers, this.halos);
     this.corners = [V(), V(), V(), V()];
     this.spot = V();
     this.to = V();
+    this.spare = V();
     scene.extras.push(this);
     scene.prepare();
   }
@@ -238,7 +244,7 @@ export class Wishes {
     }
     this.list.sort((a, b) => (a.name ?? 1 / 0) - (b.name ?? 1 / 0));
     this.scene.stir(wait + RISE + 1);
-    this.step(0);
+    if (first) this.step(0);
   }
   make(name, since) {
     const id = name ?? Math.floor(this.t * 1000) % 997,
@@ -359,11 +365,12 @@ export class Wishes {
     const { scene, list, a, t } = this,
       still = scene.reduced ? 0 : 1,
       count = list.length;
-    this.warmth += (1 - Math.exp(-count / 26) - this.warmth) * (dt ? 1 - Math.exp(-dt * 0.9) : 1);
-    this.sky.intensity = this.warmth * 1.15;
-    // the newest one lights him from where it is
-    const [last] = list.slice(-1);
-    this.lamp.intensity = Math.max(last?.since === null || last?.up ? 5 : 0, this.lamp.intensity * Math.exp(-dt * 1.5));
+    // everything goes towards its place little by little, and only the first time it starts there
+    const near = dt && still ? 1 - Math.exp(-dt * 0.8) : 1,
+      close = CLOSE[scene.level] ?? NEAR,
+      glow = GLOW[scene.level] ?? GLOW[0];
+    this.warmth += (1 - Math.exp(-count / 26) - this.warmth) * near;
+    scene.warm = this.warmth;
     if (!count) {
       this.papers.geometry.instanceCount = 0;
       this.halos.geometry.setDrawRange(0, 0);
@@ -386,7 +393,21 @@ export class Wishes {
       const age = one.since === null ? 1 / 0 : t - one.since;
       if (age < 0) continue;
       // past what the camera reaches, smaller does the same as farther
-      if (!one.open || rank > 2) size *= Math.min(1, REACH / this.reach(rank));
+      const reach = this.reach(rank),
+        deepest = clamp((reach / this.away - 1.2) / 6);
+      // it starts and stops softly, however often its place changes
+      one.speed ??= V();
+      if (one.to && near < 1) {
+        const push = 1 - Math.exp(-dt * PULL * 2);
+        one.speed.addScaledVector(this.spare.copy(to).sub(one.to), (PULL / 2) * push).multiplyScalar(1 - push);
+        one.to.addScaledVector(one.speed, dt);
+      } else one.to = to.clone();
+      one.small ??= Math.min(1, REACH / reach);
+      one.small += (Math.min(1, REACH / reach) - one.small) * near;
+      one.deep ??= deepest;
+      one.deep += (deepest - one.deep) * near;
+      one.origin ??= Math.min(REACH, Math.max(reach, this.away * 2.6));
+      size *= one.small;
       const ready = one.open ? READ + ROLL + LIGHT * 0.6 : 0;
       if (age < ready + RISE + 2) {
         going = still ? smooth(clamp((age - ready) / RISE)) : 1;
@@ -401,21 +422,16 @@ export class Wishes {
         // from where it was written, or from the rooftops, because someone else sent it from their house
         const start = one.from
           ? this.ray(...one.from, spot).multiplyScalar(this.away * 0.62)
-          : this.ray(0.08 + one.put[0] * 0.84, this.low - 0.03, spot).multiplyScalar(
-              Math.min(REACH, Math.max(this.reach(rank), this.away * 2.6)),
-            );
+          : this.ray(0.08 + one.put[0] * 0.84, this.low - 0.03, spot).multiplyScalar(one.origin);
         start.add(scene.cam.position);
+        if (still && !one.open) size *= smooth(clamp(age / 0.7)); // someone lights it behind the roofs
         one.pos ??= V();
         one.pos.set(
-          mix(start.x, to.x, one.open ? going ** 0.7 : going) + Math.sin(going * Math.PI) * 0.12 * Math.sign(to.x),
-          mix(start.y, to.y, one.open ? going ** 1.25 : going) + (one.open ? span(age, 0, 0.6) * 0.12 : 0),
-          mix(start.z, to.z, going),
+          mix(start.x, one.to.x, one.open ? going ** 0.7 : going) +
+            Math.sin(going * Math.PI) * 0.12 * Math.max(-1, Math.min(1, one.to.x)),
+          mix(start.y, one.to.y, one.open ? going ** 1.25 : going) + (one.open ? span(age, 0, 0.6) * 0.12 : 0),
+          mix(start.z, one.to.z, going),
         );
-        const glow = lit * (1.4 - going * 0.6);
-        if (rank < 3 && glow * 9 > this.lamp.intensity) {
-          this.lamp.intensity = glow * 9;
-          this.lamp.position.copy(one.pos).z += 0.8;
-        }
         if (still && dt && rank < 6 && lit > 0.3 && going < 0.97)
           for (let i = 0; i < 2; i++)
             scene.fx.spark(
@@ -436,21 +452,25 @@ export class Wishes {
         }
       } else {
         // everyone moves over, slowly, to make room for the new one
-        one.up = true;
-        if (!rank) this.lamp.position.copy(one.pos ?? to).z += 0.7;
-        if (!one.pos || !dt) one.pos = to.clone();
-        one.pos.lerp(to, 1 - Math.exp(-dt * 0.8));
+        one.pos ??= V();
+        one.pos.copy(one.to);
+      }
+      if (!rank) {
+        // the newest one lights him from where it is
+        const k = dt ? 1 - Math.exp(-dt * 4) : 1;
+        this.lit.lerp(spot.copy(one.pos).setZ(one.pos.z + 0.75), this.shine > 0.05 ? k : 1);
+        this.shine += (lit * (one.pos.z > -3 ? 5 + 5 * fresh * going * (1 - going) * 4 : 0) - this.shine) * k;
       }
       const beat = t * 0.55 + one.beat,
-        near = rank < NEAR ? 1 : 0,
+        made = rank < close ? 1 : 0,
         sway = still * going;
       spot.copy(one.pos);
       spot.x += Math.sin(beat * 0.9) * 0.07 * sway;
       spot.y += Math.sin(beat * 1.3 + 1) * 0.09 * sway;
       const flicker = 1 + still * 0.07 * Math.sin(t * 7.3 + one.beat * 9) * Math.sin(t * 3.1 + one.beat * 5),
         [hue, core] = one.hue,
-        deep = clamp((this.reach(rank) / this.away - 1.2) / 6);
-      if (near) {
+        { deep } = one;
+      if (made) {
         a.spot.setXYZW(rank, spot.x, spot.y, spot.z, size);
         a.look.setXYZW(rank, one.shape, one.cut, 0, deep * 0.3);
         a.state.setXYZW(rank, curl, form, lit, one.open ? 1 - span(age, READ + ROLL, LIGHT * 1.6) : 0);
@@ -463,15 +483,20 @@ export class Wishes {
           Math.sin(beat * 1.1) * 0.07 * sway,
         );
       }
-      p.setXYZ(n, spot.x, spot.y - 0.04 * size, spot.z - (near ? 0.3 : 0));
+      p.setXYZ(n, spot.x, spot.y - 0.04 * size, spot.z - (made ? 0.3 : 0));
       tint.setXYZW(n, hue.r, hue.g * 0.92, hue.b * 0.8, lit * flicker * (0.62 + fresh * 0.4) * (1 - deep * 0.35));
-      light.setXYZ(n, size * (near ? 3.3 + fresh * 1.2 : 3.7), near ? 0 : 1, 0);
+      light.setXYZ(n, size * (made ? glow + fresh : 3.7), made ? 0 : 1, 0);
       n++;
     }
     const e = scene.size ? scene.size[1] * scene.size[2] : 1;
     this.halos.material.uniforms.dots.value = e / (2 * Math.tan((scene.cam.fov * Math.PI) / 360));
-    this.papers.geometry.instanceCount = Math.min(count, NEAR);
+    this.papers.geometry.instanceCount = Math.min(count, close);
     this.halos.geometry.setDrawRange(0, n);
+    // between one bang and the next, the lamp of the effects is free
+    if (scene.fx.lamp && scene.fx.flash < 0.04) {
+      scene.fx.lamp.position.copy(this.lit);
+      scene.fx.lamp.intensity = this.shine;
+    }
     for (const k in a) a[k].needsUpdate = true;
     p.needsUpdate = tint.needsUpdate = light.needsUpdate = true;
   }

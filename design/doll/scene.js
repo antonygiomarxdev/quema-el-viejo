@@ -384,6 +384,7 @@ export class DollScene {
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
+    this.warm = 0; // how much the lights of the sky warm him, from 0 to 1
     this.extras = []; // what moves around him on its own, each with its `step`
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
@@ -431,7 +432,8 @@ export class DollScene {
     }
     this.reflect();
     this.setLight(this.lightName);
-    if (this.size) this.resize(this.size[0], this.size[1]);
+    if (this.size && this.room) this.setRoom(this.room);
+    else if (this.size) this.resize(this.size[0], this.size[1]);
     this.prepare();
   }
   /* Reflections cost half of each frame. Without them, gold keeps its own and the sky light makes up for the rest */
@@ -733,7 +735,8 @@ export class DollScene {
      starts */
   setRoom(room) {
     this.room = room;
-    const dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1);
+    // the sky takes more pixels, so a modest phone gives up a few that nobody misses
+    const dpr = Math.min((this.maxDpr || 2) * (this.level > 1 ? 0.9 : 1), devicePixelRatio || 1);
     this.size = [room.w, room.h, dpr];
     this.fx.dots.material.uniforms.e.value = room.h * dpr * 0.045;
     this.cam.aspect = room.w / room.h;
@@ -1068,9 +1071,9 @@ export class DollScene {
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
     }
     const k = this.fx.flash;
-    this.fill.intensity = this.sky + k * 1.5;
+    this.fill.intensity = this.sky + k * 1.5 + this.warm * 0.9;
     this.key.intensity = this.mood.power;
-    this.fill.color.setRGB(1, 1 - k * 0.28, 1 - k * 0.62);
+    this.fill.color.setRGB(1, 1 - k * 0.28 - this.warm * 0.14, 1 - k * 0.62 - this.warm * 0.3);
     this.flying = this.flying.filter((q) => {
       q.t += dt;
       const p = q.o.position,
