@@ -289,7 +289,7 @@ export const POWDER = {
       const colors = ["#ff9aa0", "#9fb8ff", "#ffd27a", "#8fe0c8", "#ff8a5c"];
       for (let i = 0; i < 5; i++)
         fx.later(i * 0.34, () => {
-          sound("plop");
+          sound("launch");
           fx.smoke(p, 0.5, 0.3);
           fx.burst(p.clone().add(V(0, 0.35, 0)), 14, 1.4, GOLD, 0, 7, 1);
           fx.comet(p.clone().add(V(0, 0.4, 0)), V((i - 2) * 1.15, 6.6, -0.3), colors[i], {
