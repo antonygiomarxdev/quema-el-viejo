@@ -1,4 +1,4 @@
-// Cada nota de cambio sale tal como se escribió, sin el código del commit.
+// Each note comes out exactly as written, without the commit hash.
 const indent = (text) => text.trim().split("\n").join("\n  ");
 
 export default {
