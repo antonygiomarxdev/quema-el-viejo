@@ -15,6 +15,8 @@ export default defineConfig({
       runWorkerFirst: ["/v/*", "/api/*"],
     },
     env: {
+      // Our own files, for the server to read the layers of the preview picture
+      ASSETS: bindings.assets(),
       // The published database. The id only names it: without the account it opens nothing, and `pnpm dev` and
       // the tests use a local copy. `db:local` in package.json carries the same id.
       DB: bindings.d1({ name: "quema-el-viejo", id: "0cd6e6e0-8ae7-4765-8013-5b14ccb993cd" }),

@@ -11,9 +11,22 @@ interface Props {
   title?: string;
   /** With this, the link shows a preview when pasted in a chat. */
   description?: string;
+  /** The picture of the preview, of 1200 by 630. Without it, the one of the landing. */
+  picture?: { src: string; alt: string };
+  /** Whether search engines may show it. The pages of the viejos never do: only who has the link gets to them. */
+  listed?: boolean;
 }
 
-const { title, description } = Astro.props;
+const {
+  title,
+  description,
+  picture = { src: "/share.png", alt: "Un viejo sentado en la acera, con su cartel y rodeado de pólvora" },
+  listed = false,
+} = Astro.props;
+// A fixed page is made before anyone asks for it, so its address comes from `site`, in astro.config.ts
+const origin = Astro.isPrerendered ? Astro.site : Astro.url;
+const image = new URL(picture.src, origin).href;
+const address = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
@@ -21,20 +34,29 @@ const { title, description } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
+    {listed ? <link rel="canonical" href={address} /> : <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0f2d35" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>{title ? `${title} | Quemá el Viejo` : "Quemá el Viejo"}</title>
-    {/* No og:url: some chats would open that address and lose the key of the build link */}
+    {/* No og:url in a viejo: some chats would open that address and lose the key of the build link */}
     {description && (
       <Fragment>
         <meta name="description" content={description} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Quemá el Viejo" />
+        <meta property="og:locale" content="es_NI" />
         <meta property="og:title" content={title ?? "Quemá el Viejo"} />
         <meta property="og:description" content={description} />
+        {listed && <meta property="og:url" content={address} />}
+        <meta property="og:image" content={image} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={picture.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
       </Fragment>
     )}
+    <slot name="head" />
   </head>
   <body><slot /></body>
 </html>
