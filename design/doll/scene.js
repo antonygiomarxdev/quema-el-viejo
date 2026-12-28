@@ -384,6 +384,7 @@ export class DollScene {
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
+    this.extras = []; // what moves around him on its own, each with its `step`
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
     this.sway = 0;
@@ -1047,6 +1048,7 @@ export class DollScene {
     const f = 1 + c * (Math.sin(t * 9) * 0.1 + Math.sin(t * 14.3) * 0.08);
     this.glow.scale.setScalar(0.5 * f);
     this.fx.step(dt);
+    for (const one of this.extras) one.step(dt);
     if (this.trembling) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
