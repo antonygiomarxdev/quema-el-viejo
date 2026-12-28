@@ -260,6 +260,14 @@ body:not(.building) .while-building {
   color: var(--soft);
   cursor: pointer;
 }
+.care:empty {
+  display: none;
+}
+.reasons {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
 .option {
   display: grid;
   gap: 10px;

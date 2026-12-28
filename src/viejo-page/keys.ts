@@ -9,6 +9,7 @@ export interface Keys {
 
 const nameOf = (id: string) => `viejo:${id}`;
 const lastOf = (id: string) => `last:${id}`;
+const reportOf = (id: string) => `reported:${id}`;
 
 const read = (name: string) => {
   try {
@@ -52,6 +53,13 @@ export function savedViejos(): { id: string; name: string }[] {
 }
 
 const savedKeys = (id: string) => JSON.parse(read(nameOf(id)) ?? "{}") as Keys;
+
+/** Whether this phone is in charge of the viejo. */
+export const isOwner = (id: string) => Boolean(savedKeys(id).owner);
+
+/** The viejos this phone already reported, so it never does it twice. */
+export const wasReported = (id: string) => read(reportOf(id)) !== null;
+export const saveReported = (id: string) => write(reportOf(id), "1");
 
 export const buildKeyIn = (link: string) => link.match(/[#&]build=(\w+)/)?.[1];
 /** The owner code in a private link, or on its own, which is how the first ones were saved. */
