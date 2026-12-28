@@ -18,7 +18,7 @@ it("a viejo opens from its two links", async () => {
   }
 });
 
-it.each(["/", "/new", "/demo/pieces", "/demo/burn", "/demo/map"])("%s opens", async (path) => {
+it.each(["/", "/new", "/moderate", "/demo/pieces", "/demo/burn", "/demo/map"])("%s opens", async (path) => {
   const response = await open(path);
   expect(response.status).toBe(200);
   expect(response.headers.get("Content-Type")).toContain("text/html");
