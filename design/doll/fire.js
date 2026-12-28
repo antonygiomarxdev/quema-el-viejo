@@ -21,8 +21,10 @@ export class Fire {
     this.material = new THREE.ShaderMaterial({
       uniforms: { under: { value: 0 }, heart: { value: new THREE.Vector3(0, 1.5, 0) } },
       vertexShader: `attribute vec4 where;attribute vec4 how;varying vec3 n;varying vec3 p;varying float lump;varying vec3 h;varying vec3 q;
-float bump(vec3 a,float s){a=a*1.9+s;float x=abs(sin(a.x+sin(a.z*1.3))*cos(a.y*1.2+s)+sin(a.z*1.1+a.y)*.5);
-vec3 b=a*2.3;float y=abs(sin(b.x+b.y*.6)*cos(b.z+s*2.)+sin(b.y*1.2-b.x*.4)*.4);vec3 d=a*5.1;float z=abs(sin(d.x+d.z*.7)*cos(d.y+s*3.)+sin(d.z*1.1)*.3);return 1.-x*.5-y*.3-z*.13;}
+// round outside and creased inside, like smoke that billows
+float soft(float v){return sqrt(v*v+.012);}
+float bump(vec3 a,float s){a=a*1.9+s;float x=soft(sin(a.x+sin(a.z*1.3))*cos(a.y*1.2+s)+sin(a.z*1.1+a.y)*.5);
+vec3 b=a*2.3;float y=soft(sin(b.x+b.y*.6)*cos(b.z+s*2.)+sin(b.y*1.2-b.x*.4)*.4);vec3 d=a*5.1;float z=soft(sin(d.x+d.z*.7)*cos(d.y+s*3.)+sin(d.z*1.1)*.3);return .2+x*.52+y*.32+z*.14;}
 vec3 push(vec3 a,float s){return a*(.62+.62*bump(a,s));}
 void main(){vec3 a=normalize(position);float s=how.z;float c=cos(how.w),e=sin(how.w);a=vec3(a.x*c-a.y*e,a.x*e+a.y*c,a.z);
 vec3 t=normalize(cross(a,abs(a.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(a,t);vec3 o=push(a,s),u=push(normalize(a+t*.06),s),v=push(normalize(a+b*.06),s);

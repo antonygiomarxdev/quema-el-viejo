@@ -97,7 +97,7 @@ export class Blast {
   constructor(scene) {
     this.s = scene;
     this.street = new Street(scene.s);
-    this.fire = new Fire(scene.s, scene.level > 1 ? 3 : 6);
+    this.fire = new Fire(scene.s, scene.level > 1 ? 5 : 7);
     this.black = new THREE.MeshBasicMaterial({ color: "#14323a", toneMapped: false });
     this.light = new THREE.MeshBasicMaterial({ color: "#ffe9bd", toneMapped: false });
     this.t = -99;
