@@ -117,6 +117,9 @@ export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, mid
           );
           g.fill();
         }
+        g.beginPath();
+        g.ellipse(x + wide * 0.48, base - tall * 0.9, wide * 0.42, tall * 0.55, 0, 0, 7);
+        g.fill();
         g.fillRect(x, base - tall * 0.7, wide, tall * 0.7 + 2);
       } else {
         g.fillStyle = wall;
