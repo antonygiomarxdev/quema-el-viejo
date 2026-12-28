@@ -36,11 +36,9 @@ export function readContribution(body: Record<string, unknown>): NewContribution
     contribution.text = cleanText(body.text, LIMITS.sign);
     if (!contribution.text) return `Escribí el cartel, de hasta ${LIMITS.sign} letras.`;
   }
-  if (part === "gunpowder") {
-    const message = cleanText(body.message ?? "", LIMITS.message);
-    if (message === null) return `El mensaje puede tener hasta ${LIMITS.message} letras.`;
-    contribution.message = message || null;
-  }
+  const message = cleanText(body.message ?? "", LIMITS.message);
+  if (message === null) return `Tu deseo puede tener hasta ${LIMITS.message} letras.`;
+  contribution.message = message || null;
   return contribution;
 }
 

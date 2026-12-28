@@ -1,4 +1,4 @@
-import type { Viejo } from "../contract";
+import type { Contribution, Viejo } from "../contract";
 import type { Scene } from "../landing/scene";
 import type { Keys } from "./keys";
 
@@ -8,8 +8,10 @@ export interface App {
   keys: Keys;
   /** Null when the browser can't do 3D. Everything else has to work the same. */
   scene: Scene | null;
-  /** Replaces the viejo and repaints every view. */
-  update(viejo: Viejo): void;
+  /** Replaces the viejo, repaints every view and tells what is new. `mine` is what this phone just added. */
+  update(viejo: Viejo, mine?: Contribution): void;
+  /** Whether someone else added it and this phone hadn't shown it before. */
+  isFresh(n: number): boolean;
   /** Asks the server if there is anything new. */
   refresh(): void;
   /** Saves the new keys and repaints every view. */

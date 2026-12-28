@@ -5,15 +5,19 @@ import { drawCard } from "./card";
 
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
-/** The line under the name when the link is pasted in a chat. It tells how many messages there are, never what they say. */
+/** The line under the name when the link is pasted in a chat. It tells how many wishes there are, never what they say. */
 export function describe({ contributions }: Viejo, burned: boolean): string {
   if (burned) return "Ya se quemó. Entrá a ver qué se fue con él.";
   const powder = contributions.filter(({ part }) => part === "gunpowder").length;
-  const messages = contributions.filter(({ message }) => message !== undefined).length;
+  const wishes = contributions.filter(({ message }) => message !== undefined).length;
   // The same words greet who was invited to build him and who only came to look: a chat can't tell the two links apart
-  const start = powder ? `Ya tiene ${many(powder, "pólvora", "pólvoras")}` : "";
-  if (!messages) return `${start && `${start}. `}Se arma entre todos y se quema a las doce del 31.`;
-  return `${start} y ${many(messages, "mensaje que se abre", "mensajes que se abren")} a las doce del 31.`;
+  const has = [
+    powder && many(powder, "pólvora", "pólvoras"),
+    wishes && many(wishes, "deseo que se abre", "deseos que se abren"),
+  ].filter(Boolean);
+  const start = has.length ? `Ya tiene ${has.join(" y ")}` : "";
+  if (wishes) return `${start} a las doce del 31.`;
+  return `${start && `${start}. `}Se arma entre todos y se quema a las doce del 31.`;
 }
 
 /** Changes when he does, so a chat that already has the picture asks for the new one. */
