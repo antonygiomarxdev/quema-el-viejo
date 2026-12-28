@@ -28,9 +28,16 @@ export function useServer() {
       ...(body !== undefined && { body: typeof body === "string" ? body : JSON.stringify(body) }),
     });
 
+  // Cloudflare routes a page opened in a browser differently from a plain request, and tells them apart by this
+  const open = (path: string) =>
+    server.fetch(path, {
+      headers: { Accept: "text/html", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" },
+    });
+
   return {
     server,
     send,
+    open,
     db: async () => (await worker().getEnv<{ DB: D1Database }>()).DB,
     create: async (body: unknown = { name: "Don Chepe" }) => {
       const created = (await (await send("POST", "/api/viejos", body)).json()) as CreatedViejo;
