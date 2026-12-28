@@ -729,6 +729,16 @@ export class DollScene {
     this.cam.aspect = w / h;
     this.place(1);
   }
+  /* Draws beyond his own spot: `room` is the whole drawing, `w` by `h` is the spot he fits in, and x and y are where it
+     starts */
+  setRoom(room) {
+    this.room = room;
+    const dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1);
+    this.size = [room.w, room.h, dpr];
+    this.fx.dots.material.uniforms.e.value = room.h * dpr * 0.045;
+    this.cam.aspect = room.w / room.h;
+    this.place(0);
+  }
   place(k) {
     this.eye ||= { ...this.frame };
     const f = this.eye;
@@ -737,7 +747,9 @@ export class DollScene {
       d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
     this.cam.position.set(0, f.y + d * 0.2, d);
     this.cam.lookAt(0, f.y, 0);
-    this.cam.updateProjectionMatrix();
+    const o = this.room;
+    if (o && this.size) this.cam.setViewOffset(this.size[0], this.size[1], -o.x, -o.y, o.width, o.height);
+    else this.cam.updateProjectionMatrix();
   }
   /* A preview of one gunpowder, without burning anything */
   show(type, sound = () => {}) {
@@ -1124,7 +1136,8 @@ export class DollScene {
   }
   /* Changing the size of a canvas erases it, so it happens only when it has to and right before drawing */
   fit() {
-    const [w, h, dpr] = this.size,
+    const [, , dpr] = this.size,
+      { width: w, height: h } = this.room ?? { width: this.size[0], height: this.size[1] },
       c = this.r.domElement;
     if (c.width === Math.floor(w * dpr) && c.height === Math.floor(h * dpr) && this.r.getPixelRatio() === dpr) return;
     this.r.setPixelRatio(dpr);
