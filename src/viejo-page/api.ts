@@ -1,4 +1,4 @@
-import type { Contribution, CreatedViejo } from "../contract";
+import type { Contribution, CreatedViejo, ReportReason } from "../contract";
 
 /** What the server refused, with the text to show. `status` is 0 when there was no connection. */
 export class Refused extends Error {
@@ -10,8 +10,8 @@ export class Refused extends Error {
   }
 }
 
-async function call<Answer>(method: string, path: string, key?: string, body?: unknown): Promise<Answer> {
-  const response = await fetch(`/api/viejos${path}`, {
+export async function call<Answer>(method: string, path: string, key?: string, body?: unknown): Promise<Answer> {
+  const response = await fetch(`/api${path}`, {
     method,
     headers: {
       ...(key && { Authorization: `Bearer ${key}` }),
@@ -29,14 +29,17 @@ async function call<Answer>(method: string, path: string, key?: string, body?: u
 export type Draft = Omit<Contribution, "n">;
 
 export const createViejo = (name: string, phrase: string) =>
-  call<CreatedViejo>("POST", "", undefined, { name, phrase });
+  call<CreatedViejo>("POST", "/viejos", undefined, { name, phrase });
 export const addPiece = (id: string, key: string, draft: Draft) =>
-  call<Contribution>("POST", `/${id}/contributions`, key, draft);
+  call<Contribution>("POST", `/viejos/${id}/contributions`, key, draft);
 export const removePiece = (id: string, code: string, n: number) =>
-  call<void>("DELETE", `/${id}/contributions/${n}`, code);
+  call<void>("DELETE", `/viejos/${id}/contributions/${n}`, code);
 export const renewBuildLink = (id: string, code: string) =>
-  call<{ buildUrl: string }>("POST", `/${id}/build-key`, code);
-export const deleteViejo = (id: string, code: string) => call<void>("DELETE", `/${id}`, code);
-export const getPlace = (id: string, code: string) => call<{ placeId: number | null }>("GET", `/${id}/place`, code);
+  call<{ buildUrl: string }>("POST", `/viejos/${id}/build-key`, code);
+export const deleteViejo = (id: string, code: string) => call<void>("DELETE", `/viejos/${id}`, code);
+export const getPlace = (id: string, code: string) =>
+  call<{ placeId: number | null }>("GET", `/viejos/${id}/place`, code);
 export const setPlace = (id: string, code: string, placeId: number | null) =>
-  call<{ placeId: number | null }>("PUT", `/${id}/place`, code, { placeId });
+  call<{ placeId: number | null }>("PUT", `/viejos/${id}/place`, code, { placeId });
+export const reportViejo = (id: string, reason: ReportReason) =>
+  call<void>("POST", `/viejos/${id}/reports`, undefined, { reason });

@@ -24,7 +24,8 @@
 [data-burn] .burn :is(button, a) {
   pointer-events: auto;
 }
-[data-burn] .viejo > :is(header, footer) {
+/* The page of every day steps aside, its countdown and its news too */
+[data-burn] :is(.viejo > :is(header, footer), .arrival) {
   display: none;
 }
 [data-burn="ashes"] #pieces {
@@ -42,16 +43,29 @@
 .burn-sound [hidden] {
   display: none;
 }
+/* The countdown is in the sky, over him. It grows for the last ten */
 .tick {
+  position: absolute;
+  z-index: 1;
+  inset: max(24px, 5svh) 0 auto;
+  margin: 0;
   color: var(--text);
-  font: 400 64px / 1 var(--font-display);
+  font: 400 72px / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.tick span {
+  display: block;
 }
 .tick:empty {
   display: none;
 }
 [data-burn="count"] .tick {
-  font-size: 132px;
+  font-size: min(52vw, 32svh);
+}
+[data-burn="count"] .tick span {
+  animation: strike 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .caption,
 .ashes {
@@ -59,9 +73,6 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 10px;
-}
-.tick + .caption:not(:empty) {
-  margin-top: 10px;
 }
 .caption > * {
   max-width: 26ch;
@@ -140,8 +151,15 @@
     translate: 0 8px;
   }
 }
+@keyframes strike {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .caption > * {
+  .caption > *,
+  [data-burn="count"] .tick span {
     animation: none;
   }
 }

@@ -54,6 +54,43 @@ export interface CreatedViejo {
   ownerCode: string;
 }
 
+/** Why someone reports a viejo. */
+export const REPORT_REASONS = ["insult", "person", "sexual", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** What a moderator reads to decide: everything people wrote on a viejo, and why it was reported. */
+export interface ReportedViejo {
+  id: string;
+  name: string;
+  phrase: string | null;
+  sign: string | null;
+  authors: string[];
+  /** The wishes, only once midnight has opened them. */
+  wishes: string[];
+  /** How many times each reason came in. */
+  reasons: Partial<Record<ReportReason, number>>;
+  /** The last report, in milliseconds. Null when nobody reported it. */
+  reportedAt: number | null;
+  hidden: boolean;
+}
+
+/** What a moderator did with a viejo: hide him, or leave him in sight. */
+export interface Decision {
+  /** The name of the viejo. */
+  viejo: string;
+  hidden: boolean;
+  /** The name of the phone that did it, as it was written down when it got permission. */
+  moderator: string;
+  /** In milliseconds. */
+  at: number;
+}
+
+export interface Moderation {
+  viejos: ReportedViejo[];
+  /** The latest first. */
+  decisions: Decision[];
+}
+
 export interface MapPoint {
   id: number;
   name: string;
@@ -66,9 +103,9 @@ export interface MapFigure {
   pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 
-/** In the last minute, in milliseconds, the fuse is burning and nothing else fits. Every phone gets the whole list
- *  before midnight, so they all burn the same viejo. */
-export const LAST_MINUTE = 60_000;
+/** This long before midnight, in milliseconds, the fuse is lit and nothing else fits. The show starts a minute later, and
+ *  until then every phone gets the whole list, so they all burn the same viejo. */
+export const CLOSES_BEFORE = 120_000;
 
 /** Midnight of December 31, 2026 in Nicaragua. */
 export const NICARAGUA_MIDNIGHT = Date.UTC(2027, 0, 1, 6);

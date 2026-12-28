@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FUSE } from "../design/doll/program.js";
+import { FUSE, WISHES } from "../design/doll/program.js";
 import { mountBurn } from "../src/burn/director";
-import { type Contribution, LAST_MINUTE, NICARAGUA_MIDNIGHT, type Viejo } from "../src/contract";
+import { CLOSES_BEFORE, type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../src/contract";
 import type { Scene } from "../src/landing/scene";
 
 // The clock, the frames and the 3D are pretend. Everything else is what runs on the page.
 let second: number;
 let frame: () => void;
-const scene = { setDoll: vi.fn(), explode: vi.fn(), setFuse: vi.fn(), ready: vi.fn(), anticipate: vi.fn() };
-const ask = vi.fn(async () => Response.json(server));
+const scene = { setDoll: vi.fn(), explode: vi.fn(), setFuse: vi.fn(), ready: vi.fn() };
+const ask = vi.fn(async (_path?: unknown, _options?: RequestInit) => Response.json(server));
 let server: Viejo;
 
 const POWDER: Contribution = { n: 2, author: "Kevin", part: "gunpowder", piece: "rocket", message: "La clase de mate" };
@@ -62,58 +62,89 @@ afterEach(() => {
 });
 
 describe("midnight on the page of a viejo", () => {
-  it("closes in the last minute, burns the fuse and sets him off right at midnight", async () => {
+  it("closes two minutes before, takes over the page for the last one and goes with the clock", async () => {
     const live = open(viejo(sealed(POWDER)), -700);
     expect(live.onSoon).not.toHaveBeenCalled();
     at(-590);
     expect(live.onSoon).toHaveBeenCalledOnce();
-    expect(stage()).toBeUndefined();
-    at(-60);
+    at(-119);
     expect(live.onFuse).toHaveBeenCalledOnce();
-    expect(text(".tick")).toBe("1:00");
-    at(-5);
-    expect(text(".tick")).toBe("5");
+    expect(stage(), "the page of every day is still there").toBeUndefined();
+    at(-61);
     expect(scene.ready).toHaveBeenCalled();
     expect(scene.setFuse.mock.lastCall?.[0]).toBeGreaterThan(0.9);
-    await vi.advanceTimersByTimeAsync(LAST_MINUTE);
-    at(-0.01);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ask, "the final list").toHaveBeenCalledOnce();
     expect(scene.explode).not.toHaveBeenCalled();
-    at(0);
+
+    at(-60);
+    expect(stage()).toBe("show");
+    expect(text(".tick")).toBe("60");
     expect(scene.explode).toHaveBeenCalledOnce();
     const [gifts, options] = scene.explode.mock.lastCall ?? [];
     expect(gifts).toEqual([{ type: "rocket" }]);
-    expect(options).toMatchObject({ seed: "example", program: { turns: [{ gifts: [0] }] } });
-    expect(text(".caption")).toBe("¡Las doce!");
-    at(3);
-    expect(options.clock()).toBe(3);
+    expect(options).toMatchObject({ seed: "example", program: { turns: [{ gifts: [0] }], wishes: [{ wishes: [0] }] } });
+    at(-13);
+    expect(text(".powder")).toBe("Cohetede Kevin");
+    at(-5);
+    expect([stage(), text(".tick")]).toEqual(["count", "5"]);
+    at(-1);
+    expect([stage(), text(".tick"), text(".caption")]).toEqual(["silence", "", ""]);
+    at(0);
+    expect(stage()).toBe("blast");
+    expect(options.clock(), "only the clock tells the scene where it is").toBe(0);
+    expect(scene.explode).toHaveBeenCalledOnce();
   });
 
-  it("whoever arrives late burns with everything that got in, at the second it is", async () => {
+  it("burns what others added while the page was open, though it was never told", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    open(viejo(sealed(POWDER)), -115);
+    server = viejo(sealed(POWDER), { n: 3, author: "Marcela", part: "gunpowder", piece: "crackle" });
+    ask.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(ask).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(ask, "the first one failed").toHaveBeenCalledTimes(2);
+    at(-60);
+    expect(scene.explode.mock.lastCall?.[0]).toEqual([{ type: "rocket" }, { type: "crackle" }]);
+  });
+
+  it.each([-30, 20])("whoever arrives at second %i sees everything that got in, from there", async (moment) => {
     const late = { ...POWDER, n: 3, author: "Marcela", piece: "crackle" };
-    open(viejo(sealed(POWDER)), 20);
+    open(viejo(sealed(POWDER)), moment);
     expect(scene.explode, "first the whole list").not.toHaveBeenCalled();
-    server = viejo(POWDER, late);
+    server = moment < 0 ? viejo(sealed(POWDER), sealed(late)) : viejo(POWDER, late);
     await vi.advanceTimersByTimeAsync(10);
-    at(20.1);
+    at(moment + 0.1);
     const [gifts, options] = scene.explode.mock.lastCall ?? [];
     expect(gifts).toEqual([{ type: "rocket" }, { type: "crackle" }]);
-    expect(options.clock()).toBe(20.1);
+    expect(options.clock()).toBe(moment + 0.1);
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't ask for a list that came with the fuse already lit", async () => {
+    open(viejo(sealed(POWDER)), -90, true);
+    at(-60);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(ask).not.toHaveBeenCalled();
+    expect(scene.explode).toHaveBeenCalledOnce();
   });
 
   it("opens the messages without every phone asking at the same second", async () => {
     const moments = [];
     for (const random of [0, 0.999]) {
       vi.spyOn(Math, "random").mockReturnValue(random);
-      open(viejo(sealed(POWDER)), -30);
-      await vi.advanceTimersByTimeAsync(30_000);
+      open(viejo(sealed(POWDER)), -30, true);
       server = viejo(POWDER);
       ask.mockClear();
       at(0);
       let waited = 0;
       for (; !ask.mock.calls.length && waited < 10_000; waited += 100) await vi.advanceTimersByTimeAsync(100);
       moments.push(waited);
-      at(6);
-      expect(text(".message")).toBe("La clase de mateCohete de Kevin");
+      at(WISHES);
+      expect(text(".message")).toBe("La clase de mateKevin");
       await vi.advanceTimersByTimeAsync(60_000);
       expect(ask, "and once is enough").toHaveBeenCalledOnce();
       server = viejo(sealed(POWDER));
@@ -123,43 +154,67 @@ describe("midnight on the page of a viejo", () => {
     expect(moments[1]).toBeLessThan(5000);
   });
 
+  it("asks again when the first answer never comes, in time for the burn", async () => {
+    open(viejo(sealed(POWDER)), -30, true);
+    server = viejo(POWDER);
+    ask.mockClear();
+    ask.mockImplementationOnce(
+      (_path?: unknown, { signal }: RequestInit = {}) =>
+        new Promise<Response>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason))),
+    );
+    at(0);
+    expect(scene.explode, "he doesn't wait for anyone").toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    at(WISHES);
+    expect(text(".message")).toBe("La clase de mateKevin");
+  });
+
+  it("stops insisting when the server has no requests left for the day", async () => {
+    open(viejo(sealed(POWDER)), -30, true);
+    ask.mockImplementation(async () => new Response(null, { status: 429 }));
+    at(0);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(scene.explode).toHaveBeenCalledOnce();
+    ask.mockImplementation(async () => Response.json(server));
+  });
+
   it("without a connection he burns the same, and the messages open when it comes back", async () => {
     ask.mockImplementation(async () => {
       throw new TypeError("Failed to fetch");
     });
     open(viejo(sealed(POWDER)), -30);
-    await vi.advanceTimersByTimeAsync(30_000);
-    at(0);
     await vi.advanceTimersByTimeAsync(3100);
-    at(3.1);
+    expect(ask.mock.calls.length, "without insisting every instant").toBeLessThan(3);
+    at(-26.9);
     expect(scene.explode).toHaveBeenCalledOnce();
-    at(6);
-    expect(text(".powder")).toBe("Cohetede Kevin");
+    at(WISHES);
+    expect(text(".caption")).toBe("");
     at(500);
-    expect(text(".ashes")).toContain("Los mensajes se abren apenas haya señal.");
+    expect(text(".ashes")).toContain("Los deseos se abren apenas haya señal.");
     server = viejo(POWDER);
     ask.mockImplementation(async () => Response.json(server));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(text(".messages")).toBe("La clase de mateKevin");
   });
 
-  it("the ashes say what he took, who built him, and let you see it again", async () => {
+  it("the ashes keep the wishes, say who built him and let you see it again", async () => {
     open(viejo(POWDER), 500, true);
     expect(ask, "it came with everything").not.toHaveBeenCalled();
     expect(stage()).toBe("ashes");
     expect(document.documentElement.dataset.theme).toBe("day");
-    expect(text(".ashes")).toContain("Don Chepe se quemó a las 12:00 y se llevó todo esto:");
+    expect(text(".ashes")).toContain("Don Chepe se quemó a las 12:00. Estos son los deseos que dejó su gente:");
     expect(text(".ashes")).toContain("Lo armaron Tía Nubia y Kevin.");
 
     document.querySelector<HTMLButtonElement>(".ashes .primary")?.click();
     frame();
-    expect(stage()).toBe("count");
-    expect(text(".tick")).toBe("5");
+    expect(stage()).toBe("show");
     expect(document.documentElement.dataset.theme).toBe("night");
-    await vi.advanceTimersByTimeAsync(5100);
-    frame();
     expect(scene.explode).toHaveBeenCalledTimes(2);
-    expect(scene.explode.mock.lastCall?.[1].clock()).toBeCloseTo(0.1, 1);
+    await vi.advanceTimersByTimeAsync(20_000);
+    frame();
+    expect(stage(), "all the way to the blast").toBe("blast");
   });
 
   it("puts him back together when the server says it isn't midnight yet", () => {
@@ -181,6 +236,6 @@ describe("midnight on the page of a viejo", () => {
   });
 });
 
-it("the page and the server agree on when the last minute starts", () => {
-  expect(FUSE * 1000).toBe(LAST_MINUTE);
+it("the page and the server agree on when the fuse is lit", () => {
+  expect(-FUSE * 1000).toBe(CLOSES_BEFORE);
 });
