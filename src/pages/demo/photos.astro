@@ -1,0 +1,23 @@
+---
+import "../../../design/styles.css";
+import Page from "../../layouts/Page.astro";
+---
+
+<Page title="Fotos">
+  <h1>Fotos</h1>
+  <p class="note">
+    Las que salen en la portada y al escoger una pieza. Aquí se toman, y <code>pnpm photos</code> las guarda.
+  </p>
+  <div id="photos"></div>
+  <pre id="data" hidden></pre>
+</Page>
+
+<script>
+  import "../../demo/photos";
+</script>
+
+<style is:global>
+  #photos img {
+    width: 7rem;
+  }
+</style>

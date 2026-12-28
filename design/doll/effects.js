@@ -1,16 +1,27 @@
-/* Chispas, papel, paja, humo y luz. Todo se hace una vez, al inicio: a medianoche no se carga nada */
+/* Sparks, paper, straw, smoke and light. It is all made once, up front: nothing loads at midnight */
 import * as THREE from "three";
 
 const at = (x, y, z) => new THREE.Vector3(x, y, z);
 const any = (n) => (Math.random() - 0.5) * n;
 
+/* Reading "#ffd27a" thousands of times per second takes longer than moving the sparks: each color is read once */
+const tints = new Map();
+const tintOf = (color) => {
+  let k = tints.get(color);
+  if (!k) {
+    const { r, g, b } = new THREE.Color(color);
+    k = [r, g, b];
+    tints.set(color, k);
+  }
+  return k;
+};
+
 export class Effects {
   constructor(scene, o = {}) {
-    this.amount = 1; // menos de todo en un teléfono modesto
-    this.calm = o.calm ? 0.25 : 1; // con menos movimiento, la cuarta parte de todo
+    this.amount = 1; // less of everything on a modest phone
+    this.calm = o.calm ? 0.25 : 1; // with reduced motion, a quarter of everything
     this.t = 0;
     this.w = 0;
-    this.tint = new THREE.Color();
     this.mat = new THREE.Matrix4();
     this.quat = new THREE.Quaternion();
     this.one = at(1, 1, 1);
@@ -71,7 +82,7 @@ export class Effects {
       new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }),
       ["#b3402f", "#e2ae54", "#efe3cb", "#c98084", "#4f9285"],
     );
-    // la paja con la que está relleno, dorada
+    // the golden straw he is stuffed with
     this.straw = loose(
       150,
       new THREE.CylinderGeometry(0.009, 0.012, 0.3, 6),
@@ -88,7 +99,7 @@ export class Effects {
     x.fillStyle = q;
     x.fillRect(0, 0, 64, 64);
     const map = new THREE.CanvasTexture(c);
-    // humo con cuerpo: muchas bolitas suaves en una nube, más clara arriba
+    // smoke with volume: many soft little balls in a cloud, lighter at the top
     const cloud = document.createElement("canvas"),
       w = 128,
       y = cloud.getContext("2d");
@@ -116,7 +127,7 @@ export class Effects {
       return s;
     });
     this.comets = [];
-    // la luz de cada trueno, sobre él y sobre la base
+    // the light of each bang, on him and on the base
     this.lamp = new THREE.PointLight("#ffb066", 0, 0, 1.6);
     const glowRing = new THREE.RingGeometry(0.55, 1, 64, 3).rotateX(-Math.PI / 2),
       shine = [];
@@ -186,10 +197,18 @@ export class Effects {
   spark(x, y, z, vx, vy, vz, color, size, life, g = 3.4) {
     this.i = (this.i + 1) % this.n;
     const i = this.i,
-      k = this.tint.set(color);
-    this.p.set([x, y, z], i * 3);
-    this.v.set([vx, vy, vz], i * 3);
-    this.c.set([k.r, k.g, k.b], i * 3);
+      j = i * 3,
+      k = tintOf(color),
+      { p, v, c } = this;
+    p[j] = x;
+    p[j + 1] = y;
+    p[j + 2] = z;
+    v[j] = vx;
+    v[j + 1] = vy;
+    v[j + 2] = vz;
+    c[j] = k[0];
+    c[j + 1] = k[1];
+    c[j + 2] = k[2];
     this.a[i * 2] = size;
     this.life[i] = this.max[i] = life;
     this.g[i] = g;
@@ -221,7 +240,7 @@ export class Effects {
       v: at(any(0.8), (0.35 + Math.random() * 0.7) * rise, any(0.6)),
     };
   }
-  /* Nunca hay más de tres destellos fuertes por segundo: los demás quedan suaves, por la epilepsia fotosensible */
+  /* Never more than three strong flashes per second: the rest stay soft, because of photosensitive epilepsy */
   light(p, k, size) {
     if (k > 0.45) {
       this.strong = this.strong.filter((t) => this.t - t < 1);
@@ -257,11 +276,11 @@ export class Effects {
     for (let i = 0; i < paper * this.calm * this.amount; i++) this.throw(this.papers, p, f * 0.75);
     this.light(p, Math.min(1, f * 0.2 * light), 1.5 + f * 0.8);
   }
-  /* Un brillo parejo, para lo que arde en vez de tronar */
+  /* A steady glow, for what burns instead of banging */
   warm(p, k) {
     this.light(p, k, 2.2);
   }
-  /* Una bola de luz que deja estela. `end` corre donde se apaga */
+  /* A ball of light with a trail. `end` runs where it goes out */
   comet(p, v, color, o = {}) {
     if (this.comets.length < 150)
       this.comets.push({
@@ -278,7 +297,7 @@ export class Effects {
         due: 0,
       });
   }
-  /* Un cohete que abre en el cielo: pétalos con estela, un centro brillante y destellitos al final */
+  /* A rocket that opens in the sky: petals with trails, a bright center and small sparkles at the end */
   shell(p, f, colors, o = {}) {
     const n = Math.max(8, Math.round((o.n || 34) * this.calm * this.amount));
     for (let i = 0; i < n; i++) {
@@ -305,7 +324,7 @@ export class Effects {
     this.burst(p, 70, f * 0.55, [colors[0], "#fff0c8"], o.paper || 0, 9, 0);
     this.light(p, o.light ?? 0.42, 2.4 + f * 0.9);
   }
-  /* El golpe que corre por el piso */
+  /* The shock wave along the ground */
   ring(p, size, color = "#ffd9a0") {
     this.w = (this.w + 1) % this.rings.length;
     const o = this.rings[this.w];
@@ -314,7 +333,7 @@ export class Effects {
     o.material.color.set(color);
     o.userData = { t: 0, size };
   }
-  /* Papel y paja que pasan volando junto a quien mira */
+  /* Paper and straw that fly past the viewer */
   toward(p, eye, n) {
     for (let i = 0; i < n * this.calm * this.amount; i++) {
       const set = i % 3 ? this.papers : this.straw;
@@ -329,7 +348,7 @@ export class Effects {
       o.w.set(any(16), any(16), 0);
     }
   }
-  /* Brasas que siguen cayendo, despacio, hasta el amanecer */
+  /* Embers that keep falling, slowly, until dawn */
   embers(seconds, n = 26) {
     for (let i = 0; i < seconds * n * this.calm * this.amount; i++)
       this.later(Math.random() * seconds, () =>
@@ -452,7 +471,7 @@ export class Effects {
       s.position.addScaledVector(u.v, dt);
       s.scale.setScalar(u.size * (0.45 + Math.sqrt(x) * 1.2));
       s.material.rotation += u.spin * dt;
-      // alumbrado por dentro por lo que esté ardiendo
+      // lit from inside by whatever is burning
       const far = s.position.distanceTo(this.halo.position),
         lit = Math.min(1, this.flash * 1.5 * Math.max(0, 1 - far / 5));
       s.material.color.setRGB(0.3 + lit * 0.9, 0.36 + lit * 0.42, 0.39 + lit * 0.12);

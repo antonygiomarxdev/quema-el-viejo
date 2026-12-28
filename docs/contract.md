@@ -13,7 +13,9 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
 | `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
+| `src/moderation/` | Lo que corre en `/moderate`, donde se deciden los reportes |
 | `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
+| `src/server/card/` y `public/card/` | La imagen que sale al compartir: quien la junta, y las capas |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
 | `fixtures/` | Viejos y mapa inventados |
 | `src/pages/` | Páginas y API: cada archivo es una dirección |
@@ -80,7 +82,7 @@ export interface Contribution {
   piece: string; // nombre de la pieza; en el cartel, "sign"
   color?: string; // solo en sombrero, camisa y pantalón
   text?: string; // solo en el cartel, hasta 34 letras
-  message?: string | null; // solo con pólvora, hasta 60 letras; no viene si no hay
+  message?: string | null; // un deseo para el año nuevo, hasta 60 letras; no viene si no hay
 }
 
 export interface Viejo {
@@ -103,7 +105,7 @@ export interface MapFigure {
 }
 ```
 
-`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado. Si la pólvora no lleva mensaje, el campo no viene.
+`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página muestra un farolito. Puede venir con cualquier aporte, y si no hay deseo, el campo no viene. Quién decide cuándo se abre es una sola línea, en `findViejo`, de `src/server/viejos.ts`.
 
 El cartel no es la frase. El cartel lo lleva puesto el viejo y lo aporta una persona; la frase la escribe quien crea el viejo. En el mapa no sale ninguno de los dos.
 
@@ -175,6 +177,9 @@ flowchart LR
 ```
 
 - **El link de ver es `/v/ID`**, y el de armar, `/v/ID#build=LLAVE`. El navegador no manda al servidor lo que va después de `#`, así que la llave no queda en ningún registro ni en la vista previa del chat.
+- **Ninguna llave se muestra en la pantalla.** Quien crea el viejo las lleva guardadas en su teléfono, y lo que se copia siempre es un link completo.
+- **El link privado es `/v/ID#owner=CÓDIGO&build=LLAVE`**, para seguir cuidando el viejo desde otro teléfono. La página comprueba el código, lo guarda y lo quita de la dirección apenas la lee, para que nadie lo comparta sin querer. Si ese teléfono ya tenía una llave de armar, se queda con la suya, porque el link puede ser viejo.
+- **Un código suelto sigue sirviendo**, para quien lo guardó cuando la página lo mostraba.
 - **Se entregan una sola vez**, al crear el viejo. La base guarda el SHA-256 de la llave de armar y del código privado: ni leyéndola se puede cambiar un viejo ajeno.
 - **Para usarlas**, van en el encabezado `Authorization: Bearer LLAVE`, nunca en la dirección.
 
@@ -188,6 +193,7 @@ erDiagram
         integer place_id FK "su lugar en el mapa, o nada"
         text build_key_hash "SHA-256 de la llave de armar"
         text owner_code_hash "SHA-256 del código privado"
+        integer hidden_at "cuándo se ocultó, o nada"
     }
     contributions {
         integer n PK "no se repite nunca"
@@ -197,13 +203,32 @@ erDiagram
         text piece "la pieza o la pólvora"
         text color "solo en sombrero, camisa y pantalón"
         text text "solo en el cartel"
-        text message "solo con pólvora, cerrado hasta la medianoche"
+        text message "un deseo, cerrado hasta la medianoche"
     }
     places {
         integer id PK "el de la lista de lugares"
         text name
         integer gunpowder "se cuenta sola"
     }
+    reports {
+        text viejo_id PK, FK
+        text reason PK "el motivo"
+        integer times "cuántas veces"
+        integer last_at "la última vez"
+    }
+    moderators {
+        text key_hash PK "SHA-256 de la llave de un teléfono"
+        text name "de quién es, sin repetir"
+    }
+    decisions {
+        integer n PK
+        text viejo_id FK
+        integer hidden "si lo ocultó o lo dejó a la vista"
+        text moderator "el nombre del teléfono"
+        integer decided_at "cuándo"
+    }
+    viejos ||--o{ reports : "puede recibir"
+    viejos ||--o{ decisions : "quién decidió"
     viejos ||--o{ contributions : "es la suma de"
     places |o--o{ viejos : "si quien lo creó quiere"
 ```
@@ -215,22 +240,103 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
+| `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
-| `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
-| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora con su mensaje. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
+| `GET /api/viejos/:id` | Responde un `Viejo`, o un 304 vacío si quien pregunta ya tiene lo último | No, siempre pregunta |
+| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
 | `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
 | `PUT /api/viejos/:id/place` | Con el código privado, lo pone en un lugar con `{ placeId }`, o lo quita con `null` | No |
-| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes | No |
+| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes, aunque esté oculto | No |
+| `POST /api/viejos/:id/reports` | Sin llave, reporta un viejo con `{ reason }`: `insult`, `person`, `sexual` u `other` | No |
+| `GET /api/moderation` | Con la llave de un teléfono con permiso, responde un `Moderation`: los viejos reportados u ocultos, y las últimas decisiones | No |
+| `PUT /api/moderation/:id` | Con esa misma llave, oculta un viejo con `{ hidden: true }`. Con `false` lo deja a la vista y borra sus reportes. Anota la decisión y la responde | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 
-Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos y poner 120 aportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
+Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos, poner 120 aportes y mandar 20 reportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
 
 Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
+
+## Reportar y ocultar
+
+```mermaid
+sequenceDiagram
+    actor V as Quien mira
+    participant S as Servidor
+    actor M as Quien cuida la página
+    V->>S: Reportar este viejo: insulta
+    S-->>V: Gracias por avisar
+    Note over S: El viejo sigue a la vista
+    M->>S: Abre /moderate en su teléfono
+    S-->>M: Lo que dice el viejo, y por qué lo reportaron
+    M->>S: Ocultar
+    Note over S: Ya no sale en ningún lado
+```
+
+- **Un reporte no oculta nada.** Lo decide una persona, para que nadie tumbe el viejo de otra familia a punta de reportes. De cada motivo se guarda cuántas veces llegó, no quién avisó.
+- **Oculto es como si no existiera.** `findViejo` no lo devuelve, así que no sale su página, su imagen ni su API, y el mapa deja de contar su pólvora. Las rutas responden 410, y las páginas que ya estaban abiertas se recargan solas la próxima vez que preguntan si hay algo nuevo.
+- **Una consulta nueva que muestre viejos** tiene que pasar por `findViejo` o llevar `hidden_at IS NULL`.
+- **Queda anotado** qué teléfono lo ocultó o lo dejó a la vista, y cuándo. Se ve en `/moderate`.
+- **Quien lo creó solo puede borrarlo**, desde el teléfono donde lo armó. Lo demás espera a que vuelva a estar a la vista.
+- **No borra nada.** Al volver a mostrarlo, sale igual que antes. Los chats que ya guardaron su vista previa la siguen mostrando: eso no lo controla la página.
+- **Los deseos siguen cerrados hasta la medianoche**, también para quien decide.
+
+Solo oculta un teléfono que esté en la tabla `moderators`. Ninguna ruta ni página escribe en esa tabla: hay que entrar a la cuenta de Cloudflare. Así se da el permiso:
+
+```mermaid
+flowchart LR
+    A["El teléfono abre /moderate y crea su llave"] --> B["La guarda y no la muestra"]
+    A --> C["Da un código: el SHA-256 de la llave"]
+    C --> D["Quien publica la página lo anota en la base"]
+    D --> E["Ese teléfono ya puede ocultar"]
+```
+
+Contra quien quiera ocultar un viejo sin permiso:
+
+| Si prueba con | Recibe |
+|---|---|
+| Ninguna llave, una inventada, o las de un viejo suyo | 403, y el viejo sigue a la vista |
+| El código de un teléfono con permiso | 403: el código no es la llave |
+| Un teléfono al que le quitaron el permiso | 403 desde ese momento |
+| Muchos reportes | Solo sube el número en `/moderate` |
+| Meter `/moderate` dentro de otra página, o correr código ajeno en la nuestra | El navegador lo bloquea, por las cabeceras de `public/_headers` y `src/middleware.ts` |
+
+El código no es secreto: con él no se puede sacar la llave ni entrar. Cómo se anota y cómo se quita está en la [guía](../CONTRIBUTING.md#dar-permiso-para-ocultar-viejos).
+
+## Al compartir el link
+
+Cada viejo tiene su propia imagen, de 1200 por 630, con lo que lleve puesto en ese momento. El servidor gratis de Cloudflare no puede con el 3D, así que trabaja como un álbum de recortes: el 3D se corta una sola vez en capas, y el servidor solo pega las que le tocan a cada quien.
+
+```mermaid
+flowchart LR
+    subgraph U["Una vez, con pnpm card"]
+        D["El viejo en 3D"] --> C["Una capa por pieza, con su color y qué tan cerca está"]
+    end
+    subgraph S["Cuando un chat pide la vista previa"]
+        V["Los aportes del viejo"] --> P["Pega sus capas"]
+        K["El cielo, según cuántos deseos tenga"] --> P
+        P --> T["Escribe el cartel"]
+        T --> I["card.png"]
+    end
+    C --> P
+```
+
+- **No se suben imágenes.** El servidor la arma con piezas del catálogo, así que nadie puede colar otra cosa en la vista previa.
+- **Dice poco.** Lleva el nombre, el cartel, cuánta pólvora hay y cuántos deseos esperan. La frase y los deseos no salen, y la llave del link de armar nunca llega al servidor.
+- **Lo importante va al centro.** WhatsApp a veces corta la imagen al cuadrado del medio, de 630 por 630. Ahí caben el logo, el viejo y la hora.
+- **El cielo es el de su página.** `pnpm card` guarda la misma calle con 14 cantidades de farolitos, de 0 a 110, y sale la más alta que ya alcanzó: hasta 6 deseos, uno por uno. Las cantidades están en `SKIES`, de `src/server/card/layers.ts`.
+- **Es quieta en todos los chats.** WhatsApp, Facebook y X solo muestran imágenes quietas.
+- **Una pieza nueva** sirve sin su capa: la imagen sale sin ella hasta que alguien corra `pnpm card`. En `/demo/card` se ve cómo queda.
+
+En buscadores solo salen la portada y `/new/`. Las páginas de los viejos llevan `noindex`, porque se llega a ellas solo con el link.
+
+La portada y `/new/` comparten otra imagen, `public/share.jpg`. Es JPEG, el formato que toman todos los chats. También la guarda `pnpm card`.
+
+WhatsApp guarda la vista previa de un link que ya vio. Para ver la nueva antes, se le agrega algo al final de la dirección, como `?v=2`.
 
 ## Armar entre varios
 
@@ -245,9 +351,50 @@ sequenceDiagram
     S-->>M: 409, ya lo puso Juan
     M->>S: Meto pólvora
     S-->>M: Sumada
-    J->>S: ¿Hay algo nuevo? (cada 15 segundos)
+    J->>S: ¿Hay algo nuevo? (al volver a la página)
     S-->>J: La pólvora de María
 ```
+
+## Lo que llegó mientras no estabas
+
+El teléfono guarda un solo número: el del último aporte que mostró. Con eso arma al viejo como lo vio la última vez, y lo nuevo le cae encima.
+
+```mermaid
+flowchart LR
+    A["Lo que responde el servidor"] --> B{"¿Su número es mayor que el guardado?"}
+    B -->|"No"| C["Ya lo lleva puesto al abrir"]
+    B -->|"Sí"| D["Cae sobre él, con su aviso"]
+    D --> E["El teléfono guarda ese número"]
+```
+
+- **Hasta tres cosas caen una por una**, cada 3 segundos. Si son más, caen juntas con un solo aviso. Un toque las trae todas, y nada de esto impide poner algo.
+- **La primera visita no trae novedades**, y tampoco si el teléfono no deja guardar: el viejo sale como está.
+- **Con menos movimiento** en los ajustes del teléfono, sale completo y solo llega el aviso. A la medianoche ya no cae nada.
+- **Todo lo nuevo llega por `land()`**, en `src/viejo-page/arrivals.ts`. Para que caiga de otra manera, se cambia ahí.
+
+## Cuánta gente aguanta
+
+El plan gratis de Cloudflare da [100.000 pedidos](https://developers.cloudflare.com/workers/platform/limits/#daily-requests) y [5 millones de filas leídas](https://developers.cloudflare.com/d1/platform/pricing/) al día, entre todas las páginas de la cuenta. Al acabarse, ningún viejo abre hasta las 6 de la tarde de Nicaragua. Por eso la página no pregunta cada cierto tiempo, solo cuando pasa algo:
+
+```mermaid
+flowchart LR
+    A["Abre la página"] --> P["Pregunta una vez"]
+    B["Vuelve a la página, o le vuelve la señal"] --> P
+    C["Pone o quita algo"] --> P
+    P --> Q["Muestra lo nuevo y no pregunta más"]
+```
+
+- **Dos personas con la página abierta** no ven lo que pone la otra hasta salir y volver, o hasta poner algo.
+- **Quien sale y vuelve en menos de 10 segundos** no vuelve a preguntar.
+- **Si el servidor no contesta**, el viejo y la cuenta regresiva siguen en pantalla con lo último que llegó.
+
+| Una persona | Pedidos | Filas, con 20 aportes |
+|---|---|---|
+| Abre un viejo y se queda lo que quiera | 3 | 44 |
+| Cada vez que vuelve | 1 | 22 |
+| Abre la portada | 1 | 0 |
+
+Son la página, la hora y la pregunta. Con mala señal la hora puede pedirse hasta 4 veces. Cada pregunta lee una fila por aporte y dos más, así que en viejos con más de unos 50 aportes se acaban primero las filas.
 
 ## La hora
 
@@ -257,13 +404,13 @@ El reloj de un teléfono puede estar mal, así que nadie usa `Date.now()` para s
 sequenceDiagram
     participant T as Teléfono
     participant S as Servidor
-    loop 4 veces
+    loop hasta 4 veces, o hasta que una tarde menos de 0,2 segundos
         T->>S: GET /api/time
         S-->>T: La hora, en milisegundos
     end
     Note over T: Se queda con la respuesta que menos tardó<br/>y le suma la mitad del viaje
     Note over T: Sigue contando solo, aunque muevan su reloj
-    T->>S: Al volver a la pestaña o a la conexión, pregunta otra vez
+    T->>S: Al recuperar la señal, o al volver si el teléfono durmió, pregunta otra vez
 ```
 
 | Función | Qué hace |

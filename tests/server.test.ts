@@ -1,8 +1,10 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import config from "../cloudflare.config.ts?raw";
 import map from "../fixtures/map.json";
+import { scripts } from "../package.json";
 
-// Prueba lo que sale de `astro build`, igual que lo va a servir Cloudflare
+// Tests the output of `astro build`, just as Cloudflare will serve it
 const server = createTestServer({ workers: [{ projectDir: "./" }] });
 
 beforeAll(async () => {
@@ -12,7 +14,14 @@ beforeAll(async () => {
 
 afterAll(() => server.close());
 
-it("el servidor responde", async () => {
+// With two different ids, `pnpm dev` would open a local database with no tables
+it("`pnpm dev` migrates the same database that the page opens", () => {
+  const id = config.match(/bindings\.d1\(\{[^}]*id: "([^"]+)"/)?.[1];
+  expect(id).toBeTruthy();
+  expect(scripts["db:local"]).toBe(`cf d1 migrations apply ${id} --local`);
+});
+
+it("the server responds", async () => {
   const response = await server.fetch("/api/health");
   expect(await response.json()).toEqual({ ok: true });
 });
@@ -26,12 +35,12 @@ it("serves its own time and lets nobody cache it", async () => {
   expect(response.headers.get("Cache-Control")).toBe("no-store");
 });
 
-it("el mapa sale de la base, con los mismos lugares que los datos de prueba", async () => {
+it("the map comes from the database, with the same places as the sample data", async () => {
   const response = await server.fetch("/api/map");
   expect(await response.json()).toEqual(map.map((place) => ({ ...place, gunpowder: 0 })));
 });
 
-it("la portada ya trae el texto, el logo, la cuenta y el mapa, sin esperar al 3D", async () => {
+it("the landing has the text, logo, countdown and map without waiting for the 3D", async () => {
   const html = await (await server.fetch("/")).text();
   expect(html).toContain("A las doce del 31, revientan todos.");
   expect(html.match(/data-countdown/g)).toHaveLength(2);
@@ -39,7 +48,7 @@ it("la portada ya trae el texto, el logo, la cuenta y el mapa, sin esperar al 3D
   expect(html).not.toMatch(/https?:\/\/(cdn|fonts)\./);
 });
 
-it("la portada y las páginas de prueba salen como archivos", async () => {
+it("the landing and the demo pages are served as files", async () => {
   for (const path of ["/", "/new/", "/demo/pieces/", "/demo/burn/", "/demo/map/"]) {
     const response = await server.fetch(path);
     expect(response.status, path).toBe(200);
@@ -47,7 +56,7 @@ it("la portada y las páginas de prueba salen como archivos", async () => {
   }
 });
 
-it("una dirección que no existe muestra la página de ayuda", async () => {
+it("an unknown address shows the help page", async () => {
   const response = await server.fetch("/no-existe");
   expect(response.status).toBe(404);
   expect(await response.text()).toContain("Aquí no hay nada");

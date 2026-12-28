@@ -1,4 +1,4 @@
--- Los 15 departamentos y las 2 regiones de Nicaragua. El número es el mismo de docs/contract.md.
+-- The 15 departments and 2 regions of Nicaragua. The number is the one in docs/contract.md.
 CREATE TABLE places (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,

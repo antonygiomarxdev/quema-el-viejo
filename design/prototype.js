@@ -1,4 +1,4 @@
-/* El prototipo: seis pantallas para probar cómo se siente la web. No guarda ni manda nada */
+/* The prototype: six screens to try how the site feels. It saves and sends nothing */
 import {
   CLOTH_COLORS,
   CLOTH_NAMES,
@@ -18,7 +18,7 @@ import { MAP_DATA } from "./map-data.js";
 const $ = (q) => document.querySelector(q),
   $$ = (q) => [...document.querySelectorAll(q)];
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const MIDNIGHT = Date.UTC(2027, 0, 1, 6); // medianoche en Nicaragua
+const MIDNIGHT = Date.UTC(2027, 0, 1, 6); // midnight in Nicaragua
 const doll = {
   name: "Don Chepe",
   map: false,
@@ -42,7 +42,7 @@ const doll = {
   ],
 };
 const SIGNS = ["Me voy debiendo", "Adiós 2026", "No fui yo", "Sin rencores"];
-/* Las pestañas de Armar: qué parte escoge cada una y qué tan cerca se ve */
+/* The tabs of the build screen: which part each one picks and how close it looks */
 const TABS = {
   hat: ["Cabeza", { tall: 3.5, wide: 3.2, y: 2.35 }],
   hair: ["Barba", { tall: 3.3, wide: 3.1, y: 2.3 }],
@@ -76,7 +76,7 @@ const PLACES = {
   "Caribe Norte": 38,
   "Caribe Sur": 66,
 };
-// viejos de ejemplo para el mapa: solo la figura, nunca un nombre, un cartel ni un mensaje
+// sample viejos for the map: only the figure, never a name, a sign or a message
 const OTHERS = [
   { hat: "strawHat", hatColor: "bone", hair: "mustache", shirtColor: "jade", props: ["firecrackers"] },
   { hat: "none", hair: "longMustache", shirtColor: "indigo", props: ["glasses", "scarf"] },
@@ -105,13 +105,13 @@ let screen = "home",
 const pictures = {};
 $("#logo").innerHTML = LOGO.horizontal("currentColor", "#e0953f");
 
-/* ---------- Fotos: salen todas del mismo 3D ---------- */
+/* ---------- Photos: all from the same 3D ---------- */
 const picture = (part, piece) =>
   (pictures[part + piece] ||= scene.photo(part, piece, part === "hat" ? "bone" : "brick"));
 const tile = (k, name, src, on, many) =>
   `<button type="button" data-option="${k}" ${many ? `aria-pressed="${on}"` : `role="radio" aria-checked="${on}"`}>${src ? `<img src="${src}" alt="">` : ICONS.none}<span>${name}</span></button>`;
 
-/* ---------- Pantallas ---------- */
+/* ---------- Screens ---------- */
 const VIEWS = {
   home: () =>
     `<p id="when"></p><a class="main" href="#build">Armar mi viejo</a><a class="quiet" href="#powder">Me pasaron un link</a>`,
@@ -125,7 +125,7 @@ const VIEWS = {
             `<button type="button" data-option="${t}" role="radio" aria-checked="${doll.sign === t}"><q>${t}</q></button>`,
         ).join("")
       : list.length < 2
-        ? "" // con una sola pieza no hay nada que escoger
+        ? "" // with a single piece there is nothing to pick
         : list
             .map(([k, [n]]) =>
               tile(k, n, k !== "none" && picture(tab, k), many ? doll.props.includes(k) : doll[tab] === k, many),
@@ -197,7 +197,7 @@ function render() {
   p.innerHTML = VIEWS[screen]();
   p.scrollTop = y;
   count();
-  if (screen !== "map") scene.draw(); // las fotos usan el mismo canvas
+  if (screen !== "map") scene.draw(); // photos use the same canvas
 }
 function route() {
   const h = location.hash.slice(1);
@@ -231,7 +231,7 @@ function route() {
   render();
   map || document.hidden ? scene.stop() : scene.start();
   if (map) others();
-  else if (screen === "midnight") setTimeout(others, 900); // listas antes de la medianoche, para el mapa que sigue
+  else if (screen === "midnight") setTimeout(others, 900); // ready before midnight, for the map that follows
 }
 function setTheme(n) {
   document.documentElement.dataset.theme = n;
@@ -244,13 +244,13 @@ const dress = () => {
   render();
 };
 
-/* ---------- Retratos ---------- */
+/* ---------- Portraits ---------- */
 function portrait() {
   own ||= scene.portrait({ ...doll, sign: "", gifts: [] }, doll);
   return own;
 }
 function others() {
-  // uno a la vez, para no trabar la pantalla
+  // one at a time, so the screen never freezes
   const i = OTHERS.findIndex((_, k) => !pictures["other" + k]);
   if (i < 0 || !["map", "midnight"].includes(screen) || burned || timers.length) return;
   pictures["other" + i] = scene.portrait(
@@ -263,7 +263,7 @@ function others() {
   setTimeout(others, screen === "midnight" ? 500 : 60);
 }
 
-/* ---------- Mapa ---------- */
+/* ---------- Map ---------- */
 function drawMap() {
   const side = {
     Managua: [-22, -18, "end"],
@@ -337,7 +337,7 @@ function burnMap() {
   for (let i = 0; i < 7; i++) timers.push(setTimeout(() => playSound(i % 3 ? "pop" : "burst"), i * 320));
 }
 
-/* ---------- Las doce ---------- */
+/* ---------- Midnight ---------- */
 let timers = [];
 function midnight() {
   if (burned) return;
@@ -389,7 +389,7 @@ function explode() {
   });
 }
 
-/* ---------- Toques ---------- */
+/* ---------- Taps ---------- */
 const DO = {
   add: () => {
     const what = $("#what").value.trim(),
@@ -447,7 +447,7 @@ $("#panel").onclick = (e) => {
     powder = d.option;
     render();
     $(`[data-option="${powder}"]`).focus({ preventScroll: true });
-    return scene.show(powder, playSound); // para ver lo que hace antes de meterla
+    return scene.show(powder, playSound); // to see what it does before adding it
   }
   if (tab === "props")
     doll.props = doll.props.includes(d.option) ? doll.props.filter((x) => x !== d.option) : [...doll.props, d.option];
@@ -507,7 +507,7 @@ addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () =>
   document.hidden || screen === "map" ? scene.stop() : scene.start(),
 );
-document.fonts.load('40px "Bagel Fat One"').catch(() => {}); // la cuenta regresiva
+document.fonts.load('40px "Bagel Fat One"').catch(() => {}); // the countdown
 document.fonts
   .load('40px "Permanent Marker"')
   .catch(() => {})

@@ -6,7 +6,7 @@ import { LIMITS } from "../contract";
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Armar un viejo" description="Armalo con tu gente. A las doce del 31, revientan todos.">
+<Base title="Armar un viejo" description="Armalo con tu gente. A las doce del 31, revientan todos." listed>
   <main class="new">
     <a class="home" href="/" aria-label="Quemá el Viejo, inicio" set:html={LOGO.horizontal()} />
     <form id="new">
@@ -15,7 +15,7 @@ import Base from "../layouts/Base.astro";
       <label>Una frase, si querés<input name="phrase" maxlength={LIMITS.phrase} placeholder="Que se lleve las deudas y los lunes" autocomplete="off" /></label>
       <button class="primary">Empezar a armarlo</button>
       <p id="status" class="hint" role="status"></p>
-      <p class="hint">Solo lo ve quien tenga el link. No hace falta cuenta.</p>
+      <p class="hint">Solo lo ve la gente que vos invités. No hay que crear cuenta.</p>
     </form>
   </main>
 </Base>

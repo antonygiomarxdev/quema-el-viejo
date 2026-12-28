@@ -3,24 +3,38 @@ import "../../../design/styles.css";
 import "../../viejo-page/viejo.css";
 import "../../viejo-page/builder.css";
 import Countdown from "../../landing/Countdown.astro";
+import Poster from "../../landing/Poster.astro";
 import Base from "../../layouts/Base.astro";
-import { findViejo, hasBurned } from "../../server/viejos";
+import { describe, pictureOf } from "../../server/preview";
+import { findViejo, hasBurned, isHidden } from "../../server/viejos";
 
 export const prerender = false;
 
 const viejo = await findViejo(Astro.params.id);
+const burned = Boolean(viejo && hasBurned(viejo.burnsAt));
 if (viejo) Astro.response.headers.set("Cache-Control", "public, max-age=60");
-else Astro.response.status = 404;
+const hidden = !viejo && (await isHidden(Astro.params.id));
+if (!viejo) {
+  Astro.response.status = hidden ? 410 : 404;
+  // It may come back at any moment
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
 ---
 
 {viejo ? (
-  <Base title={viejo.name} description="Se quema a las doce del 31, a la misma hora para todos.">
+  <Base
+    title={viejo.name}
+    description={describe(viejo, burned)}
+    picture={{ src: pictureOf(viejo), alt: `${viejo.name}, sentado en la acera con lo que le han puesto` }}
+  >
     <main class="viejo">
       <header>
         <h1>{viejo.name}</h1>
         {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
       </header>
-      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(hasBurned(viejo.burnsAt))}></div>
+      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(burned)}>
+        <Poster name="sidewalk" />
+      </div>
       <footer>
         <Countdown />
         <p class="hint">Se quema a la medianoche de Nicaragua.</p>
@@ -31,9 +45,24 @@ else Astro.response.status = 404;
       <div class="while-building"><Countdown /></div>
       <section id="pieces"></section>
       <section id="care" class="care"></section>
+      <section id="report" class="care" data-id={viejo.id}></section>
     </div>
     <script>
       import "../../viejo-page/main";
+    </script>
+    <script>
+      import "../../viejo-page/report";
+    </script>
+  </Base>
+) : hidden ? (
+  <Base title="No está a la vista">
+    <main class="not-found">
+      <h1>Este viejo no está a la vista</h1>
+      <p>Lo ocultamos porque tenía algo que no va aquí. Podés <a href="/new/">armar otro</a> o <a href="/">volver al inicio</a>.</p>
+      <section id="erase" class="care" data-id={Astro.params.id}></section>
+    </main>
+    <script>
+      import "../../viejo-page/hidden";
     </script>
   </Base>
 ) : (

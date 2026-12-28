@@ -1,0 +1,28 @@
+---
+import "../../../design/styles.css";
+import Page from "../../layouts/Page.astro";
+---
+
+<Page title="La imagen al compartir">
+  <h1>La imagen al compartir</h1>
+  <p class="note">
+    La que sale al pegar el link de un viejo en un chat. El servidor la arma con las capas de <code>public/card</code>,
+    según lo que lleve cada quien, y <code>pnpm card</code> las vuelve a cortar.
+  </p>
+  <p id="log" role="status"></p>
+  <div id="cards"></div>
+  <pre id="data" hidden></pre>
+</Page>
+
+<script>
+  import "../../demo/card";
+</script>
+
+<style is:global>
+  #cards :is(img, canvas) {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1rem;
+    border-radius: var(--radius);
+  }
+</style>

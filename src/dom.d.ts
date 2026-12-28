@@ -1,4 +1,4 @@
-// Los tipos de Cloudflare traen su propio `Element` y tapan estos métodos del navegador.
+// The Cloudflare types bring their own `Element` and hide these browser methods.
 interface Element {
   append(...nodes: (Node | string)[]): void;
   prepend(...nodes: (Node | string)[]): void;

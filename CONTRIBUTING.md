@@ -12,6 +12,8 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Mandar tu parte](#mandar-tu-parte)
 - [Cómo se acepta un cambio](#cómo-se-acepta-un-cambio)
 - [Sacar una versión](#sacar-una-versión)
+- [Publicar la página](#publicar-la-página)
+- [Dar permiso para ocultar viejos](#dar-permiso-para-ocultar-viejos)
 - [Reglas para todos](#reglas-para-todos)
 - [Documentos del producto](#documentos-del-producto)
 
@@ -34,6 +36,7 @@ Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el 
 | `difficulty: easy`, `medium`, `hard` | Cuánto cuesta para quien ya conoce el tema |
 | `type: ...` | De qué es: `code`, `design`, `art` (dibujo), `animation`, `copy` (textos), `sound` o `testing` |
 | `ready` | No espera a nadie: se puede empezar ya |
+| `in progress` | Alguien ya la está haciendo |
 | `core` | La lleva quien mantiene el proyecto |
 | `no code` | No hace falta saber código |
 | `blocked: design system`, `blocked: other task` | Todavía no se puede terminar |
@@ -60,6 +63,8 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 | Página | Para qué |
 |---|---|
 | `/demo/pieces` | Ver cada pieza y ponérsela al viejo |
+| `/demo/photos` | Las fotos de la portada y de las piezas, que guarda `pnpm photos` |
+| `/demo/card` | La imagen que sale al compartir un viejo. Las capas las guarda `pnpm card` |
 | `/demo/burn` | Mover la explosión con una barra |
 | `/demo/map` | Probar el mapa con datos inventados |
 
@@ -69,6 +74,7 @@ La página está hecha con [Astro](https://docs.astro.build/es/getting-started/)
 
 - **Una página:** un archivo `.astro` en `src/pages/`. Se genera al construir y sale como archivo.
 - **Una ruta de la API:** un archivo `.ts` en `src/pages/api/`, con `export const prerender = false`. La base se usa con `env.DB`, como en `src/pages/api/map.ts`.
+- **Una página que se arma al pedirla:** igual, con `export const prerender = false`. Si no va dentro de `/v/` ni de `/api/`, agregá su dirección en `runWorkerFirst`, en `cloudflare.config.ts`. Si no, el navegador recibe la página de 404.
 - **Un cambio en la base:** un archivo nuevo en `migrations/`, con el número que sigue. Los que ya están no se tocan.
 - **Una pieza del viejo:** una función en `PIECES`, dentro de `design/doll/pieces.js`. Copiá una parecida y cambiala. En [`design/`](design/README.md) está cómo verla.
 - **Lo que corre en el teléfono:** TypeScript en `src/`, y la página lo carga con un `<script>`.
@@ -198,6 +204,63 @@ Esto lo hace quien mantiene el proyecto.
 4. Abrí otro de `main` a `develop`, también con **Create a merge commit**, para que las dos ramas sigan juntas.
 
 Nada se publica en npm: Changesets aquí solo lleva la versión y la lista de cambios.
+
+## Publicar la página
+
+Esto también lo hace quien mantiene el proyecto, porque usa su cuenta de Cloudflare. Para ayudar no hace falta: `pnpm dev` y las pruebas usan una base en tu computadora y nunca tocan la publicada.
+
+```mermaid
+flowchart LR
+    A["cf auth login"] --> B["Migrar la base"]
+    B --> C["pnpm build"]
+    C --> D["cf deploy --prebuilt"]
+    D --> E["Probar en un teléfono"]
+```
+
+1. Entrá a Cloudflare, solo la primera vez:
+
+   ```bash
+   pnpm exec cf auth login
+   ```
+
+2. Si hay archivos nuevos en `migrations/`, aplicalos a la base publicada. Es el mismo comando de `db:local`, pero sin `--local`:
+
+   ```bash
+   pnpm exec cf d1 migrations apply 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd
+   ```
+
+3. Construí la página y subila:
+
+   ```bash
+   pnpm build
+   pnpm exec cf deploy --prebuilt
+   ```
+
+4. Abrí [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) en un teléfono, creá un viejo y entrá con sus dos links.
+
+El `id` de la base está en `cloudflare.config.ts` y en `db:local`, dentro de `package.json`, y tiene que ser el mismo en los dos. No es una clave: sin la cuenta no abre nada. Las claves nunca van en el repo.
+
+La dirección está en `domains`, también en `cloudflare.config.ts`. `workersDev: false` y `previewUrls: false` apagan las otras direcciones que da Cloudflare, para que haya una sola.
+
+Si querés publicar tu propia copia:
+
+- **Base:** creá la tuya en D1 y poné su `id` en los dos lugares.
+- **Dirección:** cambiá `domains` por un dominio que esté en tu cuenta. Si no tenés, borrá `domains` y poné `workersDev: true`: Cloudflare te da una dirección gratis.
+
+## Dar permiso para ocultar viejos
+
+Los reportes se deciden en `/moderate`, desde un teléfono con permiso. Lo da solo quien mantiene el proyecto, con su cuenta de Cloudflare. No anotés un código si no sabés de quién es el teléfono:
+
+1. En ese teléfono, abrí [quema-el-viejo.antonygiomarx.dev/moderate](https://quema-el-viejo.antonygiomarx.dev/moderate) y tocá **Copiar el código de este teléfono**. No es una clave, así que se puede mandar por un chat.
+2. Anotalo en la base publicada, con un nombre que no se repita. Ese nombre queda en cada decisión:
+
+   ```bash
+   pnpm exec cf d1 query 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd --sql "INSERT INTO moderators VALUES ('CODIGO', 'Teléfono de Antony')"
+   ```
+
+3. En el teléfono, tocá **Ya me dieron permiso**.
+
+Si el teléfono se pierde, quitale el permiso con `DELETE FROM moderators WHERE name = 'Teléfono de Antony'`. Si se borran los datos del navegador, el teléfono hace una llave nueva y hay que anotar su código otra vez.
 
 ## Reglas para todos
 

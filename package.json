@@ -1,6 +1,6 @@
 {
   "name": "quema-el-viejo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Armá tu año viejo, solo o con tu familia, y quemalo a la medianoche del 31",
@@ -15,12 +15,14 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "pnpm db:local && astro dev",
-    "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
+    "db:local": "cf d1 migrations apply 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd --local",
     "build": "astro build",
     "typecheck": "astro sync && astro check",
     "lint": "biome check --diagnostic-level=error .",
     "format": "biome check --write .",
     "test": "astro build && vitest run",
+    "photos": "node scripts/photos.mjs",
+    "card": "node scripts/card.mjs",
     "changeset": "changeset",
     "release:version": "changeset version && node scripts/changelog.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test"

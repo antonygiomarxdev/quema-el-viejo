@@ -23,7 +23,7 @@ if (slot && gallery && colors) {
     colors.append(option);
   }
   const doll = toDoll(viejo.contributions as Contribution[]);
-  const scene = mountDoll(slot, doll);
+  const scene = await mountDoll(slot, doll);
   const studio = createScene(document.createElement("canvas"), { photo: 1 });
 
   const addGroup = (title: string, entries: { label: string; photo: string | null; onPick: () => void }[]) => {

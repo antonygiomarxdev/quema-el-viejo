@@ -30,5 +30,6 @@ Aceptada el 27 de diciembre de 2026, por el camino corto. Las reglas de las rama
 
 Short path: .github/workflows/tag.yml
 Short path: .github/workflows/ci.yml
+Short path: .github/workflows/title.yml
 Short path: scripts/changelog.mjs
 Short path: .changeset/changelog.mjs

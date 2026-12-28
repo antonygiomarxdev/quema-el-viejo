@@ -1,13 +1,13 @@
-/* Las formas básicas y el acabado. Con esto se hacen todas las piezas del viejo y toda la pólvora */
+/* The basic shapes and the finish. Every piece of the viejo and all the gunpowder are made with these */
 import * as THREE from "three";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mix = (a, b, t) => a + (b - a) * t;
 const both = (f) => [...f(-1), ...f(1)];
 
-/* ---------- Formas ---------- */
+/* ---------- Shapes ---------- */
 
-/* Suaviza un perfil de puntos [x, y] */
+/* Smooths a profile of [x, y] points */
 const round = (pts, n = 7) =>
   new THREE.CatmullRomCurve3(
     pts.map(([x, y]) => V(x, y, 0)),
@@ -16,10 +16,10 @@ const round = (pts, n = 7) =>
   )
     .getPoints((pts.length - 1) * n)
     .map((p) => new THREE.Vector2(Math.max(0.0001, p.x), p.y));
-// Cuántos lados tiene todo: con menos pesa menos, hasta que el borde se ve con esquinas
+// How many sides everything has: fewer weigh less, until corners show on the edge
 const FINE = 0.86;
 const sides = (n) => Math.max(5, Math.round(n * FINE));
-/* Una pieza torneada: el perfil gira alrededor del eje */
+/* A turned piece: the profile spins around the axis */
 const turned = (pts, m, n = 72) => part(new THREE.LatheGeometry(round(pts, 6), sides(n)), m);
 function part(g, m, x = 0, y = 0, z = 0) {
   const o = new THREE.Mesh(g, m);
@@ -27,13 +27,13 @@ function part(g, m, x = 0, y = 0, z = 0) {
   o.castShadow = o.receiveShadow = true;
   return o;
 }
-/* Una bola, que se estira con `s` */
+/* A ball, stretched with `s` */
 const ball = (r, m, x, y, z, s = [1, 1, 1], n = 28) => {
   const o = part(new THREE.SphereGeometry(r, sides(n), sides(n * 0.7)), m, x, y, z);
   o.scale.set(...s);
   return o;
 };
-/* Una extremidad: un tubo que cambia de grosor en el camino y termina redondo */
+/* A limb: a tube that changes thickness along the way and ends round */
 function limb(pts, radii, m, o = {}) {
   const seg = sides(o.seg || 32),
     rad = sides(o.rad || 18),
@@ -74,9 +74,9 @@ function limb(pts, radii, m, o = {}) {
   return part(g, m);
 }
 
-/* ---------- Acabado ---------- */
+/* ---------- Finish ---------- */
 
-/* Cada color se hace una sola vez y todas las piezas lo comparten. `lines` es para piezas repetidas, `two` se ve por los dos lados */
+/* Each color is made once and shared by every piece. `lines` is for repeated pieces, `two` shows on both sides */
 const store = {};
 const satin = (color, r = 0.42, metal = 0, more = "") =>
   (store[dye(color) + r + metal + more] ||= new THREE.MeshStandardMaterial({
@@ -93,7 +93,7 @@ const SKIN = "#cf9a72",
   WHITE = "#f4eee0",
   RED = "#a8332a";
 
-/* Un aro dorado y una mecha, para la pólvora */
+/* A gold ring and a fuse, for the gunpowder */
 const ring = (r, y) => {
   const o = part(new THREE.TorusGeometry(r, 0.011, 8, 48), gold(), 0, y, 0);
   o.rotation.x = Math.PI / 2;
@@ -111,7 +111,7 @@ const wick = (y) =>
     { rad: 8, seg: 12 },
   );
 
-/* Los colores a elegir en sombrero, camisa y pantalón */
+/* The colors to choose from for hat, shirt and pants */
 export const DYES = {
   brick: "#a2483b",
   ochre: "#b98338",
@@ -131,7 +131,7 @@ export const CLOTH_NAMES = {
   bone: "Hueso",
 };
 export const CLOTH_COLORS = Object.keys(DYES);
-/* Acepta un nombre de DYES o un color */
+/* Takes a name from DYES or a color */
 const dye = (color) => DYES[color] || color;
 
 export {

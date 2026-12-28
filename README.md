@@ -13,7 +13,7 @@ En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el 
 
 [Cómo funciona](#cómo-funciona) · [Quiero ayudar](#quiero-ayudar) · [Correrlo en tu computadora](#correrlo-en-tu-computadora) · [Cómo está hecho](#cómo-está-hecho) · [Preguntas](#preguntas)
 
-> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Hoy existen la base, la portada y el sistema de diseño. Falta poder armar un viejo y quemarlo.
+> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Ya se puede [crear un viejo](https://quema-el-viejo.antonygiomarx.dev) y armarlo entre varios, y todos ven la misma cuenta regresiva. Falta que reviente a la medianoche, y probarlo en muchos teléfonos.
 
 ## Cómo funciona
 
@@ -41,28 +41,26 @@ Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un telé
 1. Leé [cómo participar](CONTRIBUTING.md). Toma dos minutos.
 2. Elegí una [tarea que se puede empezar ya](https://github.com/antonygiomarxdev/quema-el-viejo/issues?q=is%3Aissue+is%3Aopen+label%3Aready) y comentá "la tomo".
 
-### Lo primero: cómo se ve
+### Lo que más ayuda ahora
 
-El logo, el design system y la landing marcan la línea para todo lo demás. Ya están hechos, en [`design/`](design/README.md), así que estas tres no hace falta tomarlas.
+| Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
+|---|---|---|---|---|
+| [Probarlo en tu teléfono](https://github.com/antonygiomarxdev/quema-el-viejo/issues/22) | Alta | Fácil | Nada en especial | Miércoles 30 |
 
-| Tarea | Prioridad |
-|---|---|
-| [Design system y el viejo en 3D](https://github.com/antonygiomarxdev/quema-el-viejo/issues/1) | Crítica |
-| [Logo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/26) | Crítica |
-| [Landing](https://github.com/antonygiomarxdev/quema-el-viejo/issues/27) | Crítica |
+La página ya está en [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev), y casi todo se probó solo en una computadora.
 
 ### Se puede empezar ya
 
 | Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
 |---|---|---|---|---|
-| [La explosión, igual en todos los teléfonos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | JavaScript y animación | Martes 29 |
-| [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | Alta | Fácil | TypeScript | Lunes 28 |
 | [Los textos de la página](https://github.com/antonygiomarxdev/quema-el-viejo/issues/7) | Alta | Fácil | Escribir | Martes 29 |
-| [El mapa por departamento](https://github.com/antonygiomarxdev/quema-el-viejo/issues/5) | Media | Media | SVG | Martes 29 |
 | [Guion de la prueba de carga](https://github.com/antonygiomarxdev/quema-el-viejo/issues/9) | Alta | Media | k6 o algo parecido | Miércoles 30 |
+| [El mapa por departamento](https://github.com/antonygiomarxdev/quema-el-viejo/issues/5) | Media | Media | SVG | Martes 29 |
+| [El mapa revienta a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/20) | Media | Media | Canvas o animación | Miércoles 30 |
+| [Que lo pueda usar cualquiera](https://github.com/antonygiomarxdev/quema-el-viejo/issues/21) | Media | Media | Accesibilidad web | Miércoles 30 |
 | [Grabar pólvora de aquí](https://github.com/antonygiomarxdev/quema-el-viejo/issues/8) | Baja | Media | Grabar con un teléfono | Miércoles 30 |
 
-### Piezas y pantallas
+### Piezas para el viejo
 
 El viejo ya está en 3D, así que podés empezar. Si dibujás, mandá tu dibujo en la tarea y alguien lo pasa a 3D.
 
@@ -71,8 +69,17 @@ El viejo ya está en 3D, así que podés empezar. Si dibujás, mandá tu dibujo 
 | [5 caras](https://github.com/antonygiomarxdev/quema-el-viejo/issues/10), [5 sombreros](https://github.com/antonygiomarxdev/quema-el-viejo/issues/11) y [5 camisas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/12) | Alta | Media | Lunes 28 |
 | [4 pantalones y zapatos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/13) | Alta | Media | Martes 29 |
 | [6 accesorios](https://github.com/antonygiomarxdev/quema-el-viejo/issues/14) | Media | Media | Martes 29 |
-| [La imagen que sale al compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Alta | Fácil | Lunes 28 |
-| [La pantalla de cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) | Alta | Media | Martes 29 |
+
+### Ya tienen dueño
+
+Estas no hace falta tomarlas.
+
+| Tarea | Cómo va |
+|---|---|
+| [La explosión a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4), [las cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) y [las mariposas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/48), la pólvora que falta | En camino |
+| [Crear un viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/17), [armarlo en grupo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/18) y [la pantalla para armarlo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/19) | Publicado. Falta probarlo en teléfonos |
+| [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | En revisión |
+| [La vista previa al compartir el link](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Publicada. Falta que salga bien en WhatsApp |
 
 Todas, con su prioridad y su dificultad, están en [las tareas del repo](https://github.com/antonygiomarxdev/quema-el-viejo/issues). Las que dicen `core` las lleva quien mantiene el proyecto.
 
@@ -99,7 +106,7 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 
 Si vas a mandar cambios, cloná tu fork en vez de este repo. [Ahí te decimos cómo](CONTRIBUTING.md#mandar-tu-parte).
 
-Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`.
+Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`. Si algo va lento, agregale `?fps` a la dirección y salen los números.
 
 ## Cómo está hecho
 
@@ -122,7 +129,7 @@ flowchart TB
     W --> B
 ```
 
-La portada y las páginas fijas se generan una sola vez y salen como archivos, que no gastan la cuota del servidor. Solo la página de cada viejo y la API se arman al pedirlas. No hay cuentas: quien crea un viejo recibe un código privado, y los demás entran con el link de armar o el de ver.
+La portada y las páginas fijas se generan una sola vez y salen como archivos, que no gastan la cuota del servidor. Solo la página de cada viejo y la API se arman al pedirlas. No hay cuentas: el teléfono de quien crea un viejo guarda sus llaves, y los demás entran con el link de armar o el de ver.
 
 | Carpeta | Qué hay |
 |---|---|

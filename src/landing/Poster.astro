@@ -1,0 +1,40 @@
+---
+interface Props {
+  /** `hero` is the viejo of the landing, and `sidewalk` is the empty place, for when we don't know how he looks. */
+  name: "hero" | "sidewalk";
+}
+
+/** The still picture that waits for the 3D, in the same place. `pnpm photos` takes it. */
+const files = import.meta.glob<string>("../photos/landing/{hero,sidewalk}.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const src = files[`../photos/landing/${Astro.props.name}.webp`];
+if (!src) throw new Error("There is no picture to wait with. Run pnpm photos.");
+---
+
+<img class="poster" {src} alt="" width="950" height="1040" fetchpriority="high" decoding="async" />
+
+<style is:global>
+  /* The picture shows an eighth more on each side than the scene, so it needs that much more room */
+  .poster {
+    position: absolute;
+    inset: -12.5%;
+    width: 125%;
+    max-width: none;
+    height: 125%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  :has(> .poster) {
+    overflow: clip;
+  }
+  .poster ~ canvas {
+    opacity: 0;
+  }
+  .poster ~ canvas.shown {
+    opacity: 1;
+    transition: opacity 0.4s;
+  }
+</style>

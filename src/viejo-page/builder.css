@@ -7,14 +7,14 @@
   gap: 5px;
   width: 100%;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 16px;
   text-align: left;
 }
 :is(.builder, .care, .new) :is(input:not([type="radio"], [type="checkbox"]), select) {
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--soft); /* the edge of a field has to be easy to see */
   border-radius: var(--radius);
   background: transparent;
   color: var(--text);
@@ -55,18 +55,24 @@ body:not(.building) .while-building {
   width: 100%;
   padding: 0 20px;
 }
+.guide {
+  max-width: 34ch;
+  text-wrap: balance;
+}
+/* All the parts in sight: nobody has to find out that a row slides */
 .tabs {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
   width: 100%;
-  padding: 0 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding: 0 12px;
 }
 .tabs button {
-  flex: none;
+  position: relative;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0 5px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
@@ -82,14 +88,14 @@ body:not(.building) .while-building {
 .tabs :focus-visible {
   outline-offset: -3px;
 }
+/* Already on him */
 .tabs .done {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--ember);
-  vertical-align: middle;
+  position: absolute;
+  top: 3px;
+  right: -3px;
+  color: var(--ember);
+  font-size: 13px;
+  line-height: 1;
 }
 .panel {
   display: grid;
@@ -118,7 +124,7 @@ body:not(.building) .while-building {
   padding: 6px 3px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.15;
   text-align: center;
   cursor: pointer;
@@ -173,11 +179,14 @@ body:not(.building) .while-building {
 .dots input:focus-visible {
   outline-offset: 0;
 }
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 8px;
-  width: 100%;
+.signed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .taken {
   min-height: 92px;
@@ -185,13 +194,18 @@ body:not(.building) .while-building {
   place-items: center;
   overflow-wrap: anywhere;
 }
-.builder .links {
+.copy {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  justify-items: center;
   gap: 8px;
+  text-align: center;
 }
-.links .secondary {
-  padding: 0 10px;
+.builder .copy .secondary {
+  width: min(100%, 340px);
+  border-color: var(--text);
+}
+.copy :empty:not(input) {
+  display: none;
 }
 
 /* Below the fold */
@@ -221,12 +235,12 @@ body:not(.building) .while-building {
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-:is(.pieces, .options, .switch) small {
+:is(.pieces, .panel, .switch) small {
   display: block;
   color: var(--soft);
-  font-size: 13px;
+  font-size: 15px;
 }
-.pieces .text-link {
+:is(.pieces, .signed) .text-link {
   flex: none;
   padding: 0 4px;
   border: 0;
@@ -238,15 +252,31 @@ body:not(.building) .while-building {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-}
-.care code {
-  font-size: 17px;
-  overflow-wrap: anywhere;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
 }
 .care summary {
-  min-height: 44px;
+  padding: 12px 0;
   color: var(--soft);
   cursor: pointer;
+}
+.care:empty {
+  display: none;
+}
+.reasons {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.option {
+  display: grid;
+  gap: 10px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.option .copy {
+  justify-items: stretch;
+  text-align: left;
 }
 .care form {
   display: grid;
@@ -265,6 +295,16 @@ body:not(.building) .while-building {
   height: 22px;
   margin: 0;
   accent-color: var(--brick);
+}
+
+.pieces .tag {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ember);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Creating one */

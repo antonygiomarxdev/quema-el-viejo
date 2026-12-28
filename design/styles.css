@@ -1,4 +1,4 @@
-/* Los controles y las secciones que comparten la portada y las páginas de prueba. Los colores salen de tokens.css */
+/* The controls and sections shared by the landing and the demo pages. Colors come from tokens.css */
 * {
   box-sizing: border-box;
 }
@@ -31,7 +31,7 @@ img {
   outline-offset: 3px;
 }
 
-/* Botones: uno principal por pantalla */
+/* Buttons: one primary per screen */
 .primary,
 .secondary {
   min-height: 52px;
@@ -71,7 +71,7 @@ img {
   font-size: 15px;
 }
 
-/* El logo */
+/* The logo */
 .logo {
   display: block;
   width: 100%;
@@ -79,7 +79,7 @@ img {
   overflow: visible;
 }
 
-/* La cuenta regresiva: cada cifra tiene su ancho, para que no brinque */
+/* The countdown: every digit has a fixed width, so it never jumps */
 .countdown {
   display: flex;
   justify-content: center;
@@ -102,7 +102,7 @@ img {
   text-align: center;
 }
 
-/* El mapa */
+/* The map */
 .map {
   height: 100%;
 }

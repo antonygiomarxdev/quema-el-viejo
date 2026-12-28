@@ -94,7 +94,7 @@ describe("building together", () => {
 
   it("stores only what belongs to each part", async () => {
     const viejo = await create();
-    await add(viejo, { ...HAT, text: "no va", message: "tampoco", viejo_id: "otro", n: 7 });
+    await add(viejo, { ...HAT, text: "no va", viejo_id: "otro", n: 7 });
     expect((await look(viejo)).contributions).toEqual([{ n: expect.any(Number), ...HAT }]);
   });
 
@@ -121,7 +121,7 @@ describe("building together", () => {
   });
 });
 
-describe("messages", () => {
+describe("wishes", () => {
   it("nobody can read them before midnight, not even the owner", async () => {
     const viejo = await create();
     const added = await add(viejo, POWDER_WITH_MESSAGE);
@@ -136,6 +136,14 @@ describe("messages", () => {
     ];
     for (const answer of answers) expect(answer).not.toContain("deudas");
     expect((await look(viejo)).contributions[0], "says that one is sealed").toMatchObject({ message: null });
+  });
+
+  it("one can come with any part, and stays sealed too", async () => {
+    const viejo = await create();
+    await add(viejo, { ...HAT, message: "Salud para todos" });
+    expect((await look(viejo)).contributions).toEqual([{ n: expect.any(Number), ...HAT, message: null }]);
+    await burnNow(viejo);
+    expect((await look(viejo)).contributions).toMatchObject([{ message: "Salud para todos" }]);
   });
 
   it("after midnight the link reads them, and nothing else can be added", async () => {

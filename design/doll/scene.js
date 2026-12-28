@@ -1,6 +1,7 @@
-/* El viejo en 3D: lo viste, lo alumbra y lo hace explotar. Las piezas están en pieces.js y la pólvora en powder.js */
+/* The viejo in 3D: dresses him, lights him and blows him up. Pieces are in pieces.js and gunpowder in powder.js */
 import * as THREE from "three";
 import { Effects } from "./effects.js";
+import { Motion } from "./motion.js";
 import { BACK, build, DRAPE, gloves, HAT_Y, HEAD, head, sign, straw, stuffing, torso } from "./pieces.js";
 import { byWeight, POWDER } from "./powder.js";
 import { both, mix, part, satin, store, turned, V } from "./shapes.js";
@@ -30,7 +31,7 @@ export const LIGHTS = {
   },
 };
 
-/* Dónde se para cada pólvora a su alrededor */
+/* Where each gunpowder stands around him */
 const SPOTS = [
   [-1.5, 0.1],
   [1.5, 0.0],
@@ -49,10 +50,10 @@ const SPOTS = [
   [0, -1.72],
   [1.28, 0.95],
 ];
-/* Cuánta pólvora le cabe a la vista. Después de esta ya no se ve, pero igual truena */
+/* How much gunpowder fits in view. Past this it can't be seen, but still goes off */
 export const FULL = SPOTS.length;
 
-/* Dónde se apoya cada parte, para la sombra de contacto: [x, y, z, radio] */
+/* Where each part rests, for the contact shadow: [x, y, z, radius] */
 const CONTACT = [
   [0, 0.95, BACK, 0.9],
   [0, 1.55, BACK, 0.78],
@@ -67,7 +68,7 @@ const CONTACT = [
   [0, 3.3, BACK + 0.05, 0.5],
 ];
 
-/* Cómo vuela cada pieza al explotar: hacia afuera, hacia arriba y cuánto gira */
+/* How each piece flies in the explosion: outwards, upwards and how much it spins */
 const FLIGHT = {
   cloth: [3.6, 4.4, 3.4],
   sleeve: [4.6, 5.2, 6],
@@ -79,7 +80,7 @@ const FLIGHT = {
   prop: [3, 5.6, 5],
 };
 
-/* Quita algo de la escena y suelta su memoria */
+/* Removes something from the scene and frees its memory */
 function free(o) {
   o.traverse((x) => {
     x.geometry?.dispose();
@@ -88,43 +89,53 @@ function free(o) {
   o.removeFromParent();
 }
 
-/* Sombra de contacto: se calcula una vez por vértice contra unas bolas, y dibujarla no cuesta nada */
+/* Contact shadow: computed once per vertex against a few balls, and free to draw */
 function shade(root, balls) {
-  const p = V(),
-    n = V(),
-    to = V(),
-    nm = new THREE.Matrix3();
+  const nm = new THREE.Matrix3();
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.userData.plain) return;
     const g = o.geometry,
-      a = g.attributes.position,
-      b = g.attributes.normal,
+      a = g.attributes.position.array,
+      b = g.attributes.normal.array,
       old = g.attributes.color,
-      c = old ? old.array : new Float32Array(a.count * 3);
-    nm.getNormalMatrix(o.matrixWorld);
-    for (let i = 0; i < a.count; i++) {
-      p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
-      n.fromBufferAttribute(b, i).applyMatrix3(nm).normalize();
-      let k = 1;
-      for (const [x, y, z, r] of balls) {
-        to.set(x, y, z).sub(p);
-        const l = to.length(),
-          h = l / r;
-        if (h < 1.03) continue;
-        k *= 1 - (Math.max(0, n.dot(to) / l) / (h * h)) * 0.85;
+      c = old ? old.array : new Float32Array(a.length),
+      e = o.matrixWorld.elements,
+      m = nm.getNormalMatrix(o.matrixWorld).elements;
+    for (let i = 0; i < a.length; i += 3) {
+      const x = e[0] * a[i] + e[4] * a[i + 1] + e[8] * a[i + 2] + e[12],
+        y = e[1] * a[i] + e[5] * a[i + 1] + e[9] * a[i + 2] + e[13],
+        z = e[2] * a[i] + e[6] * a[i + 1] + e[10] * a[i + 2] + e[14];
+      let u = m[0] * b[i] + m[3] * b[i + 1] + m[6] * b[i + 2],
+        v = m[1] * b[i] + m[4] * b[i + 1] + m[7] * b[i + 2],
+        w = m[2] * b[i] + m[5] * b[i + 1] + m[8] * b[i + 2],
+        k = 1;
+      const long = Math.sqrt(u * u + v * v + w * w) || 1;
+      u /= long;
+      v /= long;
+      w /= long;
+      for (let j = 0; j < balls.length; j++) {
+        const q = balls[j],
+          dx = q[0] - x,
+          dy = q[1] - y,
+          dz = q[2] - z,
+          facing = u * dx + v * dy + w * dz;
+        if (facing <= 0) continue;
+        const l = Math.sqrt(dx * dx + dy * dy + dz * dz),
+          h = l / q[3];
+        if (h >= 1.03) k *= 1 - (facing / l / (h * h)) * 0.85;
       }
-      k *= 1 - 0.5 * Math.max(0, -n.y * 0.5 + 0.3) * Math.max(0, 1 - p.y / 0.7);
-      c[i * 3] = k ** 0.85;
-      c[i * 3 + 1] = k ** 1.05;
-      c[i * 3 + 2] = k ** 1.12;
+      k *= 1 - 0.5 * Math.max(0, -v * 0.5 + 0.3) * Math.max(0, 1 - y / 0.7);
+      c[i] = k ** 0.85;
+      c[i + 1] = k ** 1.05;
+      c[i + 2] = k ** 1.12;
     }
     if (old)
-      old.needsUpdate = true; // el mismo espacio: cambiarlo después del primer cuadro lo puede dejar negro
+      old.needsUpdate = true; // the same space: changing it after the first frame can turn it black
     else g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   });
 }
-/* Las luces de estudio que se reflejan en la cerámica */
+/* The studio lights reflected on the ceramic */
 function studio(r) {
   const s = new THREE.Scene(),
     add = (c, k, w, h, x, y, z) => {
@@ -147,15 +158,14 @@ function studio(r) {
   return t;
 }
 
-/* Junta lo que se mueve junto y tiene el mismo acabado, para que el teléfono dibuje muchas menos cosas */
+/* Merges what moves together and shares a finish, so the phone draws far fewer things */
 function weld(g) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(),
     sets = new Map(),
     gone = [],
     n3 = new THREE.Matrix3(),
-    m4 = new THREE.Matrix4(),
-    v = V();
+    m4 = new THREE.Matrix4();
   const walk = (o) => {
     for (const c of o.children) {
       if (c.isMesh && !c.isInstancedMesh && !c.userData.plain && c.geometry.attributes.color) {
@@ -168,32 +178,48 @@ function weld(g) {
   walk(g);
   for (const [m, list] of sets) {
     if (list.length < 2) continue;
-    const P = [],
-      N = [],
-      C = [],
-      I = [];
+    let points = 0,
+      corners = 0;
+    for (const { geometry: a } of list) {
+      points += a.attributes.position.count;
+      corners += a.index ? a.index.count : a.attributes.position.count;
+    }
+    const P = new Float32Array(points * 3),
+      N = new Float32Array(points * 3),
+      C = new Float32Array(points * 3),
+      I = new Uint32Array(corners);
+    let base = 0,
+      next = 0;
     for (const o of list) {
-      const a = o.geometry,
-        base = P.length / 3;
-      m4.multiplyMatrices(inv, o.matrixWorld);
-      n3.getNormalMatrix(m4);
-      for (let i = 0; i < a.attributes.position.count; i++) {
-        v.fromBufferAttribute(a.attributes.position, i).applyMatrix4(m4);
-        P.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(a.attributes.normal, i).applyMatrix3(n3).normalize();
-        N.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(a.attributes.color, i);
-        C.push(v.x, v.y, v.z);
+      const { index, attributes: a } = o.geometry,
+        p = a.position.array,
+        q = a.normal.array,
+        n = a.position.count,
+        e = m4.multiplyMatrices(inv, o.matrixWorld).elements,
+        f = n3.getNormalMatrix(m4).elements;
+      for (let i = 0, j = base * 3; i < n * 3; i += 3, j += 3) {
+        P[j] = e[0] * p[i] + e[4] * p[i + 1] + e[8] * p[i + 2] + e[12];
+        P[j + 1] = e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13];
+        P[j + 2] = e[2] * p[i] + e[6] * p[i + 1] + e[10] * p[i + 2] + e[14];
+        const x = f[0] * q[i] + f[3] * q[i + 1] + f[6] * q[i + 2],
+          y = f[1] * q[i] + f[4] * q[i + 1] + f[7] * q[i + 2],
+          z = f[2] * q[i] + f[5] * q[i + 1] + f[8] * q[i + 2],
+          long = Math.sqrt(x * x + y * y + z * z) || 1;
+        N[j] = x / long;
+        N[j + 1] = y / long;
+        N[j + 2] = z / long;
       }
-      if (a.index) for (const i of a.index.array) I.push(base + i);
-      else for (let i = 0; i < a.attributes.position.count; i++) I.push(base + i);
+      C.set(a.color.array, base * 3);
+      if (index) for (let i = 0; i < index.count; i++) I[next++] = base + index.array[i];
+      else for (let i = 0; i < n; i++) I[next++] = base + i;
+      base += n;
       gone.push(o);
     }
     const q = new THREE.BufferGeometry();
-    q.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-    q.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
-    q.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
-    q.setIndex(I);
+    q.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    q.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+    q.setAttribute("color", new THREE.BufferAttribute(C, 3));
+    q.setIndex(new THREE.BufferAttribute(I, 1));
     g.add(part(q, m));
   }
   gone.forEach((o) => {
@@ -202,12 +228,52 @@ function weld(g) {
   });
 }
 
-// Los materiales son los mismos para todas las escenas de la página: quien dibuja los pone a su modo
+/* How much it asks of the phone. It moves one step at a time, and what shows the least goes first:
+   sparks and shadow updates, then reflections, and resolution at the very end. `dpr` never gets low enough to see the pixels */
+const QUALITY = [
+  { dpr: 2.5, shadowEach: 2, amount: 1, shiny: true, frame: 1000 / 60 },
+  { dpr: 2.5, shadowEach: 3, amount: 0.7, shiny: true, frame: 1000 / 60 },
+  { dpr: 2, shadowEach: 4, amount: 0.55, shiny: false, frame: 1000 / 60 },
+  { dpr: 1.6, shadowEach: 4, amount: 0.4, shiny: false, frame: 1000 / 30 },
+];
+const LOWEST = QUALITY.length - 1;
+/* While he only breathes and looks around, 30 frames per second look the same and keep the phone cool */
+const CALM = 1000 / 30;
+/* The step is kept only while the tab is open: a bad moment must not follow anyone to the next visit */
+const memory = {
+  get: () => {
+    try {
+      localStorage.removeItem("level"); // up to 0.5.0 it stayed here forever
+      return sessionStorage.getItem("quality");
+    } catch {
+      return null;
+    }
+  },
+  set: (n) => {
+    try {
+      sessionStorage.setItem("quality", n);
+    } catch {}
+  },
+};
+/* Nobody drags in a straight line: up to some 55 degrees still counts as sideways. Whoever wants to move the page goes
+   much closer to vertical. With no movement yet, there is no answer */
+export const isSideways = (x, y) => (x || y ? Math.abs(x) > Math.abs(y) * 0.7 : null);
+const firstLevel = () => {
+  const saved = memory.get();
+  if (saved !== null) return +saved || 0;
+  return (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 0;
+};
+
+const WARM = new THREE.Color("#b08a70");
+
+// Every scene on the page shares the same materials: whoever draws sets them its own way
 let lastDrawn = null;
 
 export class DollScene {
   constructor(canvas, o = {}) {
+    this.onShown = null; // called once, with the first good frame
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.photo });
+    this.r.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics chip
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
     this.r.toneMappingExposure = 0.98;
     this.r.shadowMap.enabled = true;
@@ -216,6 +282,8 @@ export class DollScene {
     this.s = new THREE.Scene();
     this.s.environment = this.studio = studio(this.r);
     this.level = 0;
+    this.sync = !!o.photo; // photos can't wait for the next frame
+    this.known = new WeakSet();
     this.cam = new THREE.PerspectiveCamera(22, 1, 1, 60);
     this.key = new THREE.DirectionalLight("#fff", 3);
     this.key.position.set(-4.2, 7.5, 5.5);
@@ -237,7 +305,7 @@ export class DollScene {
     this.floor.position.y = -0.34;
     this.floor.receiveShadow = true;
     this.s.add(this.floor);
-    // la base, con la mecha alrededor como una línea de oro
+    // the base, with the fuse around it like a gold line
     this.base = new THREE.MeshStandardMaterial({ roughness: 0.6, vertexColors: true });
     const b = turned(
       [
@@ -268,7 +336,7 @@ export class DollScene {
     );
     curb.position.z = -0.46;
     this.world.add(b, curb);
-    shade(this.world, []);
+    shade(this.world, CONTACT);
     this.fuse = [
       new THREE.MeshStandardMaterial({ color: "#e2ae54", roughness: 0.3, metalness: 0.9 }),
       new THREE.MeshStandardMaterial({ color: "#5b4a3c", roughness: 0.9 }),
@@ -309,30 +377,27 @@ export class DollScene {
     );
     this.glow.scale.setScalar(0.5);
     this.world.add(this.ember, this.glow);
-    this.body = new THREE.Group(); // se mece entero
+    this.body = new THREE.Group(); // he sways as a whole
     this.world.add(this.body);
     this.gifts = new THREE.Group();
     this.world.add(this.gifts);
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
+    this.warm = 0; // how much the lights of the sky warm him, from 0 to 1
+    this.extras = []; // what moves around him on its own, each with its `step`
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
-    this.tip = 0;
     this.sway = 0;
-    this.blink = 2;
-    this.look = { x: 0, y: 0 };
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.motion = new Motion(this.reduced);
     this.frame = { tall: 5.2, wide: 4.75, y: 1.55 };
     this.wideFrame = { tall: 6.9, wide: 5.1, y: 2.35 };
     this.setFuse(0.4);
-    const memory = navigator.deviceMemory || 8;
-    let level = memory <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 0;
-    try {
-      level = Math.max(level, +localStorage.getItem("level") || 0);
-    } catch {}
+    this.worn = new Map();
+    this.limbs = {};
     this.lightName = "night";
-    this.setLevel(o.photo ? 0 : level);
+    this.setLevel(o.photo ? 0 : firstLevel());
   }
   setLight(n) {
     this.lightName = n;
@@ -341,30 +406,38 @@ export class DollScene {
     this.base.color.set(c.base);
     this.key.color.set(c.key);
     this.key.intensity = c.power;
-    this.fill.intensity = this.sky = c.fill + (this.level > 1 ? c.env * 3.6 : 0);
-    this.fill.groundColor.set(this.level > 1 ? "#cdb7a4" : "#b08a70");
+    // without reflections, the light of the sky makes up for them
+    const shine = this.shine;
+    this.fill.intensity = this.sky = c.fill + (1 - shine) * c.env * 3.6;
+    this.fill.groundColor.set("#cdb7a4").lerp(WARM, shine);
     this.rim.intensity = c.rim;
     this.rim.color.set(c.rimColor);
     this.floor.material.opacity = c.shadow;
     this.env = c.env;
-    for (const k in store) store[k].envMapIntensity = c.env * (store[k].metalness ? 1.5 : 1);
-    this.base.envMapIntensity = c.env * 0.7;
+    for (const k in store) store[k].envMapIntensity = c.env * (store[k].metalness ? 1.5 : shine);
+    this.base.envMapIntensity = c.env * 0.7 * shine;
     this.glow.material.opacity = n === "night" ? 0.95 : 0.55;
   }
-  /* Cuánto le pide al teléfono. Baja solo, de uno en uno, mientras los cuadros lleguen tarde:
-     0 todo, 1 menos resolución, 2 sin reflejos menos en lo dorado, 3 lo mismo a 30 cuadros */
+  /* From 0, everything, to 3, the least. See QUALITY */
   setLevel(n) {
-    this.level = n = Math.max(0, Math.min(3, n));
-    this.maxDpr = [2, 1.4, 1.15, 1][n];
-    this.shadowEach = [3, 3, 6, 12][n];
-    this.fx.amount = [1, 0.8, 0.55, 0.4][n];
+    this.level = Math.max(0, Math.min(LOWEST, n));
+    const { dpr, shadowEach, amount, shiny } = QUALITY[this.level];
+    this.maxDpr = dpr;
+    this.shadowEach = shadowEach;
+    this.fx.amount = amount;
+    // once he is on screen, reflections come and go little by little: see `fade`
+    if (!this.shown) {
+      this.shiny = shiny;
+      this.shine = Number(shiny);
+    }
     this.reflect();
     this.setLight(this.lightName);
-    if (this.size) this.resize(this.size[0], this.size[1]);
+    if (this.size && this.room) this.setRoom(this.room);
+    else if (this.size) this.resize(this.size[0], this.size[1]);
+    this.prepare();
   }
-  /* Los reflejos cuestan la mitad de cada cuadro. Sin ellos, lo dorado guarda los suyos y la luz del cielo compensa */
-  reflect() {
-    const on = this.level < 2;
+  /* Reflections cost half of each frame. Without them, gold keeps its own and the sky light makes up for the rest */
+  reflect(on = this.shiny) {
     this.s.environment = on ? this.studio : null;
     for (const m of [...Object.values(store), this.fuse[0]]) {
       const map = !on && m.metalness ? this.studio : null;
@@ -374,7 +447,51 @@ export class DollScene {
       }
     }
   }
-  /* Cuánto se ha quemado la mecha, de 0 a 1 */
+  /* Turns the reflections on or off without anyone noticing: they fade first, and the finishes are only swapped when
+     both look the same and the graphics chip has the new ones ready */
+  fade(dt) {
+    const { shiny } = QUALITY[this.level];
+    if (this.burned || this.swapping || (shiny === this.shiny && this.shine === Number(shiny))) return;
+    const to = Number(shiny && this.shiny);
+    if (this.shine !== to) {
+      this.shine = to > this.shine ? Math.min(to, this.shine + dt) : Math.max(to, this.shine - dt);
+      this.setLight(this.lightName);
+    }
+    if (shiny === this.shiny || this.shine > 0 || this.waiting) return;
+    this.reflect(shiny);
+    this.r.compile(this.s, this.cam);
+    const made = [...this.r.info.programs];
+    this.reflect();
+    this.swapping = true;
+    const check = () => {
+      if (made.some((one) => !one.isReady())) return setTimeout(check, 30);
+      this.swapping = false;
+      this.shiny = shiny;
+      this.reflect();
+      this.steady();
+    };
+    setTimeout(check, 30);
+  }
+  /* The first time a finish is drawn, the graphics chip has to prepare it. It does so on its own while the page keeps
+     responding, and the drawing waits */
+  prepare() {
+    if (this.sync) return;
+    let news = false;
+    this.s.traverse(({ material: m }) => {
+      if (!m || this.known.has(m)) return;
+      this.known.add(m);
+      news = true;
+    });
+    if (!news) return;
+    const mine = this.r.compileAsync(this.s, this.cam).then(() => {
+      if (this.waiting !== mine) return;
+      this.waiting = null;
+      this.steady();
+      if (!this.live) this.draw();
+    });
+    this.waiting = mine;
+  }
+  /* How much of the fuse has burned, from 0 to 1 */
   setFuse(p) {
     if (p < 1) this.fuseAt = p;
     const turn = Math.PI * 2,
@@ -382,7 +499,7 @@ export class DollScene {
       k = 8 * 6;
     const cut = Math.round(p * n);
     this.lines[1].geometry.setDrawRange(0, 0);
-    // la rueda se dibuja por anillos: hasta aquí quemada, y de aquí en adelante nueva
+    // the wheel is drawn in rings: burned up to here, and new from here on
     const idx = (a, b) => {
       const o = [];
       for (let j = 1; j <= 8; j++)
@@ -409,120 +526,222 @@ export class DollScene {
     this.ember.position.y = 0.03;
     this.glow.position.copy(this.ember.position).add(V(0, 0.05, 0));
   }
-  /* Deja sueltas las piezas para la explosión. Llamala unos segundos antes, porque lo viste otra vez */
+  /* Gets the pieces ready to fly: the straw that comes out of the sleeves and the legs. Call it a few seconds ahead */
   ready() {
     if (this.loose) return;
     this.loose = true;
-    this.setDoll(this.doll, false);
+    this.still(() => {
+      for (const g of this.pieces) {
+        const { kind, side } = g.userData;
+        if (g.userData.stuffed || (kind !== "sleeve" && kind !== "leg")) continue;
+        g.userData.stuffed = true;
+        const o = stuffing(kind, side);
+        g.add(o);
+        shade(o, CONTACT);
+      }
+    });
+    this.prepare();
   }
-  /* Viste al viejo. Los nombres de las piezas son los de PIECES, y `gifts` es la pólvora: [{ type }] */
+  /* Runs `f` with him facing front and still, which is how the contact shadow is computed */
+  still(f) {
+    const moving = [this.world, this.torso, this.head, this.body, ...(this.pieces || [])],
+      was = moving.map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+    for (const o of moving) {
+      o.position.set(0, 0, 0);
+      o.rotation.set(0, 0, 0);
+      o.scale.set(1, 1, 1);
+    }
+    this.head.position.set(...HEAD);
+    this.world.updateMatrixWorld(true);
+    f();
+    moving.forEach((o, i) => {
+      o.position.copy(was[i][0]);
+      o.quaternion.copy(was[i][1]);
+      o.scale.copy(was[i][2]);
+    });
+  }
+  /* Puts something on him. While `key` stays the same it is left alone: making a piece again takes long enough
+     to freeze a phone. `make` returns groups as [kind, parent, meshes, setup] */
+  wear(slot, key, make) {
+    const old = this.worn.get(slot);
+    if (old?.key === key) return old.groups;
+    old?.groups.forEach(free);
+    const groups = make().map(([kind, parent, meshes, setup]) => {
+      const g = new THREE.Group();
+      if (meshes.length) g.add(...meshes);
+      g.userData.kind = kind;
+      setup?.(g);
+      parent.add(g);
+      shade(g, CONTACT);
+      if (kind !== "eyes") weld(g); // each eye closes on its own
+      return g;
+    });
+    this.worn.set(slot, { key, groups });
+    return groups;
+  }
+  /* A part made of several loose pieces: each one flies on its own */
+  wearLoose(slot, key, home, name, make) {
+    return this.wear(slot, key, () => {
+      const chunks = new Map();
+      for (const o of make()) {
+        const { chunk = "all", kind = name, onHead } = o.userData;
+        if (!chunks.has(chunk))
+          chunks.set(chunk, [
+            kind,
+            onHead ? this.head : home,
+            [],
+            (g) => {
+              g.userData.side = chunk.endsWith("-1") ? -1 : 1;
+            },
+          ]);
+        chunks.get(chunk)[2].push(o);
+      }
+      return [...chunks.values()];
+    });
+  }
+  /* Dresses the viejo. Piece names are the ones in PIECES, and `gifts` is the gunpowder: [{ type }] */
   setDoll(d, bounce = true) {
+    this.undress(d);
+    this.still(() => {
+      for (const _ of this.dress(d));
+    });
+    this.dressed(bounce);
+  }
+  /* The same, letting the page breathe after each piece. For the first time, when everything has to be made */
+  async enter(d) {
+    this.undress(d);
+    for (const _ of this.dress(d)) await new Promise((resolve) => setTimeout(resolve));
+    this.dressed(false);
+  }
+  undress(d) {
     if (this.burned) this.reset();
     this.doll = d;
-    for (const o of [...this.body.children, ...this.gifts.children]) free(o);
-    const own = [],
-      group = (kind, parent, meshes, y = 0) => {
-        const g = new THREE.Group();
-        if (meshes.length) g.add(...meshes);
-        g.position.y = y;
-        g.userData.kind = kind;
-        own.push(g);
-        parent.add(g);
-        return g;
-      };
+    this.loose = false;
+    if (this.torso) return;
     this.torso = new THREE.Group();
     this.head = new THREE.Group();
     this.head.position.set(...HEAD);
     this.body.add(this.torso, this.head);
-    this.pieces = [];
-    group("gone", this.torso, torso());
-    group("gone", this.head, head());
-
-    const face = build("face", d.face),
-      eyes = face.filter((o) => o.userData.blinks);
-    group(
-      "gone",
-      this.head,
-      face.filter((o) => !o.userData.blinks),
-    );
-    this.eyes = eyes;
-    if (eyes.length) this.head.add(...eyes);
-    this.hat = group(
-      "hat",
-      this.head,
-      d.hat === "none" ? [straw(0.5, 26)] : build("hat", d.hat, d.hatColor),
-      d.hat === "none" ? 1.2 : HAT_Y,
-    );
-    this.hat.userData.y = this.hat.position.y;
-    this.beard = group("hair", this.head, d.hair === "none" ? [] : build("hair", d.hair));
-    if (d.hair !== "none") this.pieces.push(this.beard);
-    this.sign = d.sign ? group("sign", this.torso, [sign(d.sign)]) : null;
-
-    // el resto se junta en pocos grupos; para la medianoche, cada pieza queda suelta
-    const parts = [
-      ["cloth", this.torso, build("shirt", d.shirt, d.shirtColor)],
-      ["glove", this.torso, gloves()],
-      ["leg", this.body, build("pants", d.pants, d.pantsColor)],
-      ["shoe", this.body, build("shoes", d.shoes)],
-      ...d.props.map((k) => ["prop", this.torso, build("props", k)]),
-    ];
-    const together = new Map();
-    for (const [name, home, meshes] of parts) {
-      for (const o of meshes) {
-        const parent = o.userData.onHead ? this.head : home,
-          key = this.loose ? `${name}-${o.userData.chunk || "all"}` : parent;
-        if (!together.has(key))
-          together.set(key, {
-            kind: o.userData.kind || name,
-            side: o.userData.chunk?.endsWith("-1") ? -1 : 1,
-            parent,
-            meshes: [],
-          });
-        together.get(key).meshes.push(o);
-      }
-    }
-    for (const { kind, side, parent, meshes } of together.values()) {
-      if (this.loose && (kind === "sleeve" || kind === "leg")) meshes.push(stuffing(kind, side));
-      const g = group(kind, parent, meshes);
-      if (this.loose) this.pieces.push(g);
-    }
-
-    this.powder = [];
-    let laid = 0;
-    (d.gifts || []).slice(0, FULL).forEach(({ type }, i) => {
-      const w = POWDER[type] || POWDER.crackle;
-      if (w.laid && !laid++) {
-        // la primera carga cerrada le cuelga del cuello, como a los de verdad
-        const g = group("powder", this.torso, w.laid(w.color, DRAPE));
-        g.userData.path = (k) => this.torso.localToWorld(DRAPE.getPointAt(k));
-        this.powder.push(g);
-        return;
-      }
-      const g = group("powder", this.gifts, w.piece(w.color));
-      g.position.set(SPOTS[i][0], 0, SPOTS[i][1]);
-      g.rotation.y = i * 2.1;
-      g.scale.setScalar(1.12);
-      this.powder.push(g);
-    });
-
-    // la sombra de contacto se calcula de frente y quieto
-    const lean = [this.torso.rotation.z, this.world.rotation.y];
-    this.world.rotation.y = 0;
-    shade(this.world, CONTACT);
-    own.forEach(weld);
-    [this.torso.rotation.z, this.world.rotation.y] = lean;
+    this.world.updateMatrixWorld(true);
+  }
+  dressed(bounce) {
+    this.motion.has = { hat: this.doll.hat !== "none", show: Boolean(this.sign) };
+    // what moves on its own, by side
+    const side = (kind, s) => this.pieces.filter(({ userData: u }) => u.kind === kind && u.side === s);
+    for (const kind of ["sleeve", "glove", "shoe"]) this.limbs[kind] = { "-1": side(kind, -1), 1: side(kind, 1) };
     this.reflect();
     this.setLight(this.lightName);
+    this.prepare();
+    this.steady();
+    this.stir();
     if (bounce) this.pop = 0;
+  }
+  *dress(d) {
+    const { torso: chest, head: skull, body } = this;
+    this.wear("body", "", () => [
+      ["gone", chest, torso()],
+      ["gone", skull, head()],
+    ]);
+    yield;
+    const [, eyes] = this.wear("face", d.face, () => {
+      const face = build("face", d.face);
+      return [
+        ["gone", skull, face.filter((o) => !o.userData.blinks)],
+        ["eyes", skull, face.filter((o) => o.userData.blinks)],
+      ];
+    });
+    this.eyes = eyes.children;
+    yield;
+    const bald = d.hat === "none";
+    [this.hat] = this.wear("hat", `${d.hat} ${d.hatColor}`, () => [
+      [
+        "hat",
+        skull,
+        bald ? [straw(0.5, 26)] : build("hat", d.hat, d.hatColor),
+        (g) => {
+          g.position.y = g.userData.y = bald ? 1.2 : HAT_Y;
+        },
+      ],
+    ]);
+    yield;
+    [this.beard] = this.wear("hair", d.hair, () => [["hair", skull, d.hair === "none" ? [] : build("hair", d.hair)]]);
+    yield;
+    [this.sign] = this.wear("sign", d.sign, () => (d.sign ? [["sign", chest, [sign(d.sign)]]] : []));
+
+    const loose = [
+      ["shirt", `${d.shirt} ${d.shirtColor}`, chest, "cloth", () => build("shirt", d.shirt, d.shirtColor)],
+      ["gloves", "", chest, "glove", gloves],
+      ["pants", `${d.pants} ${d.pantsColor}`, body, "leg", () => build("pants", d.pants, d.pantsColor)],
+      ["shoes", d.shoes, body, "shoe", () => build("shoes", d.shoes)],
+      ...d.props.map((k) => [`prop ${k}`, "", chest, "prop", () => build("props", k)]),
+    ];
+    this.pieces = [];
+    for (const one of loose) {
+      yield;
+      this.pieces.push(...this.wearLoose(...one));
+    }
+    if (d.hair !== "none") this.pieces.unshift(this.beard);
+
+    yield;
+    let laid = 0;
+    const gifts = (d.gifts || []).slice(0, FULL);
+    this.powder = gifts.map(({ type }, i) => {
+      const w = POWDER[type] || POWDER.crackle,
+        // the first carga cerrada hangs from his neck, like on the real ones
+        hangs = w.laid && !laid++;
+      return this.wear(`gift ${i}`, `${type} ${hangs}`, () =>
+        hangs
+          ? [
+              [
+                "powder",
+                chest,
+                w.laid(w.color, DRAPE),
+                (g) => {
+                  g.userData.path = (k) => chest.localToWorld(DRAPE.getPointAt(k));
+                },
+              ],
+            ]
+          : [
+              [
+                "powder",
+                this.gifts,
+                w.piece(w.color),
+                (g) => {
+                  g.position.set(SPOTS[i][0], 0, SPOTS[i][1]);
+                  g.rotation.y = i * 2.1;
+                  g.scale.setScalar(1.12);
+                },
+              ],
+            ],
+      )[0];
+    });
+    // what he no longer wears
+    for (const [slot, { groups }] of this.worn) {
+      const [name, k] = slot.split(" ");
+      if ((name === "prop" && !d.props.includes(k)) || (name === "gift" && +k >= gifts.length)) {
+        groups.forEach(free);
+        this.worn.delete(slot);
+      }
+    }
   }
   resize(w, h, dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1)) {
     if (!w || !h) return;
-    this.size = [w, h, dpr];
-    this.r.setPixelRatio(dpr);
-    this.r.setSize(w, h, false);
+    if (this.room) return this.setRoom(this.room); // whoever gave him the room says when it changes
+    this.size = [w, h, dpr]; // the canvas changes in `draw`: doing it here would leave it empty until then
     this.fx.dots.material.uniforms.e.value = h * dpr * 0.045;
     this.cam.aspect = w / h;
     this.place(1);
+  }
+  /* Draws beyond his own spot: `room` is the whole drawing, `w` by `h` is the spot he fits in, and x and y are where it
+     starts */
+  setRoom(room) {
+    this.room = room;
+    // the sky takes more pixels, so a modest phone gives up a few that nobody misses
+    const dpr = Math.min((this.maxDpr || 2) * (this.level > 1 ? 0.9 : 1), devicePixelRatio || 1);
+    this.size = [room.w, room.h, dpr];
+    this.fx.dots.material.uniforms.e.value = room.h * dpr * 0.045;
+    this.cam.aspect = room.w / room.h;
+    this.place(0);
   }
   place(k) {
     this.eye ||= { ...this.frame };
@@ -532,19 +751,23 @@ export class DollScene {
       d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
     this.cam.position.set(0, f.y + d * 0.2, d);
     this.cam.lookAt(0, f.y, 0);
-    this.cam.updateProjectionMatrix();
+    const o = this.room;
+    if (o && this.size) this.cam.setViewOffset(this.size[0], this.size[1], -o.x, -o.y, o.width, o.height);
+    else this.cam.updateProjectionMatrix();
   }
-  /* Una prueba de una pólvora, sin quemar nada */
+  /* A preview of one gunpowder, without burning anything */
   show(type, sound = () => {}) {
     this.fx.clear();
+    this.stir(POWDER[type].long + 1.5);
     POWDER[type].play(this.fx, this.world.localToWorld(V(0.75, 0.35, 1.0)), sound);
   }
-  /* Las doce: primero la pólvora de cada quien, y después él. Devuelve cuántos segundos dura.
-     Avisa para que la página muestre los mensajes: onGift, boom, dawn y end */
+  /* Midnight: first everyone's gunpowder, and then him. Returns how many seconds it lasts.
+     Calls back so the page can show the messages: onGift, boom, dawn and end */
   explode(gifts = this.doll.gifts || [], o = {}) {
     if (this.burned) return 0;
     this.ready();
     this.burned = true;
+    this.motion.hush();
     this.swell = this.swellTo = 0;
     this.setLight("night");
     this.setFuse(1);
@@ -554,7 +777,7 @@ export class DollScene {
     const fx = this.fx,
       sound = o.sound || (() => {}),
       each = gifts.length > 8 ? 0.55 : 1,
-      order = gifts.map((g, i) => ({ g, i })).sort((a, b) => byWeight(a.g.type) - byWeight(b.g.type)); // de menor a mayor, metan lo que metan
+      order = gifts.map((g, i) => ({ g, i })).sort((a, b) => byWeight(a.g.type) - byWeight(b.g.type)); // smallest to biggest, whatever people put in
     let t = 0.5;
     for (const { g, i } of order) {
       const w = POWDER[g.type] || Object.values(POWDER)[0];
@@ -565,12 +788,12 @@ export class DollScene {
         w.play(fx, p, sound, m?.userData.path);
         fx.smoke(p, 0.8, 0.3);
         this.sway = 0.7;
-        this.swellTo += 0.09 / Math.max(3, gifts.length); // cada una le truena adentro
+        this.swellTo += 0.09 / Math.max(3, gifts.length); // each one goes off inside him
         o.onGift?.(g);
       });
       t += (w.long + 0.35) * each;
     }
-    // se infla, le sale luz por las costuras y ya no aguanta
+    // he swells, light comes out of the seams and he can't hold it any longer
     const full = t;
     t += 1.5;
     fx.later(full, () => {
@@ -631,9 +854,9 @@ export class DollScene {
       fx.toward(p, this.cam.position, 26);
       for (let i = 0; i < 14; i++)
         fx.smoke(p.clone().add(V(((i % 5) - 2) * 0.5, Math.floor(i / 5) * 0.75 - 0.9, -0.3)), 2.1, 0.42);
-      if (!this.reduced) this.slow = 1.15; // todo queda un momento en el aire
+      if (!this.reduced) this.slow = 1.15; // everything hangs in the air for a moment
       this.launch();
-      // y el cielo contesta: con más pólvora, más cohetes
+      // and the sky answers: more gunpowder, more rockets
       const SKY = [
           ["#ff9aa0", "#ffd27a"],
           ["#8fe0c8", "#fff0c8"],
@@ -657,7 +880,7 @@ export class DollScene {
     return t + 5.7;
   }
   launch() {
-    // un muñeco de trapo que revienta: la ropa sale volando con su peso, y a él se le sale la paja
+    // a bursting rag doll: the clothes fly off with their weight, and his straw comes out
     this.world.updateMatrixWorld(true);
     const box = new THREE.Box3(),
       heart = this.world.localToWorld(V(0, 1.25, -0.45)),
@@ -700,7 +923,7 @@ export class DollScene {
       q.w = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
       q.turn = turn * k;
       q.gone = 2.5 + i++ * 0.07;
-      // un guante y un zapato vienen hacia quien mira
+      // a glove and a shoe come at the viewer
       if ((name === "glove" || name === "shoe") && q.from.x * (name === "glove" ? 1 : -1) > 0) {
         q.v = eye
           .clone()
@@ -715,7 +938,7 @@ export class DollScene {
     this.eyes = [];
     this.hat = null;
   }
-  /* Una pieza suelta: cae, rebota en la base o en el piso, queda de plano y se vuelve brasa */
+  /* A loose piece: falls, bounces on the base or the ground, lies flat and turns to embers */
   tumble(q, dt) {
     const p = q.o.position,
       r = q.o.quaternion,
@@ -751,7 +974,7 @@ export class DollScene {
     }
     const left = (q.t - q.gone) / 0.7;
     if (left < 0) return true;
-    // se consume: se encoge y suelta brasas
+    // burns away: shrinks and drops embers
     q.o.scale.setScalar(Math.max(0.001, 1 - left * left));
     if (Math.random() < 0.7 * fx.amount)
       for (let i = 0; i < 3; i++)
@@ -780,6 +1003,11 @@ export class DollScene {
       f.o.removeFromParent();
     }
     this.flying = [];
+    // nothing he wore is left: the next time he dresses from scratch
+    for (const o of [...this.body.children, ...this.gifts.children]) free(o);
+    this.worn.clear();
+    this.torso = null;
+    this.motion.reset();
     this.burned = false;
     this.trembling = this.slow = this.swell = this.swellTo = 0;
     this.loose = false;
@@ -787,10 +1015,21 @@ export class DollScene {
     this.setFuse(this.fuseAt || 0);
     this.setLight("night");
   }
-  /* Saluda levantando el sombrero */
+  /* Answers a tap: lifts his hat, jumps, waves, laughs or shows his sign */
   greet() {
-    this.tip = 1;
-    this.sway = Math.max(this.sway, 0.5);
+    if (this.burned) return;
+    this.motion.answer();
+  }
+  /* The fuse spits a spark now and then */
+  crackle(dt) {
+    if (this.burned || this.reduced || !this.ember.visible) return;
+    this.spit = (this.spit ?? 0.3) - dt;
+    if (this.spit > 0) return;
+    this.spit = Math.random() < 0.6 ? 0.05 + Math.random() * 0.1 : 0.4 + Math.random() * 0.9;
+    const { x, y, z } = this.world.localToWorld(this.ember.position.clone());
+    const a = Math.random() * 6.28,
+      f = 0.25 + Math.random() * 0.45;
+    this.fx.spark(x, y + 0.03, z, Math.cos(a) * f, 0.7 + Math.random() * 0.9, Math.sin(a) * f, "#ffd27a", 3.4, 0.45);
   }
   step(dt) {
     if (this.slow > 0) {
@@ -801,26 +1040,14 @@ export class DollScene {
     const t = this.t,
       c = this.reduced ? 0 : 1;
     this.spin += (this.spinTarget - this.spin) * (1 - Math.exp(-dt * 6));
+    const facing = this.world.rotation.y;
     this.world.rotation.y = this.spin + Math.sin(t * 0.3) * 0.06 * c;
+    this.swift = Math.abs(this.world.rotation.y - facing) > dt * 0.12 || this.motion.busy || this.flying.length > 0;
     this.sway *= Math.exp(-dt * 0.9);
-    this.torso.rotation.z = -0.045 + Math.sin(t * 2.6) * 0.05 * this.sway * c;
-    this.tip = Math.max(0, this.tip - dt / 1.7);
-    const u = Math.sin(Math.PI * Math.min(1, (1 - this.tip) * 1.15)) * (this.tip > 0 ? 1 : 0);
+    this.fade(dt);
     if (this.hat) {
-      this.hat.position.y = this.hat.userData.y + u * 0.3;
-      this.hat.rotation.set(-0.06 - u * 0.3, 0.12, -0.05 - u * 0.1);
-      this.head.rotation.set(
-        0.04 + u * 0.16 - this.look.y * 0.08 + Math.sin(t * 0.8) * 0.012 * c,
-        this.look.x * 0.22 + Math.sin(t * 0.5) * 0.05 * c,
-        0.07 + Math.sin(t * 0.7) * 0.015 * c,
-      );
-      this.beard.rotation.z = Math.sin(t * 9) * 0.05 * u;
-      this.blink -= dt;
-      if (this.blink < -0.12) this.blink = 2 + Math.random() * 3.5;
-      const e = (this.blink < 0 && c) || u > 0.35 ? 0.14 : 1.25;
-      this.eyes.forEach((o) => {
-        o.scale.y = e;
-      });
+      this.motion.step(this, dt, this.sway, this.burned);
+      this.crackle(dt);
     }
     if (this.swellTo) {
       this.swell += (this.swellTo - this.swell) * (1 - Math.exp(-dt * 3.2));
@@ -834,19 +1061,20 @@ export class DollScene {
     } else if (this.pop !== undefined && this.pop < 1) {
       this.pop = Math.min(1, this.pop + dt * 2);
       const k = 1 + (c ? Math.exp(-5 * this.pop) * Math.sin(this.pop * 14) * 0.05 : 0);
-      this.body.scale.set(2 - k, k, 2 - k);
+      this.body.scale.multiply(V(2 - k, k, 2 - k));
     }
     const f = 1 + c * (Math.sin(t * 9) * 0.1 + Math.sin(t * 14.3) * 0.08);
     this.glow.scale.setScalar(0.5 * f);
     this.fx.step(dt);
+    for (const one of this.extras) one.step(dt);
     if (this.trembling) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
     }
     const k = this.fx.flash;
-    this.fill.intensity = this.sky + k * 1.5;
+    this.fill.intensity = this.sky + k * 1.5 + this.warm * 0.9;
     this.key.intensity = this.mood.power;
-    this.fill.color.setRGB(1, 1 - k * 0.28, 1 - k * 0.62);
+    this.fill.color.setRGB(1, 1 - k * 0.28 - this.warm * 0.14, 1 - k * 0.62 - this.warm * 0.3);
     this.flying = this.flying.filter((q) => {
       q.t += dt;
       const p = q.o.position,
@@ -894,37 +1122,106 @@ export class DollScene {
       this.cam.position.add(V((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake, 0));
   }
   draw() {
+    if (this.waiting || !this.size) return; // whatever is on screen stays there
+    this.fit();
     if (lastDrawn !== this) {
       lastDrawn = this;
       this.reflect();
       this.setLight(this.lightName);
     }
     this.n = ((this.n || 0) + 1) % (this.shadowEach || 3);
-    this.r.shadowMap.needsUpdate = !this.n || !this.live; // la sombra se mueve despacio: con unas veces por segundo alcanza
+    // breathing barely moves the shadow, so an old one still fits. When he turns or makes a gesture, an old one lands
+    // on the wrong place and the edges flicker
+    this.r.shadowMap.needsUpdate = !this.n || !this.live || this.swift;
     this.r.render(this.s, this.cam);
+    if (this.shown) return;
+    this.shown = true;
+    this.onShown?.();
+  }
+  /* Changing the size of a canvas erases it, so it happens only when it has to and right before drawing */
+  fit() {
+    const [, , dpr] = this.size,
+      { width: w, height: h } = this.room ?? { width: this.size[0], height: this.size[1] },
+      c = this.r.domElement;
+    if (c.width === Math.floor(w * dpr) && c.height === Math.floor(h * dpr) && this.r.getPixelRatio() === dpr) return;
+    this.r.setPixelRatio(dpr);
+    this.r.setSize(w, h, false);
+  }
+  /* Something is going on: draw at full speed for a moment */
+  stir(seconds = 0.6) {
+    this.stirred = Math.max(this.stirred || 0, this.t + seconds);
+  }
+  get busy() {
+    return (
+      this.t < (this.stirred || 0) ||
+      this.burned ||
+      this.trembling > 0 ||
+      this.motion.busy ||
+      this.fx.queue.length > 0 ||
+      Math.abs(this.spinTarget - this.spin) > 0.002 ||
+      Math.abs(this.frame.y - (this.eye?.y ?? this.frame.y)) > 0.004
+    );
+  }
+  /* Starts measuring again. Whatever just happened (new pieces, a new size, coming back to the tab) says nothing about
+     how fast the phone draws */
+  steady() {
+    this.pace = { drawn: 0, late: 0, bad: 0, good: 0 };
+    this.skip = 8;
+  }
+  /* Counts the frames that come late and moves the quality one step only when it keeps happening. One long pause is a
+     single late frame, so it changes nothing */
+  measure(gap, frame) {
+    if (this.skip > 0) {
+      this.skip--;
+      return;
+    }
+    const p = this.pace;
+    p.drawn++;
+    if (gap > frame * 1.5) p.late++;
+    if (p.drawn < 40) return;
+    const slow = p.late > 16,
+      fine = p.late < 4;
+    p.drawn = p.late = 0;
+    p.bad = slow ? p.bad + 1 : 0;
+    p.good = fine ? p.good + 1 : 0;
+    if (p.bad >= 2) this.owed = true;
+    // in the middle of a gesture the change would show: it waits until he is calm
+    if (this.owed && (this.burned || !this.busy || p.bad >= 6)) {
+      this.owed = false;
+      p.bad = 0;
+      // mid-explosion, preparing other finishes would freeze it: fewer sparks instead
+      if (this.burned) this.fx.amount = Math.max(0.3, this.fx.amount * 0.7);
+      else if (this.level < LOWEST) {
+        if (this.climbed) this.top = this.level + 1; // it had gone up and couldn't keep up: don't insist
+        this.climb(this.level + 1);
+      }
+    } else if (p.good >= 8 && !this.burned && !this.busy && this.level > (this.top || 0)) {
+      this.climb(this.level - 1);
+      this.climbed = true;
+    }
+  }
+  climb(level) {
+    this.climbed = false;
+    this.setLevel(level);
+    this.steady();
+    memory.set(this.level); // so the next page starts here
   }
   start() {
     if (this.live) return;
     this.live = true;
-    let a = performance.now(),
-      pace = 16,
-      n = 0;
+    this.steady();
+    let last = performance.now();
     const f = (now) => {
       if (!this.live) return;
       requestAnimationFrame(f);
-      const d = now - a;
-      if (this.level > 2 && d < 30) return;
-      a = now;
-      pace = pace * 0.95 + Math.min(100, d) * 0.05;
-      if (++n > 45 && pace > 25 && this.level < 3) {
-        n = 0;
-        pace = 16;
-        this.setLevel(this.level + 1);
-        try {
-          localStorage.setItem("level", this.level);
-        } catch {} // así la medianoche empieza en el nivel que es
-      }
-      this.step(Math.min(0.05, d / 1000));
+      const gap = now - last,
+        frame = Math.max(QUALITY[this.level].frame, this.busy ? 0 : CALM);
+      // a 120 Hz screen asks for twice the frames, and drawing them all only heats the phone
+      if (gap < frame - 6) return;
+      last = now;
+      this.gap = gap;
+      this.measure(gap, frame);
+      this.step(Math.min(0.05, gap / 1000));
       this.draw();
     };
     requestAnimationFrame(f);
@@ -932,7 +1229,7 @@ export class DollScene {
   stop() {
     this.live = false;
   }
-  /* Se gira con el dedo sobre `el`; un toque corto llama a `tap` */
+  /* Turns with a finger on `el`; a short tap calls `tap` */
   turnWith(el, tap) {
     let x = null,
       moved = 0;
@@ -943,11 +1240,12 @@ export class DollScene {
     });
     el.addEventListener("pointermove", (e) => {
       const b = el.getBoundingClientRect();
-      this.look = {
-        x: Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width - 0.5) * 2)),
-        y: Math.max(-1, Math.min(1, (0.4 - (e.clientY - b.top) / b.height) * 2)),
-      };
+      this.motion.follow(
+        Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width - 0.5) * 2)),
+        Math.max(-1, Math.min(1, (0.4 - (e.clientY - b.top) / b.height) * 2)),
+      );
       if (x === null) return;
+      this.stir();
       this.spinTarget += (e.clientX - x) * 0.009;
       moved += Math.abs(e.clientX - x);
       x = e.clientX;
@@ -958,8 +1256,29 @@ export class DollScene {
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
+    // a sideways drag turns him and the page stays put; any other one moves the page, as everywhere
+    let from = null,
+      turning = null;
+    el.addEventListener(
+      "touchstart",
+      ({ touches }) => {
+        from = touches.length === 1 ? touches[0] : null;
+        turning = null;
+      },
+      { passive: true },
+    );
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!from || e.touches.length > 1) return;
+        const { clientX, clientY } = e.touches[0];
+        turning ??= isSideways(clientX - from.clientX, clientY - from.clientY);
+        if (turning && e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
   }
-  /* La foto de un viejo entero: lo viste, la toma y lo deja como estaba */
+  /* The photo of a whole viejo: dresses him, takes it and leaves him as he was */
   portrait(d, back, w = 220, h = 260) {
     const was = this.size,
       keep = [this.eye, this.world.rotation.y, this.pop];
@@ -991,7 +1310,7 @@ export class DollScene {
     if (keep[0]) this.eye = keep[0];
     return url;
   }
-  /* La foto de una sola pieza, para escogerla */
+  /* The photo of a single piece, to pick it */
   photo(partName, piece, color, size = 144) {
     const hide = [this.world, this.floor, ...this.fx.all],
       g = new THREE.Group(),
