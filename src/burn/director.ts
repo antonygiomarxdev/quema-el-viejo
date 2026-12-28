@@ -142,18 +142,18 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
       tick.textContent = digits;
       if (stage === "count") playSound("tick");
     }
-    const parts = [
-      title && el("h2", {}, title),
-      ...lines.map(({ text, by, isMessage }) =>
-        el("p", { class: isMessage ? "message" : "powder" }, text, el("small", {}, by)),
-      ),
-      note && el("p", { class: "hint" }, note),
-    ].filter((part) => part instanceof HTMLElement);
-    const key = parts.map((part) => part.outerHTML).join("");
+    // This runs on every frame, in the middle of the fire: the page is only touched when something changes
+    const key = JSON.stringify([title, lines, note]);
     if (key === drawn) return;
     drawn = key;
     caption.classList.toggle("many", lines.length > 1);
-    caption.replaceChildren(...parts);
+    caption.replaceChildren(
+      ...(title ? [el("h2", {}, title)] : []),
+      ...lines.map(({ text, by, isMessage }) =>
+        el("p", { class: isMessage ? "message" : "powder" }, text, el("small", {}, by)),
+      ),
+      ...(note ? [el("p", { class: "hint" }, note)] : []),
+    );
   };
   const drawEnd = () => ashes.replaceChildren(...drawAshes(viejo, replay));
 
