@@ -29,7 +29,7 @@ export interface Contribution {
   color?: string;
   /** Sign only: what it says, up to 34 characters. */
   text?: string;
-  /** Gunpowder only, up to 60 characters. It is null until `burnsAt`, and missing when there is no message. */
+  /** A wish for the New Year, up to 60 characters. It is null until `burnsAt`, and missing when there is none. */
   message?: string | null;
 }
 

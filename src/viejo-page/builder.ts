@@ -32,6 +32,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   let draft: Omit<Draft, "author"> | null = null;
   let sending = false;
   let added = 0;
+  /** Whether this phone already left a wish in this visit. */
+  let wished = false;
+  let wish = "";
 
   const placed = (part: Part, piece?: string) =>
     app.viejo.contributions.find((c) => c.part === part && (piece === undefined || c.piece === piece));
@@ -49,7 +52,8 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   const guide = el("p", { class: "guide" });
   const paintGuide = () => {
     const isOwner = Boolean(app.keys.owner);
-    guide.hidden = added > 0 || (isOwner && app.viejo.contributions.length > 0);
+    // Gunpowder has its own hint, and with both the button would leave the screen
+    guide.hidden = added > 0 || tab === "gunpowder" || (isOwner && app.viejo.contributions.length > 0);
     guide.textContent = isOwner
       ? "Este es tu viejo. Ponele algo y después invitá a tu gente."
       : "Te invitaron a armar este viejo. Escogé algo y ponéselo.";
@@ -82,6 +86,17 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     return signed;
   };
 
+  const wishField = () => {
+    const ask = "Tu deseo para el año nuevo, si querés";
+    const { label, input } = field(ask, "message", LIMITS.message, wish, "Salud y trabajo para todos");
+    // Kept while they look at other parts, or if someone else takes the one they were picking
+    input.addEventListener("input", () => {
+      wish = input.value;
+    });
+    label.append(el("small", {}, "Queda en una cartita cerrada hasta las doce."));
+    return label;
+  };
+
   const optionList = () => {
     const group = el("div", { class: "options", role: "radiogroup", "aria-label": partTitle(tab) });
     for (const { piece, label } of optionsOf(tab)) {
@@ -93,7 +108,8 @@ export function mountBuilder(root: HTMLElement, app: App): View {
         checked: draft?.piece === piece,
         disabled: Boolean(owner),
       });
-      input.addEventListener("change", () => choose(piece));
+      // A tap on the one already picked shows it again
+      input.addEventListener("click", () => choose(piece));
       const photo = el("img", { alt: "" });
       showPhoto(photo, tab, piece, app.scene);
       group.append(el("label", {}, input, photo, el("span", {}, label, owner && el("small", {}, owner.author))));
@@ -161,7 +177,11 @@ export function mountBuilder(root: HTMLElement, app: App): View {
           tabTitle(part),
           isTaken(part) && el("span", { class: "done", role: "img", "aria-label": "ya está puesto" }, "✓"),
         );
-        button.addEventListener("click", () => open(part, true));
+        button.addEventListener("click", () => {
+          open(part, true);
+          // The first one goes off by itself, so it is clear that there is something to see
+          if (draft && part === "gunpowder") app.scene?.show(draft.piece, playSound);
+        });
         return button;
       }),
     );
@@ -190,8 +210,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       parts.push(optionList());
       if (COLORED_PARTS.includes(tab)) parts.push(colorList(draft.color ?? ""));
     }
-    if (tab === "gunpowder")
-      parts.push(field("¿Qué querés que se lleve?", "message", LIMITS.message, "", "Las deudas del súper").label);
+    if (tab === "gunpowder") parts.unshift(el("p", { class: "hint" }, "Tocá una para ver cómo revienta."));
+    // One wish per person is what matters: after leaving it, only gunpowder goes on asking
+    if (!wished || tab === "gunpowder") parts.push(wishField());
     parts.push(nameField());
     const action = { gunpowder: "Meterle pólvora", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
     parts.push(el("button", { class: "primary" }, action));
@@ -200,7 +221,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
 
   const open = (part: Part, focus = false) => {
     tab = part;
-    status.textContent = part === "gunpowder" ? "Lo que escribás se lee a las doce, antes no." : "";
+    status.textContent = "";
     startDraft();
     if (app.scene) app.scene.frame = FRAMES[tab] ?? BODY;
     dress(false);
@@ -240,15 +261,15 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
       // The message stays sealed on this phone too
       const mine: Contribution = { ...sent, n, ...(message && { message: null }) };
+      wished ||= Boolean(message);
+      wish = "";
       const next = TABS.find((part) => part !== mine.part && !REPEATABLE_PARTS.includes(part) && !isTaken(part));
       draft = null;
       added++;
-      app.update({ ...app.viejo, contributions: [...app.viejo.contributions, mine] });
+      app.update({ ...app.viejo, contributions: [...app.viejo.contributions, mine] }, mine);
       open(REPEATABLE_PARTS.includes(mine.part) ? mine.part : (next ?? "gunpowder"));
-      playSound("plop");
-      const done = message ? "Listo. Tu mensaje se lee a las doce." : `Listo: ${labelOf(mine)}.`;
-      const then = app.keys.owner ? "Ahora invitá a tu gente, aquí abajo." : "Ya lo ven todos. Podés ponerle más.";
-      status.textContent = added === 1 ? `${done} ${then}` : done;
+      if (added === 1)
+        status.textContent = app.keys.owner ? "Ahora invitá a tu gente, aquí abajo." : "Podés ponerle más, si querés.";
     } catch (error) {
       if (button) button.disabled = false;
       status.textContent = error instanceof Refused ? error.message : "Algo falló. Probá otra vez.";
