@@ -3,13 +3,16 @@ import { COLORED_PARTS, type Contribution, LIMITS, type Part, REPEATABLE_PARTS }
 import { el } from "../el";
 import { BARE_DOLL, toDoll } from "../viejo";
 import { addPiece, type Draft, Refused } from "./api";
-import { type App, buildLink, type View, viewLink } from "./app";
+import { type App, buildLink, type View } from "./app";
 import { copyButton } from "./copyLink";
 import { loadAuthor, saveAuthor } from "./keys";
 import { labelOf, optionsOf, partTitle } from "./names";
 import { showPhoto } from "./photos";
 
 const TABS: Part[] = ["hat", "gunpowder", "sign", "hair", "shirt", "pants", "shoes", "face", "props"];
+
+/** Shorter names, so every part fits on the screen without sliding. */
+const tabTitle = (part: Part) => (part === "hair" ? "Barba" : partTitle(part));
 
 /** How close the camera gets while picking each part. */
 const HEAD = { tall: 3.4, wide: 3.1, y: 2.3 };
@@ -28,6 +31,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   /** What is picked but not added yet. */
   let draft: Omit<Draft, "author"> | null = null;
   let sending = false;
+  let added = 0;
 
   const placed = (part: Part, piece?: string) =>
     app.viejo.contributions.find((c) => c.part === part && (piece === undefined || c.piece === piece));
@@ -42,22 +46,40 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Partes del viejo" });
   const panel = el("form", { class: "panel", role: "tabpanel", id: "panel", novalidate: true });
   const status = el("p", { class: "hint", role: "status" });
+  const guide = el("p", { class: "guide" });
+  const paintGuide = () => {
+    const isOwner = Boolean(app.keys.owner);
+    guide.hidden = added > 0 || (isOwner && app.viejo.contributions.length > 0);
+    guide.textContent = isOwner
+      ? "Este es tu viejo. Ponele algo y después invitá a tu gente."
+      : "Te invitaron a armar este viejo. Escogé algo y ponéselo.";
+  };
   root.replaceChildren(
+    guide,
     tabs,
     panel,
     status,
-    el(
-      "div",
-      { class: "links" },
-      copyButton("Invitar a armarlo", () => buildLink(app)),
-      copyButton("Link para verlo", () => viewLink(app)),
-    ),
+    copyButton("Invitar a mi gente", () => buildLink(app)),
   );
 
   /* ---------- Form fields ---------- */
   const field = (label: string, name: string, max: number, value: string, placeholder: string) => {
     const input = el("input", { name, maxlength: max, value, placeholder, autocomplete: "off" });
     return { label: el("label", {}, label, input), input };
+  };
+
+  /** Asked once. After that it only says who is signing, in case the phone changes hands. */
+  const nameField = () => {
+    const ask = () => field("Tu nombre", "author", LIMITS.author, author, "Tía Nubia");
+    if (!author) return ask().label;
+    const change = el("button", { type: "button", class: "text-link" }, "Cambiar");
+    const signed = el("p", { class: "signed" }, el("span", {}, "Lo pone ", el("b", {}, author)), change);
+    change.addEventListener("click", () => {
+      const { label, input } = ask();
+      signed.replaceWith(label);
+      input.select();
+    });
+    return signed;
   };
 
   const optionList = () => {
@@ -136,8 +158,8 @@ export function mountBuilder(root: HTMLElement, app: App): View {
             "aria-controls": "panel",
             tabindex: part === tab ? 0 : -1,
           },
-          partTitle(part),
-          isTaken(part) && el("span", { class: "done", role: "img", "aria-label": "ya está puesto" }),
+          tabTitle(part),
+          isTaken(part) && el("span", { class: "done", role: "img", "aria-label": "ya está puesto" }, "✓"),
         );
         button.addEventListener("click", () => open(part, true));
         return button;
@@ -168,12 +190,10 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       parts.push(optionList());
       if (COLORED_PARTS.includes(tab)) parts.push(colorList(draft.color ?? ""));
     }
-    const name = field("Tu nombre", "author", LIMITS.author, author, "Tía Nubia").label;
-    if (tab === "gunpowder") {
-      const message = field("¿Qué se va con él?", "message", LIMITS.message, "", "Las deudas del súper").label;
-      parts.push(el("div", { class: "pair" }, message, name));
-    } else parts.push(name);
-    const action = { gunpowder: "Meterla", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
+    if (tab === "gunpowder")
+      parts.push(field("¿Qué querés que se lleve?", "message", LIMITS.message, "", "Las deudas del súper").label);
+    parts.push(nameField());
+    const action = { gunpowder: "Meterle pólvora", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
     parts.push(el("button", { class: "primary" }, action));
     panel.replaceChildren(...parts);
   };
@@ -184,11 +204,10 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     startDraft();
     if (app.scene) app.scene.frame = FRAMES[tab] ?? BODY;
     dress(false);
+    paintGuide();
     paintTabs();
     paintPanel();
-    const selected = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
-    selected?.scrollIntoView?.({ inline: "center", block: "nearest" });
-    if (focus) selected?.focus({ preventScroll: true });
+    if (focus) tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
   };
 
   // Arrow keys move between parts, as in any tab list
@@ -201,7 +220,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   const put = async () => {
     if (!draft || sending) return;
     const data = new FormData(panel);
-    author = String(data.get("author") ?? "").trim();
+    if (data.has("author")) author = String(data.get("author")).trim();
     const missing = !author ? "author" : draft.part === "sign" && !draft.text?.trim() ? "text" : null;
     if (missing) {
       status.textContent =
@@ -220,13 +239,16 @@ export function mountBuilder(root: HTMLElement, app: App): View {
     try {
       const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
       // The message stays sealed on this phone too
-      const added: Contribution = { ...sent, n, ...(message && { message: null }) };
-      const next = TABS.find((part) => part !== added.part && !REPEATABLE_PARTS.includes(part) && !isTaken(part));
+      const mine: Contribution = { ...sent, n, ...(message && { message: null }) };
+      const next = TABS.find((part) => part !== mine.part && !REPEATABLE_PARTS.includes(part) && !isTaken(part));
       draft = null;
-      app.update({ ...app.viejo, contributions: [...app.viejo.contributions, added] });
-      open(REPEATABLE_PARTS.includes(added.part) ? added.part : (next ?? "gunpowder"));
+      added++;
+      app.update({ ...app.viejo, contributions: [...app.viejo.contributions, mine] });
+      open(REPEATABLE_PARTS.includes(mine.part) ? mine.part : (next ?? "gunpowder"));
       playSound("plop");
-      status.textContent = message ? "Listo. Tu mensaje se lee a las doce." : `Listo: ${labelOf(added)}.`;
+      const done = message ? "Listo. Tu mensaje se lee a las doce." : `Listo: ${labelOf(mine)}.`;
+      const then = app.keys.owner ? "Ahora invitá a tu gente, aquí abajo." : "Ya lo ven todos. Podés ponerle más.";
+      status.textContent = added === 1 ? `${done} ${then}` : done;
     } catch (error) {
       if (button) button.disabled = false;
       status.textContent = error instanceof Refused ? error.message : "Algo falló. Probá otra vez.";
@@ -255,6 +277,7 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       if (lost || freed) open(tab);
       else {
         dress(false);
+        paintGuide();
         paintTabs();
       }
     },

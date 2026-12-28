@@ -46,7 +46,8 @@ const bodyOf = async (path: string) => {
 /** Opens the page of a viejo like a phone that follows that link. */
 async function openPage({ id }: Built, hash = "", saved: object = {}) {
   localStorage.setItem(`viejo:${id}`, JSON.stringify(saved));
-  location.hash = hash;
+  window.onhashchange = null; // the one from the page before
+  history.replaceState(null, "", `/v/${id}${hash}`);
   document.body.className = "";
   document.body.innerHTML = await bodyOf(`/v/${id}`);
   vi.resetModules();
@@ -64,6 +65,7 @@ describe("with the build link", () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
     expect(find("#build").hidden).toBe(false);
+    expect(find(".guide").textContent).toBe("Te invitaron a armar este viejo. Escogé algo y ponéselo.");
     pick("strawHat");
     pick("jade");
     expect(lastDoll()).toMatchObject({ hat: "strawHat", hatColor: "jade" });
@@ -71,13 +73,18 @@ describe("with the build link", () => {
 
     write("author", "Tía Nubia");
     submit("#panel");
-    await vi.waitFor(() => expect(status()).toBe("Listo: Sombrero."));
+    await vi.waitFor(() => expect(status()).toContain("Listo: Sombrero."));
     expect((await look(viejo)).contributions).toMatchObject([
       { author: "Tía Nubia", part: "hat", piece: "strawHat", color: "jade" },
     ]);
     expect(find("#pieces li").textContent).toContain("SombreroTía Nubia");
     expect(find("[aria-selected=true]").textContent, "moves on to the next missing part").toBe("Cartel");
-    expect(find<HTMLInputElement>("[name=author]").value, "keeps the name").toBe("Tía Nubia");
+    expect(find(".signed").textContent, "never asks for the name again").toContain("Lo pone Tía Nubia");
+    button("Cambiar").click();
+    write("author", "Kevin");
+    write("text", "Me voy debiendo");
+    submit("#panel");
+    await vi.waitFor(() => expect(find("#pieces").textContent).toContain("Cartel: Me voy debiendoKevin"));
   });
 
   it("builds a whole viejo in a few taps", async () => {
@@ -121,7 +128,7 @@ describe("with the build link", () => {
     write("message", "La clase de mate");
     write("author", "María");
     submit("#panel");
-    await vi.waitFor(() => expect(status()).toBe("Listo. Tu mensaje se lee a las doce."));
+    await vi.waitFor(() => expect(status()).toContain("Listo. Tu mensaje se lee a las doce."));
     expect(find("#pieces li").textContent).toContain("Trae un mensaje para las doce");
     expect(document.documentElement.outerHTML).not.toContain("La clase de mate");
     expect((await look(viejo)).contributions).toMatchObject([{ piece: "strip", message: null }]);
@@ -158,6 +165,7 @@ describe("with the view link", () => {
     expect(find("#build").hidden).toBe(true);
     expect(find("#pieces li").textContent).toBe("GorraJuan");
     expect(find("#care").textContent).not.toContain("Borrar");
+    expect(find("footer").textContent).toContain("Para ponerle algo, pedí que te inviten.");
   });
 });
 
@@ -167,17 +175,85 @@ describe("the owner", () => {
     return points.find(({ id }) => id === place)?.gunpowder;
   };
 
-  it("gets in with the code from another phone, and not with a made-up one", async () => {
+  const enter = (text: string) => {
+    find<HTMLInputElement>("#saved").value = text;
+    submit("#care form");
+  };
+  const isOwner = () => vi.waitFor(() => expect(find("#care h2").textContent).toBe("Cuidar tu viejo"));
+
+  it("never sees a key on the screen", async () => {
+    const viejo = await create();
+    await openPage(viejo, "", { build: viejo.buildKey, owner: viejo.ownerCode });
+    await isOwner();
+    for (const key of [viejo.ownerCode, viejo.buildKey]) expect(document.body.innerHTML).not.toContain(key);
+    expect(document.body.textContent).not.toMatch(/código|llave/i);
+  });
+
+  it("copies whole links, and says what to do with them", async () => {
+    const viejo = await create();
+    const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await openPage(viejo, "", { build: viejo.buildKey, owner: viejo.ownerCode });
+    const page = `${location.origin}/v/${viejo.id}`;
+    for (const [label, link] of [
+      ["Invitar a mi gente", `${page}#build=${viejo.buildKey}`],
+      ["Copiar el link para verlo", page],
+      ["Abrirlo en otro teléfono", `${page}#owner=${viejo.ownerCode}&build=${viejo.buildKey}`],
+    ] as const) {
+      button(label).click();
+      expect(copy).toHaveBeenLastCalledWith(link);
+      await vi.waitFor(() => expect(button(label).nextElementSibling?.textContent).toContain("Ya está copiado."));
+    }
+  });
+
+  it("moves to another phone with the private link, which leaves the address right away", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#owner=${viejo.ownerCode}&build=${viejo.buildKey}`);
+    expect(location.href).not.toContain(viejo.ownerCode);
+    expect(location.hash, "sharing the page from the browser invites people").toBe(`#build=${viejo.buildKey}`);
+    await isOwner();
+    expect(find("#build").hidden, "goes on building too").toBe(false);
+    expect(JSON.parse(localStorage.getItem(`viejo:${viejo.id}`) ?? "")).toMatchObject({
+      build: viejo.buildKey,
+      owner: viejo.ownerCode,
+    });
+  });
+
+  it("an old private link keeps the newer build link that was saved", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#owner=${viejo.ownerCode}&build=old`, { build: viejo.buildKey });
+    expect(location.hash).toBe(`#build=${viejo.buildKey}`);
+    await isOwner();
+  });
+
+  it("a private link opened over the page works, and leaves the address too", async () => {
     const viejo = await create();
     await openPage(viejo);
-    const enter = (code: string) => {
-      find<HTMLInputElement>("#code").value = code;
-      submit("#care form");
-    };
-    enter(viejo.buildKey);
-    await vi.waitFor(() => expect(find("#care").textContent).toContain("Ese no es el código privado de este viejo."));
-    enter(viejo.ownerCode);
-    await vi.waitFor(() => expect(find("#care h2").textContent).toBe("Cuidar tu viejo"));
+    history.replaceState(null, "", `#owner=${viejo.ownerCode}`);
+    window.onhashchange?.(new Event("hashchange") as HashChangeEvent);
+    expect(location.hash).toBe("");
+    await isOwner();
+  });
+
+  it("a wrong private link doesn't replace the saved key", async () => {
+    const [viejo, other] = [await create(), await create()];
+    await openPage(viejo, `#owner=${other.ownerCode}`, { owner: viejo.ownerCode });
+    await vi.waitFor(() => expect(find("#care").textContent).toContain("Con eso no se puede cuidar este viejo."));
+    expect(JSON.parse(localStorage.getItem(`viejo:${viejo.id}`) ?? "").owner).toBe(viejo.ownerCode);
+  });
+
+  it("gets in with a code saved before, or with the whole link, and not with something else", async () => {
+    const viejo = await create();
+    const page = `${location.origin}/v/${viejo.id}`;
+    for (const text of [` ${viejo.ownerCode} `, `Mi viejo: ${page}#owner=${viejo.ownerCode}`]) {
+      await openPage(viejo);
+      for (const wrong of [viejo.buildKey, page, `${page}#build=${viejo.buildKey}`]) {
+        find("#care [role=status]").textContent = "";
+        enter(wrong);
+        await vi.waitFor(() => expect(find("#care").textContent).toContain("Con eso no se puede cuidar este viejo."));
+      }
+      enter(text);
+      await isOwner();
+    }
   });
 
   it("removes a piece and frees its spot", async () => {
@@ -258,4 +334,33 @@ it("creating one saves the keys on the phone and opens the build screen", async 
   const keys = JSON.parse(localStorage.getItem(`viejo:${id}`) ?? "{}");
   expect(url.hash).toBe(`#build=${keys.build}`);
   expect((await send("GET", `/api/viejos/${id}/place`, undefined, keys.owner)).status).toBe(200);
+});
+
+describe("coming back", () => {
+  const openLanding = async () => {
+    document.body.innerHTML = await bodyOf("/");
+    const { offerComeBack } = await import("../src/landing/comeBack");
+    offerComeBack(find(".hero-actions .primary"));
+    return [...document.querySelectorAll<HTMLAnchorElement>(".hero-actions a")].map(
+      (link) => `${link.textContent?.trim()} ${link.getAttribute("href")}`,
+    );
+  };
+
+  it("the landing leads back to the viejos of this phone, the last one first", async () => {
+    expect((await openLanding())[0], "with none saved nothing changes").toBe("Armar mi viejo /new");
+    const [first, last] = [await create({ name: "Don Chepe" }), await create({ name: "<b>Doña Paz</b>" })];
+    await openPage(first, `#build=${first.buildKey}`);
+    await new Promise((done) => setTimeout(done, 5));
+    await openPage(last, "", { build: last.buildKey, owner: last.ownerCode });
+    expect((await openLanding()).slice(0, 3)).toEqual([
+      `Volver a <b>Doña Paz</b> /v/${last.id}`,
+      `Volver a Don Chepe /v/${first.id}`,
+      "Armar otro /new",
+    ]);
+  });
+
+  it("only looking at one saves nothing", async () => {
+    await openPage(await create());
+    expect((await openLanding())[0]).toBe("Armar mi viejo /new");
+  });
 });

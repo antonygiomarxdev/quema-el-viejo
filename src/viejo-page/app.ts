@@ -20,4 +20,7 @@ export interface App {
 export type View = { paint(): void };
 
 export const buildLink = ({ viejo, keys }: App) => `${location.origin}/v/${viejo.id}#build=${keys.build}`;
+/** Whoever has it is in charge of the viejo. It carries the build link too, to go on building from another phone. */
+export const privateLink = ({ viejo, keys }: App) =>
+  `${location.origin}/v/${viejo.id}#owner=${keys.owner}${keys.build ? `&build=${keys.build}` : ""}`;
 export const viewLink = ({ viejo }: App) => `${location.origin}/v/${viejo.id}`;

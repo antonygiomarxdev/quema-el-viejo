@@ -175,6 +175,9 @@ flowchart LR
 ```
 
 - **El link de ver es `/v/ID`**, y el de armar, `/v/ID#build=LLAVE`. El navegador no manda al servidor lo que va después de `#`, así que la llave no queda en ningún registro ni en la vista previa del chat.
+- **Ninguna llave se muestra en la pantalla.** Quien crea el viejo las lleva guardadas en su teléfono, y lo que se copia siempre es un link completo.
+- **El link privado es `/v/ID#owner=CÓDIGO&build=LLAVE`**, para seguir cuidando el viejo desde otro teléfono. La página comprueba el código, lo guarda y lo quita de la dirección apenas la lee, para que nadie lo comparta sin querer. Si ese teléfono ya tenía una llave de armar, se queda con la suya, porque el link puede ser viejo.
+- **Un código suelto sigue sirviendo**, para quien lo guardó cuando la página lo mostraba.
 - **Se entregan una sola vez**, al crear el viejo. La base guarda el SHA-256 de la llave de armar y del código privado: ni leyéndola se puede cambiar un viejo ajeno.
 - **Para usarlas**, van en el encabezado `Authorization: Bearer LLAVE`, nunca en la dirección.
 

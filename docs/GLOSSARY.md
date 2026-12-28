@@ -12,6 +12,7 @@ Una palabra para cada cosa. La revisión falla si una palabra de `Avoid` aparece
 | Pólvora | Lo que hace más grande la explosión; se suma sin límite de piezas. | puntos, likes |
 | Mensaje | Lo que alguien escribe con su pólvora: qué se va con el viejo. Se abre a medianoche. | comentario, nota |
 | Quema | Los 90 segundos que siguen a la medianoche, de la mecha al humo. | show, evento |
-| Link de armar | El que deja poner piezas y pólvora. | link de edición, link privado |
+| Link de armar | El que deja poner piezas y pólvora. En la página es "Invitar a mi gente". | link de edición |
 | Link de ver | El que solo deja mirar. | link público |
+| Link privado | El que deja cuidar el viejo desde otro teléfono. En la página es "Abrirlo en otro teléfono". | link de dueño |
 | Lugar | Un departamento o región del mapa. | ubicación exacta |

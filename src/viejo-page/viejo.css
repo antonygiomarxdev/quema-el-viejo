@@ -28,6 +28,8 @@
   width: 100%;
   touch-action: pan-y;
   cursor: grab;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #doll canvas {
   position: absolute;
@@ -45,6 +47,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
+  text-wrap: balance;
 }
 .not-found {
   max-width: 36rem;

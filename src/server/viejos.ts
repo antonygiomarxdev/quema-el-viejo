@@ -61,7 +61,7 @@ export async function openWith(kind: "build_key" | "owner_code", id: unknown, re
     403,
     kind === "build_key"
       ? "Este link ya no sirve para armar. Pedí que te manden el nuevo."
-      : "Ese no es el código privado de este viejo.",
+      : "Con eso no se puede cuidar este viejo. Fijate que esté completo.",
   );
 }
 

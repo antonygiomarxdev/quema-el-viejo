@@ -44,7 +44,7 @@ flowchart LR
 
 | ID | Nombre | Descripción |
 |---|---|---|
-| UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y recibe un link de armar, un link de ver y un código privado. |
+| UC-1 | Crear un viejo | Alguien le pone nombre y, si quiere, una frase libre de hasta 100 letras, y entra a armarlo. Su teléfono guarda las llaves, sin mostrarlas, y desde ahí invita a los demás. |
 | UC-2 | Armarlo en grupo | Cada quien pone una pieza o mete pólvora, y se ve quién puso qué. Si dos quieren la misma parte, gana el primero. Una de las partes es el cartel, con hasta 34 letras, que se lee desde que se pone. Con la pólvora puede ir un mensaje de hasta 60 letras: qué se va con el viejo. |
 | UC-3 | Esperar la medianoche | Cualquiera con un link ve el viejo y cuánto falta. |
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los mensajes. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |

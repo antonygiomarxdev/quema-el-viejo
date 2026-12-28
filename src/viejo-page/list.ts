@@ -44,7 +44,7 @@ export function mountList(root: HTMLElement, app: App): View {
   return {
     paint() {
       const { contributions } = app.viejo;
-      status.textContent = contributions.length ? "" : "Todavía nadie le ha puesto nada.";
+      status.textContent = contributions.length ? "" : "Todavía no le han puesto nada.";
       list.replaceChildren(...contributions.map(item));
     },
   };
