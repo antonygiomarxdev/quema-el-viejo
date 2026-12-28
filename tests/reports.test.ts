@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Decision, MapPoint, Moderation } from "../src/contract";
 import { createKey, hashKey } from "../src/server/keys";
-import { useServer } from "./helpers";
+import { filesIn, useServer } from "./helpers";
 
 const { server, send, open, db, create } = useServer();
 type Built = Awaited<ReturnType<typeof create>>;
@@ -118,9 +118,7 @@ describe("deciding", () => {
   });
 
   it("nothing in the code gives permission, and only one file hides", () => {
-    const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) =>
-      /\.(ts|astro)$/.test(file),
-    );
+    const files = filesIn("src").filter((file) => /\.(ts|astro)$/.test(file));
     const having = (words: RegExp) => files.filter((file) => words.test(readFileSync(`src/${file}`, "utf8")));
     expect(having(/(INTO|UPDATE|FROM)\s+moderators/i)).toEqual(["server/moderation.ts"]);
     expect(having(/(INTO|UPDATE)\s+moderators/i)).toEqual([]);

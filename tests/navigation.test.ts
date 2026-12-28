@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import config from "../cloudflare.config.ts?raw";
-import { useServer } from "./helpers";
+import { filesIn, useServer } from "./helpers";
 
 // Every page, opened the way a browser opens it: from a link, or by typing the address
 const { create, open } = useServer();
@@ -39,19 +39,19 @@ it.each(["/v/doesNotExist", "/v/", "/nothing-here"])("%s shows our 404 page", as
 it("every route that needs the server is listed in `runWorkerFirst`", () => {
   const listed = config.match(/runWorkerFirst: \[([^\]]*)\]/)?.[1] ?? "";
   const prefixes = [...listed.matchAll(/"(\/[^"*]*)\*"/g)].map(([, prefix]) => prefix as string);
-  const routes = readdirSync("src/pages", { recursive: true, encoding: "utf8" })
+  const routes = filesIn("src/pages")
     .filter((file) => /\.(astro|ts)$/.test(file))
     .filter((file) => readFileSync(`src/pages/${file}`, "utf8").includes("prerender = false"))
-    .map((file) => `/${file.replaceAll("\\", "/")}`);
+    .map((file) => `/${file}`);
   expect(routes.length).toBeGreaterThan(0);
   expect(routes.filter((route) => !prefixes.some((prefix) => route.startsWith(prefix)))).toEqual([]);
 });
 
 /** Every page saved as a file, by its address. */
-const saved = readdirSync("src/pages", { recursive: true, encoding: "utf8" })
+const saved = filesIn("src/pages")
   .filter((file) => file.endsWith(".astro") && !file.startsWith("404"))
   .filter((file) => !readFileSync(`src/pages/${file}`, "utf8").includes("prerender = false"))
-  .map((file) => `/${file.replaceAll("\\", "/").replace(/(index)?\.astro$/, "")}`);
+  .map((file) => `/${file.replace(/(index)?\.astro$/, "")}`);
 
 it.each(saved)("%s runs only our own code, and no other site can put it inside", async (path) => {
   const response = await open(path);
