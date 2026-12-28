@@ -108,17 +108,41 @@ export const SOUNDS = {
   tick: () => tone(880, 700, 0.08, 0.1, "triangle"),
 };
 
+/* Every sound goes through here. Many bangs at once add up to far more than a phone can play, and its speaker breaks.
+   So: first something that holds the loud ones back without flattening them, then the level (about -14 LUFS in the middle
+   of the show, like any video), and at the end a ceiling that nothing goes over, with rounded corners so it can't be heard */
+const LEVEL = 0.78; // the browser's compressor turns everything up by itself, and this takes it back
+const CEILING = 0.8; // 1.9 dB under the top: a speaker, or a video made from this, still has room
+const ROOM = 4; // how many times over the ceiling something can arrive and still be rounded
+function master(ctx) {
+  const press = ctx.createDynamicsCompressor();
+  press.threshold.value = -16;
+  press.knee.value = 10;
+  press.ratio.value = 4;
+  press.attack.value = 0.004;
+  press.release.value = 0.2;
+  const level = ctx.createGain();
+  level.gain.value = LEVEL / ROOM;
+  const roof = ctx.createWaveShaper(),
+    curve = new Float32Array(4097),
+    straight = CEILING * 0.55;
+  for (let i = 0; i < curve.length; i++) {
+    const x = ((i / (curve.length - 1)) * 2 - 1) * ROOM,
+      a = Math.abs(x),
+      left = CEILING - straight;
+    curve[i] = a <= straight ? x : Math.sign(x) * (straight + left * Math.tanh((a - straight) / left));
+  }
+  roof.curve = curve;
+  roof.oversample = "4x";
+  press.connect(level).connect(roof).connect(ctx.destination);
+  return press;
+}
+
 function open() {
   if (board.ctx) return;
   const ctx = new AudioContext();
   board.ctx = ctx;
-  // many bangs at once go over the limit: this squeezes them instead of letting them clip
-  board.out = ctx.createDynamicsCompressor();
-  board.out.threshold.value = -12;
-  board.out.ratio.value = 8;
-  board.out.attack.value = 0.002;
-  board.out.release.value = 0.18;
-  board.out.connect(ctx.destination);
+  board.out = master(ctx);
   board.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const data = board.noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
