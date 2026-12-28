@@ -74,6 +74,16 @@
   justify-items: center;
   gap: 10px;
 }
+/* The town and the fire go by behind the words */
+[data-burn]:not([data-burn="ashes"]) .caption {
+  color: var(--text);
+  text-shadow:
+    0 0 3px var(--page),
+    0 1px 12px var(--page);
+}
+[data-burn]:not([data-burn="ashes"]) .caption :is(small, .hint) {
+  color: color-mix(in srgb, var(--text) 85%, var(--page));
+}
 .caption > * {
   max-width: 26ch;
   overflow-wrap: anywhere;
