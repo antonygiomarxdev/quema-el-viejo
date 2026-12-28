@@ -90,34 +90,44 @@ function free(o) {
 
 /* Contact shadow: computed once per vertex against a few balls, and free to draw */
 function shade(root, balls) {
-  const p = V(),
-    n = V(),
-    to = V(),
-    nm = new THREE.Matrix3();
+  const nm = new THREE.Matrix3();
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.userData.plain) return;
     const g = o.geometry,
-      a = g.attributes.position,
-      b = g.attributes.normal,
+      a = g.attributes.position.array,
+      b = g.attributes.normal.array,
       old = g.attributes.color,
-      c = old ? old.array : new Float32Array(a.count * 3);
-    nm.getNormalMatrix(o.matrixWorld);
-    for (let i = 0; i < a.count; i++) {
-      p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
-      n.fromBufferAttribute(b, i).applyMatrix3(nm).normalize();
-      let k = 1;
-      for (const [x, y, z, r] of balls) {
-        to.set(x, y, z).sub(p);
-        const l = to.length(),
-          h = l / r;
-        if (h < 1.03) continue;
-        k *= 1 - (Math.max(0, n.dot(to) / l) / (h * h)) * 0.85;
+      c = old ? old.array : new Float32Array(a.length),
+      e = o.matrixWorld.elements,
+      m = nm.getNormalMatrix(o.matrixWorld).elements;
+    for (let i = 0; i < a.length; i += 3) {
+      const x = e[0] * a[i] + e[4] * a[i + 1] + e[8] * a[i + 2] + e[12],
+        y = e[1] * a[i] + e[5] * a[i + 1] + e[9] * a[i + 2] + e[13],
+        z = e[2] * a[i] + e[6] * a[i + 1] + e[10] * a[i + 2] + e[14];
+      let u = m[0] * b[i] + m[3] * b[i + 1] + m[6] * b[i + 2],
+        v = m[1] * b[i] + m[4] * b[i + 1] + m[7] * b[i + 2],
+        w = m[2] * b[i] + m[5] * b[i + 1] + m[8] * b[i + 2],
+        k = 1;
+      const long = Math.sqrt(u * u + v * v + w * w) || 1;
+      u /= long;
+      v /= long;
+      w /= long;
+      for (let j = 0; j < balls.length; j++) {
+        const q = balls[j],
+          dx = q[0] - x,
+          dy = q[1] - y,
+          dz = q[2] - z,
+          facing = u * dx + v * dy + w * dz;
+        if (facing <= 0) continue;
+        const l = Math.sqrt(dx * dx + dy * dy + dz * dz),
+          h = l / q[3];
+        if (h >= 1.03) k *= 1 - (facing / l / (h * h)) * 0.85;
       }
-      k *= 1 - 0.5 * Math.max(0, -n.y * 0.5 + 0.3) * Math.max(0, 1 - p.y / 0.7);
-      c[i * 3] = k ** 0.85;
-      c[i * 3 + 1] = k ** 1.05;
-      c[i * 3 + 2] = k ** 1.12;
+      k *= 1 - 0.5 * Math.max(0, -v * 0.5 + 0.3) * Math.max(0, 1 - y / 0.7);
+      c[i] = k ** 0.85;
+      c[i + 1] = k ** 1.05;
+      c[i + 2] = k ** 1.12;
     }
     if (old)
       old.needsUpdate = true; // the same space: changing it after the first frame can turn it black
@@ -154,8 +164,7 @@ function weld(g) {
     sets = new Map(),
     gone = [],
     n3 = new THREE.Matrix3(),
-    m4 = new THREE.Matrix4(),
-    v = V();
+    m4 = new THREE.Matrix4();
   const walk = (o) => {
     for (const c of o.children) {
       if (c.isMesh && !c.isInstancedMesh && !c.userData.plain && c.geometry.attributes.color) {
@@ -168,32 +177,48 @@ function weld(g) {
   walk(g);
   for (const [m, list] of sets) {
     if (list.length < 2) continue;
-    const P = [],
-      N = [],
-      C = [],
-      I = [];
+    let points = 0,
+      corners = 0;
+    for (const { geometry: a } of list) {
+      points += a.attributes.position.count;
+      corners += a.index ? a.index.count : a.attributes.position.count;
+    }
+    const P = new Float32Array(points * 3),
+      N = new Float32Array(points * 3),
+      C = new Float32Array(points * 3),
+      I = new Uint32Array(corners);
+    let base = 0,
+      next = 0;
     for (const o of list) {
-      const a = o.geometry,
-        base = P.length / 3;
-      m4.multiplyMatrices(inv, o.matrixWorld);
-      n3.getNormalMatrix(m4);
-      for (let i = 0; i < a.attributes.position.count; i++) {
-        v.fromBufferAttribute(a.attributes.position, i).applyMatrix4(m4);
-        P.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(a.attributes.normal, i).applyMatrix3(n3).normalize();
-        N.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(a.attributes.color, i);
-        C.push(v.x, v.y, v.z);
+      const { index, attributes: a } = o.geometry,
+        p = a.position.array,
+        q = a.normal.array,
+        n = a.position.count,
+        e = m4.multiplyMatrices(inv, o.matrixWorld).elements,
+        f = n3.getNormalMatrix(m4).elements;
+      for (let i = 0, j = base * 3; i < n * 3; i += 3, j += 3) {
+        P[j] = e[0] * p[i] + e[4] * p[i + 1] + e[8] * p[i + 2] + e[12];
+        P[j + 1] = e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13];
+        P[j + 2] = e[2] * p[i] + e[6] * p[i + 1] + e[10] * p[i + 2] + e[14];
+        const x = f[0] * q[i] + f[3] * q[i + 1] + f[6] * q[i + 2],
+          y = f[1] * q[i] + f[4] * q[i + 1] + f[7] * q[i + 2],
+          z = f[2] * q[i] + f[5] * q[i + 1] + f[8] * q[i + 2],
+          long = Math.sqrt(x * x + y * y + z * z) || 1;
+        N[j] = x / long;
+        N[j + 1] = y / long;
+        N[j + 2] = z / long;
       }
-      if (a.index) for (const i of a.index.array) I.push(base + i);
-      else for (let i = 0; i < a.attributes.position.count; i++) I.push(base + i);
+      C.set(a.color.array, base * 3);
+      if (index) for (let i = 0; i < index.count; i++) I[next++] = base + index.array[i];
+      else for (let i = 0; i < n; i++) I[next++] = base + i;
+      base += n;
       gone.push(o);
     }
     const q = new THREE.BufferGeometry();
-    q.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-    q.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
-    q.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
-    q.setIndex(I);
+    q.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    q.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+    q.setAttribute("color", new THREE.BufferAttribute(C, 3));
+    q.setIndex(new THREE.BufferAttribute(I, 1));
     g.add(part(q, m));
   }
   gone.forEach((o) => {
@@ -202,12 +227,46 @@ function weld(g) {
   });
 }
 
+/* How much it asks of the phone. It moves one step at a time, and what shows the least goes first:
+   sparks and shadow updates, then reflections, and resolution at the very end. `dpr` never gets low enough to see the pixels */
+const QUALITY = [
+  { dpr: 2.5, shadowEach: 3, amount: 1, shiny: true, frame: 1000 / 60 },
+  { dpr: 2.5, shadowEach: 6, amount: 0.7, shiny: true, frame: 1000 / 60 },
+  { dpr: 2, shadowEach: 6, amount: 0.55, shiny: false, frame: 1000 / 60 },
+  { dpr: 1.6, shadowEach: 8, amount: 0.4, shiny: false, frame: 1000 / 30 },
+];
+const LOWEST = QUALITY.length - 1;
+/* While nothing happens he only sways, and 30 frames per second look the same and keep the phone cool */
+const CALM = 1000 / 30;
+/* The step is kept only while the tab is open: a bad moment must not follow anyone to the next visit */
+const memory = {
+  get: () => {
+    try {
+      localStorage.removeItem("level"); // up to 0.5.0 it stayed here forever
+      return sessionStorage.getItem("quality");
+    } catch {
+      return null;
+    }
+  },
+  set: (n) => {
+    try {
+      sessionStorage.setItem("quality", n);
+    } catch {}
+  },
+};
+const firstLevel = () => {
+  const saved = memory.get();
+  if (saved !== null) return +saved || 0;
+  return (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 0;
+};
+
 // Every scene on the page shares the same materials: whoever draws sets them its own way
 let lastDrawn = null;
 
 export class DollScene {
   constructor(canvas, o = {}) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.photo });
+    this.r.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics chip
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
     this.r.toneMappingExposure = 0.98;
     this.r.shadowMap.enabled = true;
@@ -216,6 +275,8 @@ export class DollScene {
     this.s = new THREE.Scene();
     this.s.environment = this.studio = studio(this.r);
     this.level = 0;
+    this.sync = !!o.photo; // photos can't wait for the next frame
+    this.known = new WeakSet();
     this.cam = new THREE.PerspectiveCamera(22, 1, 1, 60);
     this.key = new THREE.DirectionalLight("#fff", 3);
     this.key.position.set(-4.2, 7.5, 5.5);
@@ -268,7 +329,7 @@ export class DollScene {
     );
     curb.position.z = -0.46;
     this.world.add(b, curb);
-    shade(this.world, []);
+    shade(this.world, CONTACT);
     this.fuse = [
       new THREE.MeshStandardMaterial({ color: "#e2ae54", roughness: 0.3, metalness: 0.9 }),
       new THREE.MeshStandardMaterial({ color: "#5b4a3c", roughness: 0.9 }),
@@ -326,13 +387,9 @@ export class DollScene {
     this.frame = { tall: 5.2, wide: 4.75, y: 1.55 };
     this.wideFrame = { tall: 6.9, wide: 5.1, y: 2.35 };
     this.setFuse(0.4);
-    const memory = navigator.deviceMemory || 8;
-    let level = memory <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 0;
-    try {
-      level = Math.max(level, +localStorage.getItem("level") || 0);
-    } catch {}
+    this.worn = new Map();
     this.lightName = "night";
-    this.setLevel(o.photo ? 0 : level);
+    this.setLevel(o.photo ? 0 : firstLevel());
   }
   setLight(n) {
     this.lightName = n;
@@ -341,8 +398,8 @@ export class DollScene {
     this.base.color.set(c.base);
     this.key.color.set(c.key);
     this.key.intensity = c.power;
-    this.fill.intensity = this.sky = c.fill + (this.level > 1 ? c.env * 3.6 : 0);
-    this.fill.groundColor.set(this.level > 1 ? "#cdb7a4" : "#b08a70");
+    this.fill.intensity = this.sky = c.fill + (!QUALITY[this.level].shiny ? c.env * 3.6 : 0);
+    this.fill.groundColor.set(!QUALITY[this.level].shiny ? "#cdb7a4" : "#b08a70");
     this.rim.intensity = c.rim;
     this.rim.color.set(c.rimColor);
     this.floor.material.opacity = c.shadow;
@@ -351,28 +408,49 @@ export class DollScene {
     this.base.envMapIntensity = c.env * 0.7;
     this.glow.material.opacity = n === "night" ? 0.95 : 0.55;
   }
-  /* How much it asks of the phone. Goes down on its own, one step at a time, while frames come late:
-     0 everything, 1 less resolution, 2 no reflections except on gold, 3 the same at 30 frames */
+  /* From 0, everything, to 3, the least. See QUALITY */
   setLevel(n) {
-    this.level = n = Math.max(0, Math.min(3, n));
-    this.maxDpr = [2, 1.4, 1.15, 1][n];
-    this.shadowEach = [3, 3, 6, 12][n];
-    this.fx.amount = [1, 0.8, 0.55, 0.4][n];
+    this.level = Math.max(0, Math.min(LOWEST, n));
+    const { dpr, shadowEach, amount } = QUALITY[this.level];
+    this.maxDpr = dpr;
+    this.shadowEach = shadowEach;
+    this.fx.amount = amount;
     this.reflect();
     this.setLight(this.lightName);
     if (this.size) this.resize(this.size[0], this.size[1]);
+    this.prepare();
   }
   /* Reflections cost half of each frame. Without them, gold keeps its own and the sky light makes up for the rest */
   reflect() {
-    const on = this.level < 2;
+    const on = QUALITY[this.level].shiny;
     this.s.environment = on ? this.studio : null;
     for (const m of [...Object.values(store), this.fuse[0]]) {
       const map = !on && m.metalness ? this.studio : null;
       if (m.envMap !== map) {
         m.envMap = map;
         m.needsUpdate = true;
+        this.known.delete(m);
       }
     }
+  }
+  /* The first time a finish is drawn, the graphics chip has to prepare it. It does so on its own while the page keeps
+     responding, and the drawing waits */
+  prepare() {
+    if (this.sync) return;
+    let news = false;
+    this.s.traverse(({ material: m }) => {
+      if (!m || this.known.has(m)) return;
+      this.known.add(m);
+      news = true;
+    });
+    if (!news) return;
+    const mine = this.r.compileAsync(this.s, this.cam).then(() => {
+      if (this.waiting !== mine) return;
+      this.waiting = null;
+      this.steady();
+      if (!this.live) this.draw();
+    });
+    this.waiting = mine;
   }
   /* How much of the fuse has burned, from 0 to 1 */
   setFuse(p) {
@@ -409,111 +487,196 @@ export class DollScene {
     this.ember.position.y = 0.03;
     this.glow.position.copy(this.ember.position).add(V(0, 0.05, 0));
   }
-  /* Lets the pieces loose for the explosion. Call it a few seconds ahead, because it dresses him again */
+  /* Gets the pieces ready to fly: the straw that comes out of the sleeves and the legs. Call it a few seconds ahead */
   ready() {
     if (this.loose) return;
     this.loose = true;
-    this.setDoll(this.doll, false);
+    this.still(() => {
+      for (const g of this.pieces) {
+        const { kind, side } = g.userData;
+        if (g.userData.stuffed || (kind !== "sleeve" && kind !== "leg")) continue;
+        g.userData.stuffed = true;
+        const o = stuffing(kind, side);
+        g.add(o);
+        shade(o, CONTACT);
+      }
+    });
+    this.prepare();
+  }
+  /* Runs `f` with him facing front and still, which is how the contact shadow is computed */
+  still(f) {
+    const moving = [this.world, this.torso, this.head, this.body],
+      was = moving.map((o) => [o.rotation.clone(), o.scale.clone()]);
+    for (const o of moving) {
+      o.rotation.set(0, 0, 0);
+      o.scale.set(1, 1, 1);
+    }
+    this.world.updateMatrixWorld(true);
+    f();
+    moving.forEach((o, i) => {
+      o.rotation.copy(was[i][0]);
+      o.scale.copy(was[i][1]);
+    });
+  }
+  /* Puts something on him. While `key` stays the same it is left alone: making a piece again takes long enough
+     to freeze a phone. `make` returns groups as [kind, parent, meshes, setup] */
+  wear(slot, key, make) {
+    const old = this.worn.get(slot);
+    if (old?.key === key) return old.groups;
+    old?.groups.forEach(free);
+    const groups = make().map(([kind, parent, meshes, setup]) => {
+      const g = new THREE.Group();
+      if (meshes.length) g.add(...meshes);
+      g.userData.kind = kind;
+      setup?.(g);
+      parent.add(g);
+      shade(g, CONTACT);
+      if (kind !== "eyes") weld(g); // each eye closes on its own
+      return g;
+    });
+    this.worn.set(slot, { key, groups });
+    return groups;
+  }
+  /* A part made of several loose pieces: each one flies on its own */
+  wearLoose(slot, key, home, name, make) {
+    return this.wear(slot, key, () => {
+      const chunks = new Map();
+      for (const o of make()) {
+        const { chunk = "all", kind = name, onHead } = o.userData;
+        if (!chunks.has(chunk))
+          chunks.set(chunk, [
+            kind,
+            onHead ? this.head : home,
+            [],
+            (g) => {
+              g.userData.side = chunk.endsWith("-1") ? -1 : 1;
+            },
+          ]);
+        chunks.get(chunk)[2].push(o);
+      }
+      return [...chunks.values()];
+    });
   }
   /* Dresses the viejo. Piece names are the ones in PIECES, and `gifts` is the gunpowder: [{ type }] */
   setDoll(d, bounce = true) {
+    this.undress(d);
+    this.still(() => {
+      for (const _ of this.dress(d));
+    });
+    this.dressed(bounce);
+  }
+  /* The same, letting the page breathe after each piece. For the first time, when everything has to be made */
+  async enter(d) {
+    this.undress(d);
+    for (const _ of this.dress(d)) await new Promise((resolve) => setTimeout(resolve));
+    this.dressed(false);
+  }
+  undress(d) {
     if (this.burned) this.reset();
     this.doll = d;
-    for (const o of [...this.body.children, ...this.gifts.children]) free(o);
-    const own = [],
-      group = (kind, parent, meshes, y = 0) => {
-        const g = new THREE.Group();
-        if (meshes.length) g.add(...meshes);
-        g.position.y = y;
-        g.userData.kind = kind;
-        own.push(g);
-        parent.add(g);
-        return g;
-      };
+    this.loose = false;
+    if (this.torso) return;
     this.torso = new THREE.Group();
     this.head = new THREE.Group();
     this.head.position.set(...HEAD);
     this.body.add(this.torso, this.head);
-    this.pieces = [];
-    group("gone", this.torso, torso());
-    group("gone", this.head, head());
-
-    const face = build("face", d.face),
-      eyes = face.filter((o) => o.userData.blinks);
-    group(
-      "gone",
-      this.head,
-      face.filter((o) => !o.userData.blinks),
-    );
-    this.eyes = eyes;
-    if (eyes.length) this.head.add(...eyes);
-    this.hat = group(
-      "hat",
-      this.head,
-      d.hat === "none" ? [straw(0.5, 26)] : build("hat", d.hat, d.hatColor),
-      d.hat === "none" ? 1.2 : HAT_Y,
-    );
-    this.hat.userData.y = this.hat.position.y;
-    this.beard = group("hair", this.head, d.hair === "none" ? [] : build("hair", d.hair));
-    if (d.hair !== "none") this.pieces.push(this.beard);
-    this.sign = d.sign ? group("sign", this.torso, [sign(d.sign)]) : null;
-
-    // the rest merges into a few groups; for midnight, every piece stays loose
-    const parts = [
-      ["cloth", this.torso, build("shirt", d.shirt, d.shirtColor)],
-      ["glove", this.torso, gloves()],
-      ["leg", this.body, build("pants", d.pants, d.pantsColor)],
-      ["shoe", this.body, build("shoes", d.shoes)],
-      ...d.props.map((k) => ["prop", this.torso, build("props", k)]),
-    ];
-    const together = new Map();
-    for (const [name, home, meshes] of parts) {
-      for (const o of meshes) {
-        const parent = o.userData.onHead ? this.head : home,
-          key = this.loose ? `${name}-${o.userData.chunk || "all"}` : parent;
-        if (!together.has(key))
-          together.set(key, {
-            kind: o.userData.kind || name,
-            side: o.userData.chunk?.endsWith("-1") ? -1 : 1,
-            parent,
-            meshes: [],
-          });
-        together.get(key).meshes.push(o);
-      }
-    }
-    for (const { kind, side, parent, meshes } of together.values()) {
-      if (this.loose && (kind === "sleeve" || kind === "leg")) meshes.push(stuffing(kind, side));
-      const g = group(kind, parent, meshes);
-      if (this.loose) this.pieces.push(g);
-    }
-
-    this.powder = [];
-    let laid = 0;
-    (d.gifts || []).slice(0, FULL).forEach(({ type }, i) => {
-      const w = POWDER[type] || POWDER.crackle;
-      if (w.laid && !laid++) {
-        // the first carga cerrada hangs from his neck, like on the real ones
-        const g = group("powder", this.torso, w.laid(w.color, DRAPE));
-        g.userData.path = (k) => this.torso.localToWorld(DRAPE.getPointAt(k));
-        this.powder.push(g);
-        return;
-      }
-      const g = group("powder", this.gifts, w.piece(w.color));
-      g.position.set(SPOTS[i][0], 0, SPOTS[i][1]);
-      g.rotation.y = i * 2.1;
-      g.scale.setScalar(1.12);
-      this.powder.push(g);
-    });
-
-    // the contact shadow is computed facing front and still
-    const lean = [this.torso.rotation.z, this.world.rotation.y];
-    this.world.rotation.y = 0;
-    shade(this.world, CONTACT);
-    own.forEach(weld);
-    [this.torso.rotation.z, this.world.rotation.y] = lean;
+    this.world.updateMatrixWorld(true);
+  }
+  dressed(bounce) {
     this.reflect();
     this.setLight(this.lightName);
+    this.prepare();
+    this.steady();
+    this.stir();
     if (bounce) this.pop = 0;
+  }
+  *dress(d) {
+    const { torso: chest, head: skull, body } = this;
+    this.wear("body", "", () => [
+      ["gone", chest, torso()],
+      ["gone", skull, head()],
+    ]);
+    yield;
+    const [, eyes] = this.wear("face", d.face, () => {
+      const face = build("face", d.face);
+      return [
+        ["gone", skull, face.filter((o) => !o.userData.blinks)],
+        ["eyes", skull, face.filter((o) => o.userData.blinks)],
+      ];
+    });
+    this.eyes = eyes.children;
+    yield;
+    const bald = d.hat === "none";
+    [this.hat] = this.wear("hat", `${d.hat} ${d.hatColor}`, () => [
+      [
+        "hat",
+        skull,
+        bald ? [straw(0.5, 26)] : build("hat", d.hat, d.hatColor),
+        (g) => {
+          g.position.y = g.userData.y = bald ? 1.2 : HAT_Y;
+        },
+      ],
+    ]);
+    yield;
+    [this.beard] = this.wear("hair", d.hair, () => [["hair", skull, d.hair === "none" ? [] : build("hair", d.hair)]]);
+    yield;
+    [this.sign] = this.wear("sign", d.sign, () => (d.sign ? [["sign", chest, [sign(d.sign)]]] : []));
+
+    const loose = [
+      ["shirt", `${d.shirt} ${d.shirtColor}`, chest, "cloth", () => build("shirt", d.shirt, d.shirtColor)],
+      ["gloves", "", chest, "glove", gloves],
+      ["pants", `${d.pants} ${d.pantsColor}`, body, "leg", () => build("pants", d.pants, d.pantsColor)],
+      ["shoes", d.shoes, body, "shoe", () => build("shoes", d.shoes)],
+      ...d.props.map((k) => [`prop ${k}`, "", chest, "prop", () => build("props", k)]),
+    ];
+    this.pieces = [];
+    for (const one of loose) {
+      yield;
+      this.pieces.push(...this.wearLoose(...one));
+    }
+    if (d.hair !== "none") this.pieces.unshift(this.beard);
+
+    yield;
+    let laid = 0;
+    const gifts = (d.gifts || []).slice(0, FULL);
+    this.powder = gifts.map(({ type }, i) => {
+      const w = POWDER[type] || POWDER.crackle,
+        // the first carga cerrada hangs from his neck, like on the real ones
+        hangs = w.laid && !laid++;
+      return this.wear(`gift ${i}`, `${type} ${hangs}`, () =>
+        hangs
+          ? [
+              [
+                "powder",
+                chest,
+                w.laid(w.color, DRAPE),
+                (g) => {
+                  g.userData.path = (k) => chest.localToWorld(DRAPE.getPointAt(k));
+                },
+              ],
+            ]
+          : [
+              [
+                "powder",
+                this.gifts,
+                w.piece(w.color),
+                (g) => {
+                  g.position.set(SPOTS[i][0], 0, SPOTS[i][1]);
+                  g.rotation.y = i * 2.1;
+                  g.scale.setScalar(1.12);
+                },
+              ],
+            ],
+      )[0];
+    });
+    // what he no longer wears
+    for (const [slot, { groups }] of this.worn) {
+      const [name, k] = slot.split(" ");
+      if ((name === "prop" && !d.props.includes(k)) || (name === "gift" && +k >= gifts.length)) {
+        groups.forEach(free);
+        this.worn.delete(slot);
+      }
+    }
   }
   resize(w, h, dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1)) {
     if (!w || !h) return;
@@ -537,6 +700,7 @@ export class DollScene {
   /* A preview of one gunpowder, without burning anything */
   show(type, sound = () => {}) {
     this.fx.clear();
+    this.stir();
     POWDER[type].play(this.fx, this.world.localToWorld(V(0.75, 0.35, 1.0)), sound);
   }
   /* Midnight: first everyone's gunpowder, and then him. Returns how many seconds it lasts.
@@ -780,6 +944,10 @@ export class DollScene {
       f.o.removeFromParent();
     }
     this.flying = [];
+    // nothing he wore is left: the next time he dresses from scratch
+    for (const o of [...this.body.children, ...this.gifts.children]) free(o);
+    this.worn.clear();
+    this.torso = null;
     this.burned = false;
     this.trembling = this.slow = this.swell = this.swellTo = 0;
     this.loose = false;
@@ -894,6 +1062,7 @@ export class DollScene {
       this.cam.position.add(V((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake, 0));
   }
   draw() {
+    if (this.waiting) return;
     if (lastDrawn !== this) {
       lastDrawn = this;
       this.reflect();
@@ -903,28 +1072,79 @@ export class DollScene {
     this.r.shadowMap.needsUpdate = !this.n || !this.live; // the shadow moves slowly: a few times per second is enough
     this.r.render(this.s, this.cam);
   }
+  /* Something is going on: draw at full speed for a moment */
+  stir(seconds = 0.6) {
+    this.stirred = Math.max(this.stirred || 0, this.t + seconds);
+  }
+  get busy() {
+    return (
+      this.t < (this.stirred || 0) ||
+      this.burned ||
+      this.trembling > 0 ||
+      this.tip > 0 ||
+      this.fx.busy ||
+      this.fx.queue.length > 0 ||
+      Math.abs(this.spinTarget - this.spin) > 0.002 ||
+      Math.abs(this.frame.y - (this.eye?.y ?? this.frame.y)) > 0.004
+    );
+  }
+  /* Starts measuring again. Whatever just happened (new pieces, a new size, coming back to the tab) says nothing about
+     how fast the phone draws */
+  steady() {
+    this.pace = { drawn: 0, late: 0, bad: 0, good: 0 };
+    this.skip = 8;
+  }
+  /* Counts the frames that come late and moves the quality one step only when it keeps happening. One long pause is a
+     single late frame, so it changes nothing */
+  measure(gap, frame) {
+    if (this.skip > 0) {
+      this.skip--;
+      return;
+    }
+    const p = this.pace;
+    p.drawn++;
+    if (gap > frame * 1.5) p.late++;
+    if (p.drawn < 40) return;
+    const slow = p.late > 16,
+      fine = p.late < 4;
+    p.drawn = p.late = 0;
+    p.bad = slow ? p.bad + 1 : 0;
+    p.good = fine ? p.good + 1 : 0;
+    if (p.bad >= 2) {
+      p.bad = 0;
+      // mid-explosion, preparing other finishes would freeze it: fewer sparks instead
+      if (this.burned) this.fx.amount = Math.max(0.3, this.fx.amount * 0.7);
+      else if (this.level < LOWEST) {
+        if (this.climbed) this.top = this.level + 1; // it had gone up and couldn't keep up: don't insist
+        this.climb(this.level + 1);
+      }
+    } else if (p.good >= 8 && !this.burned && !this.busy && this.level > (this.top || 0)) {
+      this.climb(this.level - 1);
+      this.climbed = true;
+    }
+  }
+  climb(level) {
+    this.climbed = false;
+    this.setLevel(level);
+    this.steady();
+    memory.set(this.level); // so the next page starts here
+  }
   start() {
     if (this.live) return;
     this.live = true;
-    let a = performance.now(),
-      pace = 16,
-      n = 0;
+    this.steady();
+    let last = performance.now();
     const f = (now) => {
       if (!this.live) return;
       requestAnimationFrame(f);
-      const d = now - a;
-      if (this.level > 2 && d < 30) return;
-      a = now;
-      pace = pace * 0.95 + Math.min(100, d) * 0.05;
-      if (++n > 45 && pace > 25 && this.level < 3) {
-        n = 0;
-        pace = 16;
-        this.setLevel(this.level + 1);
-        try {
-          localStorage.setItem("level", this.level);
-        } catch {} // so midnight starts at the right level
-      }
-      this.step(Math.min(0.05, d / 1000));
+      const gap = now - last,
+        frame = Math.max(QUALITY[this.level].frame, this.busy ? 0 : CALM);
+      // a 120 Hz screen asks for twice the frames, and drawing them all only heats the phone
+      if (gap < frame - 6) return;
+      last = now;
+      this.gap = gap;
+      this.measure(gap, frame);
+      this.step(Math.min(0.05, gap / 1000));
       this.draw();
     };
     requestAnimationFrame(f);
@@ -948,6 +1168,7 @@ export class DollScene {
         y: Math.max(-1, Math.min(1, (0.4 - (e.clientY - b.top) / b.height) * 2)),
       };
       if (x === null) return;
+      this.stir();
       this.spinTarget += (e.clientX - x) * 0.009;
       moved += Math.abs(e.clientX - x);
       x = e.clientX;
