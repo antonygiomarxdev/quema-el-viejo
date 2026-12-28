@@ -17,5 +17,6 @@ Todo lo que no se hizo para este proyecto se anota aquí, con su autor, su enlac
 |---|---|---|
 | Letra [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One), también en el logo | Sus autores en Google Fonts | [SIL OFL 1.1](https://openfontlicense.org) |
 | Letra [Figtree](https://fonts.google.com/specimen/Figtree) | Sus autores en Google Fonts | [SIL OFL 1.1](https://openfontlicense.org) |
+| Letra [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker), en el cartel | Font Diner | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | Contornos del mapa, de [Natural Earth](https://www.naturalearthdata.com) | Natural Earth | Dominio público |
 | [three.js](https://threejs.org), para el 3D | Sus autores | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) |

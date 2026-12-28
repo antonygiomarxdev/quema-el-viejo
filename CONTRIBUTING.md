@@ -70,7 +70,7 @@ La página está hecha con [Astro](https://docs.astro.build/es/getting-started/)
 - **Una página:** un archivo `.astro` en `src/pages/`. Se genera al construir y sale como archivo.
 - **Una ruta de la API:** un archivo `.ts` en `src/pages/api/`, con `export const prerender = false`. La base se usa con `env.DB`, como en `src/pages/api/map.ts`.
 - **Un cambio en la base:** un archivo nuevo en `migrations/`, con el número que sigue. Los que ya están no se tocan.
-- **Una pieza del viejo:** una función en `PIECES`, dentro de `design/doll.js`. Copiá una parecida y cambiala. En [`design/`](design/README.md) está cómo verla.
+- **Una pieza del viejo:** una función en `PIECES`, dentro de `design/doll/pieces.js`. Copiá una parecida y cambiala. En [`design/`](design/README.md) está cómo verla.
 - **Lo que corre en el teléfono:** TypeScript en `src/`, y la página lo carga con un `<script>`.
 
 Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el pull request. Si se queja del formato, `pnpm format` lo arregla solo.
@@ -93,7 +93,7 @@ Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la
 | En el código | Qué es |
 |---|---|
 | `piece`, `part` | La pieza, y la parte del viejo donde va |
-| `face`, `hair`, `hat` | Cara, pelo y sombrero |
+| `face`, `hair`, `hat` | Cara, barba o bigote, y sombrero |
 | `shirt`, `pants`, `shoes` | Camisa, pantalón y zapatos |
 | `props`, `sign` | Accesorios y cartel |
 | `gunpowder` | La pólvora |
