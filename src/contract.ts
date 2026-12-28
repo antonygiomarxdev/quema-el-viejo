@@ -66,5 +66,9 @@ export interface MapFigure {
   pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 
+/** In the last minute, in milliseconds, the fuse is burning and nothing else fits. Every phone gets the whole list
+ *  before midnight, so they all burn the same viejo. */
+export const LAST_MINUTE = 60_000;
+
 /** Midnight of December 31, 2026 in Nicaragua. */
 export const NICARAGUA_MIDNIGHT = Date.UTC(2027, 0, 1, 6);
