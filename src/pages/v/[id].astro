@@ -1,9 +1,10 @@
 ---
 import "../../../design/styles.css";
 import "../../viejo-page/viejo.css";
+import "../../viejo-page/builder.css";
 import Countdown from "../../landing/Countdown.astro";
 import Base from "../../layouts/Base.astro";
-import { findViejo } from "../../server/viejos";
+import { findViejo, hasBurned } from "../../server/viejos";
 
 export const prerender = false;
 
@@ -19,12 +20,18 @@ else Astro.response.status = 404;
         <h1>{viejo.name}</h1>
         {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
       </header>
-      <div id="doll" data-viejo={viejo.id} data-contributions={JSON.stringify(viejo.contributions)}></div>
+      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(hasBurned(viejo.burnsAt))}></div>
       <footer>
         <Countdown />
         <p class="hint">Se quema a la medianoche de Nicaragua.</p>
       </footer>
+      <section id="build" class="builder" aria-label="Armar el viejo" hidden></section>
     </main>
+    <div class="more">
+      <div class="while-building"><Countdown /></div>
+      <section id="pieces"></section>
+      <section id="care" class="care"></section>
+    </div>
     <script>
       import "../../viejo-page/main";
     </script>

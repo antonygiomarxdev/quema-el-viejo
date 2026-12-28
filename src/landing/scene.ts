@@ -3,7 +3,7 @@ import type { Doll } from "../viejo";
 import { HERO_DOLL, POWDER_DOLL, SHOWCASE } from "./dolls";
 
 /** Lo que la página usa de la escena 3D de design/doll.js. */
-interface Scene {
+export interface Scene {
   frame: { tall: number; wide: number; y: number };
   eye: Scene["frame"] | null;
   spin: number;
@@ -17,6 +17,8 @@ interface Scene {
   start(): void;
   stop(): void;
   greet(): void;
+  /** A preview of one gunpowder, without burning anything. */
+  show(powder: string, sound?: (name: string) => void): void;
   turnWith(element: Element, tap?: () => void): void;
   photo(part: string, piece: string, color?: string, size?: number): string | null;
 }
