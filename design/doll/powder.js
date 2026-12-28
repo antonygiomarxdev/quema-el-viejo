@@ -1,9 +1,9 @@
-/* La pólvora de aquí. Para agregar una, copiá una entrada: todo lo suyo va ahí.
-   name    como le dice la gente
-   weight  cuándo truena a las doce: las chicas primero, la más grande de última
-   long    cuántos segundos dura
-   piece   su forma, parada en 0,0,0. Unos 0.2 de ancho y hasta 0.9 de alto
-   play    `fx` dibuja, `p` es dónde está, y `sound(nombre)` suena uno de sound.js. La luz fuerte es para el final */
+/* The local gunpowder. To add one, copy an entry: everything it needs goes there.
+   name    what people call it
+   weight  when it goes off at midnight: small ones first, the biggest last
+   long    how many seconds it lasts
+   piece   its shape, standing at 0,0,0. About 0.2 wide and up to 0.9 tall
+   play    `fx` draws, `p` is where it stands, and `sound(name)` plays one from sound.js. Save the strong light for the end */
 import * as THREE from "three";
 import { ball, gold, limb, part, ring, satin, turned, V, wick } from "./shapes.js";
 
@@ -12,7 +12,7 @@ const GOLD = ["#ffd27a", "#fff0c8", "#ff9a4a"],
 const jitter = (n) => (Math.random() - 0.5) * n;
 const near = (p, x, y = x, z = x) => p.clone().add(V(jitter(x), jitter(y), jitter(z)));
 
-/* Una tira de triquitracas a lo largo de un camino */
+/* A string of triquitracas along a path */
 function strip(path, n, color, size = 1) {
   const o = [],
     c = satin(color),
@@ -52,7 +52,7 @@ export const POWDER = {
       ring(0.158, 0.2),
       wick(0.27),
     ],
-    // muchos truenitos secos que saltan alrededor
+    // many dry little bangs jumping around
     play: (fx, p, sound) => {
       for (let i = 0; i < 18; i++)
         fx.later(i * 0.05 + Math.random() * 0.09, () => {
@@ -101,7 +101,7 @@ export const POWDER = {
         );
       return [part(g, satin(c, 0.5)), fold([-0.2, 0.05], [0.08, 0.27]), fold([0.2, 0.05], [-0.08, 0.27]), wick(0.42)];
     },
-    // un solo trueno seco y papelitos
+    // a single dry bang and bits of paper
     play: (fx, p, sound) => {
       fx.later(0.18, () => {
         fx.burst(p, 130, 4, ["#fff0c8", "#ffd27a", "#9fc4ff"], 40, 11, 0.9);
@@ -167,7 +167,7 @@ export const POWDER = {
         { rad: 6, seg: 8 },
       ),
     ],
-    // corre en zigzag por el piso, con cola de chispas
+    // runs in zigzag on the ground, with a tail of sparks
     play: (fx, p, sound) => {
       const turns = [
           [p.x, p.z],
@@ -234,7 +234,7 @@ export const POWDER = {
       ring(0.165, 0.14),
       wick(0.44),
     ],
-    // una fuente que sube y baja
+    // a fountain that rises and falls
     play: (fx, p, sound) => {
       sound("hiss");
       for (let i = 0; i < 84; i++)
@@ -284,7 +284,7 @@ export const POWDER = {
       ring(0.087, 0.58),
       wick(0.69),
     ],
-    // bolas de luz, una por una
+    // balls of light, one by one
     play: (fx, p, sound) => {
       const colors = ["#ff9aa0", "#9fb8ff", "#ffd27a", "#8fe0c8", "#ff8a5c"];
       for (let i = 0; i < 5; i++)
@@ -328,7 +328,7 @@ export const POWDER = {
       ring(0.094, 0.42),
       ring(0.094, 0.68),
     ],
-    // sube con su vara y abre arriba
+    // goes up with its stick and opens at the top
     play: (fx, p, sound) => {
       const top = V(p.x * 0.6, 4.7, p.z * 0.3 - 0.8);
       sound("whistle");
@@ -364,7 +364,7 @@ export const POWDER = {
     long: 3,
     piece: (c) => strip(COIL, 30, c),
     laid: (c, path) => strip(path, 58, c, 1.05),
-    // truena en cadena, cada vez más rápido, con uno grande al final
+    // bangs in a chain, faster and faster, with a big one at the end
     play: (fx, p, sound, path) => {
       const n = 40;
       let t = 0;
@@ -412,9 +412,9 @@ export const POWDER = {
       ring(0.227, 0.415),
       wick(0.5),
     ],
-    // una pausa, y el bombazo que sacude todo
+    // a pause, and then the blast that shakes everything
     play: (fx, p, sound) => {
-      // las chispas se van juntando hacia adentro
+      // the sparks gather inwards
       for (let i = 0; i < 44; i++)
         fx.later(i * 0.022, () => {
           const a = Math.random() * 6.283,
@@ -445,5 +445,5 @@ export const POWDER = {
     },
   },
 };
-/* A las doce van de menor a mayor */
+/* At midnight they go from smallest to biggest */
 export const byWeight = (type) => POWDER[type]?.weight ?? 0;

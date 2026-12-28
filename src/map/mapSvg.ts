@@ -3,7 +3,7 @@ import type { MapPoint } from "../contract";
 
 type Label = { x: number; y: number; anchor: "start" | "middle" | "end" };
 
-/** Dónde va el nombre de cada lugar, para que no se encimen. El número es el de docs/contract.md. */
+/** Where the name of each place goes, so they never overlap. The number is the one in docs/contract.md. */
 const LABELS: Record<number, Label> = {
   1: { x: 18, y: 8, anchor: "start" },
   2: { x: -18, y: 22, anchor: "end" },
@@ -37,7 +37,7 @@ const pin = ({ id, name, gunpowder }: MapPoint) => {
   return `<g class="pin" data-place="${id}"><circle class="h" cx="${x}" cy="${y}" r="${(radius * 1.75).toFixed(1)}"/><circle class="b" cx="${x}" cy="${y}" r="${(radius * 0.52).toFixed(1)}"/><text x="${x + label.x}" y="${y + label.y}" text-anchor="${label.anchor}">${name.replace("Costa ", "")}</text></g>`;
 };
 
-/** El mapa de Nicaragua como texto SVG. Sirve igual al construir la página y en el teléfono. */
+/** The map of Nicaragua as SVG text. It works both at build time and on the phone. */
 export function mapSvg(points: MapPoint[]) {
   const pins = [...points].sort((a, b) => (positionOf(a.name)?.[1] ?? 0) - (positionOf(b.name)?.[1] ?? 0)).map(pin);
   return `<svg viewBox="40 40 860 790" preserveAspectRatio="xMidYMid meet" style="overflow:visible" role="img" aria-label="Mapa de Nicaragua con la pólvora de cada departamento"><path class="map-nicaragua" d="${MAP_DATA.nic}"/><path class="map-lake" d="${MAP_DATA.cocibolca}"/><path class="map-lake" d="${MAP_DATA.xolotlan}"/><g class="rings"></g>${pins.join("")}</svg>`;

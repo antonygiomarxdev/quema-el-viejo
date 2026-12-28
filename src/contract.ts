@@ -1,15 +1,15 @@
-// Lo que comparten todas las piezas. La explicación está en docs/contract.md.
+// What all the parts share. It is explained in docs/contract.md.
 
 export const PARTS = ["face", "hair", "hat", "shirt", "pants", "shoes", "props", "sign", "gunpowder"] as const;
 export type Part = (typeof PARTS)[number];
 
-/** Las partes con piezas en `PIECES`, de design/doll.js. */
+/** The parts with pieces in `PIECES`, from design/doll.js. */
 export const WEARABLE_PARTS = ["face", "hair", "hat", "shirt", "pants", "shoes", "props"] as const;
 
-/** Las partes donde quien aporta elige el color de la tela. */
+/** The parts where the contributor picks the cloth color. */
 export const COLORED_PARTS: readonly Part[] = ["hat", "shirt", "pants"];
 
-/** Las partes que se pueden repetir en un mismo viejo. */
+/** The parts that can repeat on the same viejo. */
 export const REPEATABLE_PARTS: readonly Part[] = ["props", "gunpowder"];
 
 /** How many characters fit in each text, counted the way `maxlength` does. */
@@ -20,14 +20,14 @@ export const MAX_CONTRIBUTIONS = 500;
 
 export interface Contribution {
   n: number;
-  /** Hasta 20 letras. */
+  /** Up to 20 characters. */
   author: string;
   part: Part;
-  /** Nombre de la pieza en design/doll.js: de `PIECES`, o de `POWDER` si es pólvora. En el cartel es "sign". */
+  /** Name of the piece in design/doll.js: from `PIECES`, or from `POWDER` for gunpowder. For the sign it is "sign". */
   piece: string;
-  /** Solo en sombrero, camisa y pantalón: un nombre de `CLOTH_COLORS`. */
+  /** Hat, shirt and pants only: a name from `CLOTH_COLORS`. */
   color?: string;
-  /** Solo en el cartel: lo que dice, hasta 34 letras. */
+  /** Sign only: what it says, up to 34 characters. */
   text?: string;
   /** Gunpowder only, up to 60 characters. It is null until `burnsAt`, and missing when there is no message. */
   message?: string | null;
@@ -35,11 +35,11 @@ export interface Contribution {
 
 export interface Viejo {
   id: string;
-  /** Hasta 24 letras. */
+  /** Up to 24 characters. */
   name: string;
-  /** Hasta 100 letras. */
+  /** Up to 100 characters. */
   phrase: string | null;
-  /** Instante en UTC, en milisegundos. */
+  /** Instant in UTC, in milliseconds. */
   burnsAt: number;
   contributions: Contribution[];
 }
@@ -61,10 +61,10 @@ export interface MapPoint {
   gunpowder: number;
 }
 
-/** Un viejo en el mapa: solo el muñeco, sin nombre, cartel, textos ni link. */
+/** A viejo on the map: only the doll, with no name, sign, texts or link. */
 export interface MapFigure {
   pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 
-/** La medianoche del 31 de diciembre de 2026 en Nicaragua. */
+/** Midnight of December 31, 2026 in Nicaragua. */
 export const NICARAGUA_MIDNIGHT = Date.UTC(2027, 0, 1, 6);

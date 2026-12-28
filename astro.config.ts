@@ -13,11 +13,11 @@ const catalog = {
   colors: CLOTH_COLORS,
 };
 
-// Las páginas se generan al construir y salen como archivos estáticos.
-// Una ruta que necesita el servidor lo pide con `export const prerender = false`.
+// Pages are generated at build time and served as static files.
+// A route that needs the server opts in with `export const prerender = false`.
 export default defineConfig({
   adapter: cloudflare({ imageService: "passthrough" }),
-  // No hay cuentas, así que tampoco sesiones ni la base KV que traerían
+  // There are no accounts, so no sessions and none of the KV storage they would need
   session: false,
   vite: { define: { __CATALOG__: JSON.stringify(catalog) } },
   devToolbar: { enabled: false },

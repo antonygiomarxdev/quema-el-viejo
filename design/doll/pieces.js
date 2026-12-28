@@ -1,12 +1,12 @@
-/* Las piezas del viejo. Para agregar una, copiá una parecida dentro de su parte en PIECES.
-   Las medidas y las reglas están en design/README.md y en docs/contract.md */
+/* The pieces of the viejo. To add one, copy a similar one within its part in PIECES.
+   The measurements and rules are in design/README.md and docs/contract.md */
 import * as THREE from "three";
 import { POWDER } from "./powder.js";
 import { BONE, ball, both, gold, INK, limb, mix, part, RED, round, satin, turned, V, WHITE } from "./shapes.js";
 
-/* ---------- Medidas ---------- */
+/* ---------- Measurements ---------- */
 
-/* El cuerpo está sentado en una acera. Es redondo por delante y más plano de lado: eso es DEEP */
+/* The body sits on a sidewalk. It is round from the front and flatter from the side: that is DEEP */
 export const BACK = -0.5;
 export const DEEP = 0.86;
 export const BODY = [
@@ -33,25 +33,25 @@ const girth = (y) => {
   }
   return 0.2;
 };
-/* Un punto sobre el cuerpo: `angle` da la vuelta desde el frente, `y` es la altura y `lift` cuánto se separa */
+/* A point on the body: `angle` goes around from the front, `y` is the height and `lift` how far off it sits */
 export const onBody = (angle, y, lift = 0) => {
   const r = girth(y) + lift;
   return V(Math.sin(angle) * r, y, Math.cos(angle) * r * DEEP + BACK);
 };
-/* El centro de la cabeza queda en 0, 0.58, 0 de su propio espacio, y mide 0.56 de radio */
+/* The center of the head is at 0, 0.58, 0 in its own space, with a radius of 0.56 */
 export const HEAD = [0, 2.28, BACK + 0.05];
 export const HAT_Y = 0.97;
-/* La altura de los labios, para bigotes y barbas */
+/* The height of the lips, for mustaches and beards */
 const LIP = 0.36;
 const LIP_Z = 0.53;
 
-/* Al explotar, lo marcado con el mismo nombre vuela junto. Lo que no tiene marca vuela con su parte */
+/* In the explosion, whatever shares a name flies together. Anything unmarked flies with its part */
 const chunk = (kind, side, meshes) =>
   meshes.map((o) => Object.assign(o, { userData: { ...o.userData, chunk: `${kind}${side}`, kind } }));
-/* Lo que va en la cabeza y no en el cuerpo, como los lentes */
+/* What goes on the head and not on the body, like the glasses */
 const onHead = (meshes) => meshes.map((o) => Object.assign(o, { userData: { ...o.userData, onHead: true } }));
 
-/* La paja de la que está hecho, dorada. `up` en -1 la pone hacia abajo */
+/* The golden straw he is made of. `up` at -1 points it down */
 export function straw(r, n, up = 1) {
   const g = new THREE.CylinderGeometry(0.009, 0.013, 1, 6).translate(0, 0.5, 0),
     o = new THREE.InstancedMesh(g, gold("lines"), n),
@@ -72,7 +72,7 @@ export function straw(r, n, up = 1) {
   return o;
 }
 
-/* ---------- Cara ---------- */
+/* ---------- Face ---------- */
 const brows = (up = 0) =>
   both((s) => [
     limb(
@@ -97,7 +97,7 @@ const mouth = () =>
     satin(INK),
     { rad: 10 },
   );
-/* Un ojo que parpadea */
+/* A blinking eye */
 const eye = (s) => {
   const o = ball(0.045, satin(INK, 0.18), s * 0.185, 0.66, 0.515, [1, 1.25, 0.6], 20);
   o.userData.blinks = true;
@@ -115,9 +115,9 @@ const lid = (s) =>
     { rad: 8, seg: 14 },
   );
 
-/* ---------- Camisa ---------- */
+/* ---------- Shirt ---------- */
 
-/* Cuánto se abre el saco, del ruedo al cuello */
+/* How far the jacket opens, from hem to collar */
 const OPENING = [
   [0.5, 0.34],
   [1.18, 0.05],
@@ -151,7 +151,7 @@ function pocket(an, y, w, m) {
   o.rotation.y = Math.atan2(q.x, (q.z - BACK) / DEEP);
   return o;
 }
-/* Media tela del saco: se cose por la espalda, y por ahí se abre cuando explota */
+/* Half of the jacket: it is sewn at the back, and splits there in the explosion */
 function halfJacket(c, s) {
   const m = satin(c),
     U = 48,
@@ -217,7 +217,7 @@ function halfJacket(c, s) {
     ...(s > 0 ? [pocket(0.72, 1.66, 0.26, m)] : []),
   ];
 }
-/* La manga larga, del hombro al guante. Sirve para cualquier camisa */
+/* The long sleeve, from shoulder to glove. It works for any shirt */
 export const sleeve = (m, s) =>
   limb(
     [
@@ -231,7 +231,7 @@ export const sleeve = (m, s) =>
     m,
   );
 
-/* ---------- Zapatos ---------- */
+/* ---------- Shoes ---------- */
 function sneaker(s) {
   const g = new THREE.Group(),
     up = satin(BONE, 0.45),
@@ -270,15 +270,15 @@ function sneaker(s) {
       ),
     ),
   );
-  // apoyado en el talón, con la punta hacia arriba y hacia afuera
+  // resting on the heel, with the toe up and out
   g.rotation.set(-1.05, s * 0.42, 0, "YXZ");
   g.position.set(s * 0.91, 0.27, 1.64);
   return g;
 }
 
-/* ---------- Accesorios ---------- */
+/* ---------- Props ---------- */
 
-/* La vuelta de un collar: cuelga adelante y sube por la nuca */
+/* The loop of a necklace: hangs in front and goes up around the neck */
 const necklace = () =>
   new THREE.CatmullRomCurve3(
     Array.from({ length: 72 }, (_, i) => {
@@ -312,7 +312,7 @@ function firecrackers() {
   o.castShadow = true;
   return [part(new THREE.TubeGeometry(path, 200, 0.011, 6, true), gold()), o];
 }
-/* Pólvora asomada en las bolsas */
+/* Gunpowder peeking out of the pockets */
 const pocketRockets = () =>
   [
     [0.68, 1.42, "romanCandle", RED, -0.12, 0.62],
@@ -326,7 +326,7 @@ const pocketRockets = () =>
     return g;
   });
 
-/* El cartel, de cartón y escrito a mano en rojo y azul */
+/* The sign, made of cardboard and handwritten in red and blue */
 export function sign(text) {
   const c = document.createElement("canvas"),
     W = 768,
@@ -399,7 +399,7 @@ export function sign(text) {
   return o;
 }
 
-/* El sombrero de palma: el ala se dobla sola, como la de uno usado */
+/* The palm hat: the brim bends on its own, like a worn one */
 function strawHat(c) {
   const g = turned(
       [
@@ -446,8 +446,8 @@ function strawHat(c) {
   ];
 }
 
-/* ---------- Piezas ----------
-   nombre en inglés: ["Nombre que lee la gente", (color) => [formas]] */
+/* ---------- Pieces ----------
+   nameInEnglish: ["Name people read", (color) => [shapes]] */
 export const PIECES = {
   face: {
     title: "Cara",
@@ -527,7 +527,7 @@ export const PIECES = {
   hat: {
     title: "Sombrero",
     op: {
-      // sin sombrero se le ve la paja
+      // without a hat, his straw shows
       none: ["Sin nada", () => []],
       cap: [
         "Gorra",
@@ -692,14 +692,14 @@ export const PIECES = {
     },
   },
 };
-/* Arma una pieza. Si el nombre no existe, pone la primera de esa parte que no sea "none" */
+/* Builds a piece. If the name doesn't exist, uses the first one of that part that isn't "none" */
 export function build(partName, piece, color = "jade") {
   const { op } = PIECES[partName];
   const [, make] = op[piece] || Object.entries(op).find(([k]) => k !== "none")[1];
   return make(color);
 }
 
-/* ---------- Lo que nadie escoge: el cuerpo de tela, la cabeza y los guantes ---------- */
+/* ---------- What nobody picks: the cloth body, the head and the gloves ---------- */
 export function torso() {
   const cloth = turned(BODY, satin(BONE, 0.55));
   cloth.scale.z = DEEP;
@@ -729,7 +729,7 @@ export function head() {
     ]),
   ];
 }
-/* Guantes blancos y rellenos, que agarran el cartel. La paja se sale por el puño */
+/* White stuffed gloves that hold the sign. Straw sticks out of the cuffs */
 export function gloves() {
   const m = satin(WHITE, 0.6);
   return both((s) => {
@@ -768,7 +768,7 @@ export function gloves() {
     return chunk("glove", s, [g, cuff]);
   });
 }
-/* La paja que se ve en la punta de una manga o de una pierna cuando explota */
+/* The straw at the end of a sleeve or a leg in the explosion */
 export function stuffing(kind, s) {
   const o = kind === "sleeve" ? straw(0.34, 12) : straw(0.36, 14);
   o.position.set(
@@ -779,7 +779,7 @@ export function stuffing(kind, s) {
   if (kind === "leg") o.rotation.x = -1.4;
   return o;
 }
-/* Por dónde cuelga la primera carga cerrada: de un lado al otro, por la nuca */
+/* Where the first carga cerrada hangs: from side to side, around the neck */
 export const DRAPE = new THREE.CatmullRomCurve3(
   [
     [-0.5, 1.42],

@@ -3,7 +3,7 @@ import viejo from "../fixtures/family-viejo.json";
 import map from "../fixtures/map.json";
 import { NICARAGUA_MIDNIGHT, PARTS, type Part, REPEATABLE_PARTS } from "../src/contract";
 
-it("la medianoche es la de Managua", () => {
+it("midnight is the one in Managua", () => {
   const format = new Intl.DateTimeFormat("es-NI", {
     timeZone: "America/Managua",
     dateStyle: "short",
@@ -13,7 +13,7 @@ it("la medianoche es la de Managua", () => {
   expect(viejo.burnsAt).toBe(NICARAGUA_MIDNIGHT);
 });
 
-it("el viejo de ejemplo cumple el contrato", () => {
+it("the sample viejo meets the contract", () => {
   expect(viejo.name.length).toBeLessThanOrEqual(24);
   expect(viejo.phrase.length).toBeLessThanOrEqual(100);
   const unique = viejo.contributions.map((c) => c.part as Part).filter((p) => !REPEATABLE_PARTS.includes(p));
@@ -24,6 +24,6 @@ it("el viejo de ejemplo cumple el contrato", () => {
   }
 });
 
-it("el mapa de ejemplo tiene los 17 lugares", () => {
+it("the sample map has all 17 places", () => {
   expect(map.map((place) => place.id)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
 });

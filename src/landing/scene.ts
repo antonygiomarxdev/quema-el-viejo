@@ -2,7 +2,7 @@ import { DollScene } from "../../design/doll.js";
 import type { Doll } from "../viejo";
 import { HERO_DOLL, POWDER_DOLL, SHOWCASE } from "./dolls";
 
-/** Lo que la página usa de la escena 3D de design/doll.js. */
+/** What the page uses from the 3D scene in design/doll.js. */
 export interface Scene {
   frame: { tall: number; wide: number; y: number };
   eye: Scene["frame"] | null;
@@ -26,7 +26,7 @@ export interface Scene {
 export const createScene = (canvas: HTMLCanvasElement, options = {}) =>
   new DollScene(canvas, options) as unknown as Scene;
 
-/** Pone un viejo en 3D y lo pausa cuando no se ve. Falla si el teléfono no puede con el 3D. */
+/** Mounts a viejo in 3D and pauses it when out of view. Throws if the phone can't do 3D. */
 export function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("role", "img");
@@ -51,10 +51,10 @@ export function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
   return scene;
 }
 
-/** Cuántos segundos pasan del estallido hasta el final de `explode`. */
+/** How many seconds go by from the blast to the end of `explode`. */
 const AFTER_BLAST = 5.7;
 
-/** Saca las fotos de los viejos de ejemplo, una por una para no trabar el teléfono. */
+/** Takes the photos of the sample viejos, one by one so the phone never freezes. */
 export async function takePhotos() {
   const canvas = document.createElement("canvas");
   const scene = createScene(canvas, { photo: 1 });
@@ -83,7 +83,7 @@ export async function takePhotos() {
   pose(POWDER_DOLL, 0.3, { tall: 4.4, wide: 4.5, y: 1.3 });
   await shoot("powder");
 
-  // casi un segundo después de reventar, con las piezas en el aire
+  // almost a second after the blast, with the pieces in the air
   const seconds = scene.explode([]) - AFTER_BLAST + 1.1;
   scene.frame = { tall: 5.6, wide: 5.2, y: 2 };
   for (let i = 0; i < seconds * 30; i++) scene.step(1 / 30);

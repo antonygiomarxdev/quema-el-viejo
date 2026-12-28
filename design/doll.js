@@ -1,4 +1,4 @@
-/* El viejo en 3D. Quien usa el muñeco importa de aquí; cada parte tiene su archivo en doll/ */
+/* The viejo in 3D. Import the doll from here; each part has its own file in doll/ */
 export { build, PIECES } from "./doll/pieces.js";
 export { POWDER } from "./doll/powder.js";
 export { DollScene, FULL, LIGHTS } from "./doll/scene.js";

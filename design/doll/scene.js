@@ -1,4 +1,4 @@
-/* El viejo en 3D: lo viste, lo alumbra y lo hace explotar. Las piezas están en pieces.js y la pólvora en powder.js */
+/* The viejo in 3D: dresses him, lights him and blows him up. Pieces are in pieces.js and gunpowder in powder.js */
 import * as THREE from "three";
 import { Effects } from "./effects.js";
 import { BACK, build, DRAPE, gloves, HAT_Y, HEAD, head, sign, straw, stuffing, torso } from "./pieces.js";
@@ -30,7 +30,7 @@ export const LIGHTS = {
   },
 };
 
-/* Dónde se para cada pólvora a su alrededor */
+/* Where each gunpowder stands around him */
 const SPOTS = [
   [-1.5, 0.1],
   [1.5, 0.0],
@@ -49,10 +49,10 @@ const SPOTS = [
   [0, -1.72],
   [1.28, 0.95],
 ];
-/* Cuánta pólvora le cabe a la vista. Después de esta ya no se ve, pero igual truena */
+/* How much gunpowder fits in view. Past this it can't be seen, but still goes off */
 export const FULL = SPOTS.length;
 
-/* Dónde se apoya cada parte, para la sombra de contacto: [x, y, z, radio] */
+/* Where each part rests, for the contact shadow: [x, y, z, radius] */
 const CONTACT = [
   [0, 0.95, BACK, 0.9],
   [0, 1.55, BACK, 0.78],
@@ -67,7 +67,7 @@ const CONTACT = [
   [0, 3.3, BACK + 0.05, 0.5],
 ];
 
-/* Cómo vuela cada pieza al explotar: hacia afuera, hacia arriba y cuánto gira */
+/* How each piece flies in the explosion: outwards, upwards and how much it spins */
 const FLIGHT = {
   cloth: [3.6, 4.4, 3.4],
   sleeve: [4.6, 5.2, 6],
@@ -79,7 +79,7 @@ const FLIGHT = {
   prop: [3, 5.6, 5],
 };
 
-/* Quita algo de la escena y suelta su memoria */
+/* Removes something from the scene and frees its memory */
 function free(o) {
   o.traverse((x) => {
     x.geometry?.dispose();
@@ -88,7 +88,7 @@ function free(o) {
   o.removeFromParent();
 }
 
-/* Sombra de contacto: se calcula una vez por vértice contra unas bolas, y dibujarla no cuesta nada */
+/* Contact shadow: computed once per vertex against a few balls, and free to draw */
 function shade(root, balls) {
   const p = V(),
     n = V(),
@@ -120,11 +120,11 @@ function shade(root, balls) {
       c[i * 3 + 2] = k ** 1.12;
     }
     if (old)
-      old.needsUpdate = true; // el mismo espacio: cambiarlo después del primer cuadro lo puede dejar negro
+      old.needsUpdate = true; // the same space: changing it after the first frame can turn it black
     else g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   });
 }
-/* Las luces de estudio que se reflejan en la cerámica */
+/* The studio lights reflected on the ceramic */
 function studio(r) {
   const s = new THREE.Scene(),
     add = (c, k, w, h, x, y, z) => {
@@ -147,7 +147,7 @@ function studio(r) {
   return t;
 }
 
-/* Junta lo que se mueve junto y tiene el mismo acabado, para que el teléfono dibuje muchas menos cosas */
+/* Merges what moves together and shares a finish, so the phone draws far fewer things */
 function weld(g) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(),
@@ -202,7 +202,7 @@ function weld(g) {
   });
 }
 
-// Los materiales son los mismos para todas las escenas de la página: quien dibuja los pone a su modo
+// Every scene on the page shares the same materials: whoever draws sets them its own way
 let lastDrawn = null;
 
 export class DollScene {
@@ -237,7 +237,7 @@ export class DollScene {
     this.floor.position.y = -0.34;
     this.floor.receiveShadow = true;
     this.s.add(this.floor);
-    // la base, con la mecha alrededor como una línea de oro
+    // the base, with the fuse around it like a gold line
     this.base = new THREE.MeshStandardMaterial({ roughness: 0.6, vertexColors: true });
     const b = turned(
       [
@@ -309,7 +309,7 @@ export class DollScene {
     );
     this.glow.scale.setScalar(0.5);
     this.world.add(this.ember, this.glow);
-    this.body = new THREE.Group(); // se mece entero
+    this.body = new THREE.Group(); // he sways as a whole
     this.world.add(this.body);
     this.gifts = new THREE.Group();
     this.world.add(this.gifts);
@@ -351,8 +351,8 @@ export class DollScene {
     this.base.envMapIntensity = c.env * 0.7;
     this.glow.material.opacity = n === "night" ? 0.95 : 0.55;
   }
-  /* Cuánto le pide al teléfono. Baja solo, de uno en uno, mientras los cuadros lleguen tarde:
-     0 todo, 1 menos resolución, 2 sin reflejos menos en lo dorado, 3 lo mismo a 30 cuadros */
+  /* How much it asks of the phone. Goes down on its own, one step at a time, while frames come late:
+     0 everything, 1 less resolution, 2 no reflections except on gold, 3 the same at 30 frames */
   setLevel(n) {
     this.level = n = Math.max(0, Math.min(3, n));
     this.maxDpr = [2, 1.4, 1.15, 1][n];
@@ -362,7 +362,7 @@ export class DollScene {
     this.setLight(this.lightName);
     if (this.size) this.resize(this.size[0], this.size[1]);
   }
-  /* Los reflejos cuestan la mitad de cada cuadro. Sin ellos, lo dorado guarda los suyos y la luz del cielo compensa */
+  /* Reflections cost half of each frame. Without them, gold keeps its own and the sky light makes up for the rest */
   reflect() {
     const on = this.level < 2;
     this.s.environment = on ? this.studio : null;
@@ -374,7 +374,7 @@ export class DollScene {
       }
     }
   }
-  /* Cuánto se ha quemado la mecha, de 0 a 1 */
+  /* How much of the fuse has burned, from 0 to 1 */
   setFuse(p) {
     if (p < 1) this.fuseAt = p;
     const turn = Math.PI * 2,
@@ -382,7 +382,7 @@ export class DollScene {
       k = 8 * 6;
     const cut = Math.round(p * n);
     this.lines[1].geometry.setDrawRange(0, 0);
-    // la rueda se dibuja por anillos: hasta aquí quemada, y de aquí en adelante nueva
+    // the wheel is drawn in rings: burned up to here, and new from here on
     const idx = (a, b) => {
       const o = [];
       for (let j = 1; j <= 8; j++)
@@ -409,13 +409,13 @@ export class DollScene {
     this.ember.position.y = 0.03;
     this.glow.position.copy(this.ember.position).add(V(0, 0.05, 0));
   }
-  /* Deja sueltas las piezas para la explosión. Llamala unos segundos antes, porque lo viste otra vez */
+  /* Lets the pieces loose for the explosion. Call it a few seconds ahead, because it dresses him again */
   ready() {
     if (this.loose) return;
     this.loose = true;
     this.setDoll(this.doll, false);
   }
-  /* Viste al viejo. Los nombres de las piezas son los de PIECES, y `gifts` es la pólvora: [{ type }] */
+  /* Dresses the viejo. Piece names are the ones in PIECES, and `gifts` is the gunpowder: [{ type }] */
   setDoll(d, bounce = true) {
     if (this.burned) this.reset();
     this.doll = d;
@@ -458,7 +458,7 @@ export class DollScene {
     if (d.hair !== "none") this.pieces.push(this.beard);
     this.sign = d.sign ? group("sign", this.torso, [sign(d.sign)]) : null;
 
-    // el resto se junta en pocos grupos; para la medianoche, cada pieza queda suelta
+    // the rest merges into a few groups; for midnight, every piece stays loose
     const parts = [
       ["cloth", this.torso, build("shirt", d.shirt, d.shirtColor)],
       ["glove", this.torso, gloves()],
@@ -492,7 +492,7 @@ export class DollScene {
     (d.gifts || []).slice(0, FULL).forEach(({ type }, i) => {
       const w = POWDER[type] || POWDER.crackle;
       if (w.laid && !laid++) {
-        // la primera carga cerrada le cuelga del cuello, como a los de verdad
+        // the first carga cerrada hangs from his neck, like on the real ones
         const g = group("powder", this.torso, w.laid(w.color, DRAPE));
         g.userData.path = (k) => this.torso.localToWorld(DRAPE.getPointAt(k));
         this.powder.push(g);
@@ -505,7 +505,7 @@ export class DollScene {
       this.powder.push(g);
     });
 
-    // la sombra de contacto se calcula de frente y quieto
+    // the contact shadow is computed facing front and still
     const lean = [this.torso.rotation.z, this.world.rotation.y];
     this.world.rotation.y = 0;
     shade(this.world, CONTACT);
@@ -534,13 +534,13 @@ export class DollScene {
     this.cam.lookAt(0, f.y, 0);
     this.cam.updateProjectionMatrix();
   }
-  /* Una prueba de una pólvora, sin quemar nada */
+  /* A preview of one gunpowder, without burning anything */
   show(type, sound = () => {}) {
     this.fx.clear();
     POWDER[type].play(this.fx, this.world.localToWorld(V(0.75, 0.35, 1.0)), sound);
   }
-  /* Las doce: primero la pólvora de cada quien, y después él. Devuelve cuántos segundos dura.
-     Avisa para que la página muestre los mensajes: onGift, boom, dawn y end */
+  /* Midnight: first everyone's gunpowder, and then him. Returns how many seconds it lasts.
+     Calls back so the page can show the messages: onGift, boom, dawn and end */
   explode(gifts = this.doll.gifts || [], o = {}) {
     if (this.burned) return 0;
     this.ready();
@@ -554,7 +554,7 @@ export class DollScene {
     const fx = this.fx,
       sound = o.sound || (() => {}),
       each = gifts.length > 8 ? 0.55 : 1,
-      order = gifts.map((g, i) => ({ g, i })).sort((a, b) => byWeight(a.g.type) - byWeight(b.g.type)); // de menor a mayor, metan lo que metan
+      order = gifts.map((g, i) => ({ g, i })).sort((a, b) => byWeight(a.g.type) - byWeight(b.g.type)); // smallest to biggest, whatever people put in
     let t = 0.5;
     for (const { g, i } of order) {
       const w = POWDER[g.type] || Object.values(POWDER)[0];
@@ -565,12 +565,12 @@ export class DollScene {
         w.play(fx, p, sound, m?.userData.path);
         fx.smoke(p, 0.8, 0.3);
         this.sway = 0.7;
-        this.swellTo += 0.09 / Math.max(3, gifts.length); // cada una le truena adentro
+        this.swellTo += 0.09 / Math.max(3, gifts.length); // each one goes off inside him
         o.onGift?.(g);
       });
       t += (w.long + 0.35) * each;
     }
-    // se infla, le sale luz por las costuras y ya no aguanta
+    // he swells, light comes out of the seams and he can't hold it any longer
     const full = t;
     t += 1.5;
     fx.later(full, () => {
@@ -631,9 +631,9 @@ export class DollScene {
       fx.toward(p, this.cam.position, 26);
       for (let i = 0; i < 14; i++)
         fx.smoke(p.clone().add(V(((i % 5) - 2) * 0.5, Math.floor(i / 5) * 0.75 - 0.9, -0.3)), 2.1, 0.42);
-      if (!this.reduced) this.slow = 1.15; // todo queda un momento en el aire
+      if (!this.reduced) this.slow = 1.15; // everything hangs in the air for a moment
       this.launch();
-      // y el cielo contesta: con más pólvora, más cohetes
+      // and the sky answers: more gunpowder, more rockets
       const SKY = [
           ["#ff9aa0", "#ffd27a"],
           ["#8fe0c8", "#fff0c8"],
@@ -657,7 +657,7 @@ export class DollScene {
     return t + 5.7;
   }
   launch() {
-    // un muñeco de trapo que revienta: la ropa sale volando con su peso, y a él se le sale la paja
+    // a bursting rag doll: the clothes fly off with their weight, and his straw comes out
     this.world.updateMatrixWorld(true);
     const box = new THREE.Box3(),
       heart = this.world.localToWorld(V(0, 1.25, -0.45)),
@@ -700,7 +700,7 @@ export class DollScene {
       q.w = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
       q.turn = turn * k;
       q.gone = 2.5 + i++ * 0.07;
-      // un guante y un zapato vienen hacia quien mira
+      // a glove and a shoe come at the viewer
       if ((name === "glove" || name === "shoe") && q.from.x * (name === "glove" ? 1 : -1) > 0) {
         q.v = eye
           .clone()
@@ -715,7 +715,7 @@ export class DollScene {
     this.eyes = [];
     this.hat = null;
   }
-  /* Una pieza suelta: cae, rebota en la base o en el piso, queda de plano y se vuelve brasa */
+  /* A loose piece: falls, bounces on the base or the ground, lies flat and turns to embers */
   tumble(q, dt) {
     const p = q.o.position,
       r = q.o.quaternion,
@@ -751,7 +751,7 @@ export class DollScene {
     }
     const left = (q.t - q.gone) / 0.7;
     if (left < 0) return true;
-    // se consume: se encoge y suelta brasas
+    // burns away: shrinks and drops embers
     q.o.scale.setScalar(Math.max(0.001, 1 - left * left));
     if (Math.random() < 0.7 * fx.amount)
       for (let i = 0; i < 3; i++)
@@ -787,7 +787,7 @@ export class DollScene {
     this.setFuse(this.fuseAt || 0);
     this.setLight("night");
   }
-  /* Saluda levantando el sombrero */
+  /* Greets by lifting his hat */
   greet() {
     this.tip = 1;
     this.sway = Math.max(this.sway, 0.5);
@@ -900,7 +900,7 @@ export class DollScene {
       this.setLight(this.lightName);
     }
     this.n = ((this.n || 0) + 1) % (this.shadowEach || 3);
-    this.r.shadowMap.needsUpdate = !this.n || !this.live; // la sombra se mueve despacio: con unas veces por segundo alcanza
+    this.r.shadowMap.needsUpdate = !this.n || !this.live; // the shadow moves slowly: a few times per second is enough
     this.r.render(this.s, this.cam);
   }
   start() {
@@ -922,7 +922,7 @@ export class DollScene {
         this.setLevel(this.level + 1);
         try {
           localStorage.setItem("level", this.level);
-        } catch {} // así la medianoche empieza en el nivel que es
+        } catch {} // so midnight starts at the right level
       }
       this.step(Math.min(0.05, d / 1000));
       this.draw();
@@ -932,7 +932,7 @@ export class DollScene {
   stop() {
     this.live = false;
   }
-  /* Se gira con el dedo sobre `el`; un toque corto llama a `tap` */
+  /* Turns with a finger on `el`; a short tap calls `tap` */
   turnWith(el, tap) {
     let x = null,
       moved = 0;
@@ -959,7 +959,7 @@ export class DollScene {
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
   }
-  /* La foto de un viejo entero: lo viste, la toma y lo deja como estaba */
+  /* The photo of a whole viejo: dresses him, takes it and leaves him as he was */
   portrait(d, back, w = 220, h = 260) {
     const was = this.size,
       keep = [this.eye, this.world.rotation.y, this.pop];
@@ -991,7 +991,7 @@ export class DollScene {
     if (keep[0]) this.eye = keep[0];
     return url;
   }
-  /* La foto de una sola pieza, para escogerla */
+  /* The photo of a single piece, to pick it */
   photo(partName, piece, color, size = 144) {
     const hide = [this.world, this.floor, ...this.fx.all],
       g = new THREE.Group(),
