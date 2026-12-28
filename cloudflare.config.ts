@@ -4,7 +4,16 @@ export default defineConfig({
   worker: {
     name: "quema-el-viejo",
     compatibilityDate: "2026-12-01",
-    assets: { notFoundHandling: "404-page" },
+    // The only public address. Without these lines, publishing turns the workers.dev one back on
+    domains: ["quema-el-viejo.antonygiomarx.dev"],
+    workersDev: false,
+    previewUrls: false,
+    assets: {
+      notFoundHandling: "404-page",
+      // Without this, Cloudflare answers our 404 page when a browser opens an address that is not a file, and the
+      // server never hears about it. Every route with `prerender = false` has to be under one of these.
+      runWorkerFirst: ["/v/*", "/api/*"],
+    },
     env: {
       // The published database. The id only names it: without the account it opens nothing, and `pnpm dev` and
       // the tests use a local copy. `db:local` in package.json carries the same id.

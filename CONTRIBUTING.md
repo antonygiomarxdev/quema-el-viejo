@@ -71,6 +71,7 @@ La página está hecha con [Astro](https://docs.astro.build/es/getting-started/)
 
 - **Una página:** un archivo `.astro` en `src/pages/`. Se genera al construir y sale como archivo.
 - **Una ruta de la API:** un archivo `.ts` en `src/pages/api/`, con `export const prerender = false`. La base se usa con `env.DB`, como en `src/pages/api/map.ts`.
+- **Una página que se arma al pedirla:** igual, con `export const prerender = false`. Si no va dentro de `/v/` ni de `/api/`, agregá su dirección en `runWorkerFirst`, en `cloudflare.config.ts`. Si no, el navegador recibe la página de 404.
 - **Un cambio en la base:** un archivo nuevo en `migrations/`, con el número que sigue. Los que ya están no se tocan.
 - **Una pieza del viejo:** una función en `PIECES`, dentro de `design/doll/pieces.js`. Copiá una parecida y cambiala. En [`design/`](design/README.md) está cómo verla.
 - **Lo que corre en el teléfono:** TypeScript en `src/`, y la página lo carga con un `<script>`.
@@ -232,11 +233,16 @@ flowchart LR
    pnpm exec cf deploy --prebuilt
    ```
 
-4. Abrí la página publicada en un teléfono y probá crear un viejo.
+4. Abrí [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) en un teléfono, creá un viejo y entrá con sus dos links.
 
 El `id` de la base está en `cloudflare.config.ts` y en `db:local`, dentro de `package.json`, y tiene que ser el mismo en los dos. No es una clave: sin la cuenta no abre nada. Las claves nunca van en el repo.
 
-Si querés publicar tu propia copia, creá tu base D1 y poné su `id` en los dos lugares.
+La dirección está en `domains`, también en `cloudflare.config.ts`. `workersDev: false` y `previewUrls: false` apagan las otras direcciones que da Cloudflare, para que haya una sola.
+
+Si querés publicar tu propia copia:
+
+- **Base:** creá la tuya en D1 y poné su `id` en los dos lugares.
+- **Dirección:** cambiá `domains` por un dominio que esté en tu cuenta. Si no tenés, borrá `domains` y poné `workersDev: true`: Cloudflare te da una dirección gratis.
 
 ## Reglas para todos
 
