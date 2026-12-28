@@ -36,6 +36,7 @@ Las tareas nuevas entran hasta el miércoles 30 a las 8 PM de Managua. Desde el 
 | `difficulty: easy`, `medium`, `hard` | Cuánto cuesta para quien ya conoce el tema |
 | `type: ...` | De qué es: `code`, `design`, `art` (dibujo), `animation`, `copy` (textos), `sound` o `testing` |
 | `ready` | No espera a nadie: se puede empezar ya |
+| `in progress` | Alguien ya la está haciendo |
 | `core` | La lleva quien mantiene el proyecto |
 | `no code` | No hace falta saber código |
 | `blocked: design system`, `blocked: other task` | Todavía no se puede terminar |
