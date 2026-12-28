@@ -1,15 +1,43 @@
 ---
-import Page from "../../layouts/Page.astro";
+import "../../../design/styles.css";
+import "../../viejo-page/viejo.css";
+import Base from "../../layouts/Base.astro";
 ---
 
-<Page title="La quema">
-  <h1>La quema</h1>
-  <p class="note">Mové la barra para ver cualquier momento de los 90 segundos.</p>
-  <canvas id="canvas" width="400" height="600"></canvas>
-  <label>Avance <input id="elapsed" type="range" min="0" max="90000" step="50" value="0" /></label>
-  <label>Pólvora <input id="gunpowder" type="range" min="1" max="100" value="10" /></label>
-  <label><input id="reduced-motion" type="checkbox" /> Con menos movimiento</label>
-</Page>
+<Base title="Ensayo de la quema">
+  <main class="viejo">
+    <header>
+      <h1>Ensayo de la quema</h1>
+      <blockquote>Escogé un viejo y mirá cómo se va, sin esperar al 31.</blockquote>
+    </header>
+    <div id="doll"></div>
+    <footer id="samples"></footer>
+  </main>
+  <div class="rehearsal">
+    <label>
+      Segundo <output id="second"></output>
+      <input id="seek" type="range" min="-65" max="70" step="1" value="-65" />
+    </label>
+    <p class="hint">Mové la barra a cualquier segundo: el 0 es la medianoche.</p>
+    <a class="text-link" href="/demo/burn">Escoger otro viejo</a>
+  </div>
+</Base>
+
+<style>
+  .rehearsal {
+    display: grid;
+    gap: 8px;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 20px 72px;
+  }
+  input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    accent-color: var(--ember);
+  }
+</style>
 
 <script>
   import "../../demo/burn";

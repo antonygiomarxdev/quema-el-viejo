@@ -1,6 +1,17 @@
 import { DollScene } from "../../design/doll.js";
+import type { Program } from "../burn/captions";
 import type { Doll } from "../viejo";
 import { HERO_DOLL } from "./dolls";
+
+export interface ExplodeOptions {
+  /** What happens when, from `programOf`. */
+  program?: Program;
+  /** Seconds since midnight. The scene goes as far as it says: whoever arrives late starts there. */
+  clock?: () => number;
+  /** The same one gives the same explosion on every phone. */
+  seed?: string;
+  sound?: (name: string) => void;
+}
 
 /** What the page uses from the 3D scene in design/doll.js. */
 export interface Scene {
@@ -30,7 +41,13 @@ export interface Scene {
   /** The first `setDoll`, in short steps so the page never freezes. */
   enter(doll: Doll): Promise<void>;
   resize(width: number, height: number, dpr?: number): void;
-  explode(gifts: Doll["gifts"]): number;
+  explode(gifts: Doll["gifts"], options?: ExplodeOptions): number;
+  /** How much of the fuse has burned, from 0 to 1. */
+  setFuse(burned: number): void;
+  /** Gets the pieces ready to fly. A few seconds ahead, so nothing is made at midnight. */
+  ready(): void;
+  /** How nervous he is while the fuse burns, from 0 to 1. */
+  anticipate?(nerves: number): void;
   step(seconds: number): void;
   draw(): void;
   start(): void;
