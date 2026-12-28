@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
 import { MOST_WISHES, Wishes } from "../design/doll.js";
 
@@ -115,6 +115,28 @@ it("none ends up behind the name or the phrase", () => {
     expect(down > 0.12 || Math.abs(across - 0.5) > 0.31, `${name}: ${across.toFixed(2)}, ${down.toFixed(2)}`).toBe(
       true,
     );
+  }
+});
+
+it.each([1, 2, 3, 6, 20, 60, 200])("the mouth of the volcano is in sight with %i wishes", (count) => {
+  const wishes = new Wishes(makeScene());
+  Object.assign(wishes, { top: 0.12, wide: 0.62 });
+  // Whoever is the newest, on whichever side
+  for (const first of [0, 1]) {
+    wishes.show(Array.from({ length: count }, (_, i) => first * 500 + i + 1));
+    run(wishes, first ? 40 : 0.1);
+    const { x, y } = wishes.mouth as { x: number; y: number };
+    for (const { name, pos, size, small } of wishes.list) {
+      const at = pos.clone().project(wishes.scene.cam);
+      // The body of the lantern, and not its light
+      const edge = pos
+        .clone()
+        .add(new Vector3(0.5, 0.5, 0).multiplyScalar(size * small))
+        .project(wishes.scene.cam);
+      const [across, down] = [Math.abs((at.x + 1) / 2 - x), Math.abs((1 - at.y) / 2 - y)];
+      const clear = across > (edge.x - at.x) / 2 || down > (edge.y - at.y) / 2;
+      expect(clear, `${name}: ${across.toFixed(2)}, ${down.toFixed(2)}`).toBe(true);
+    }
   }
 });
 

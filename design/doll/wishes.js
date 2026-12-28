@@ -5,6 +5,7 @@
    Use: `const wishes = new Wishes(scene)`, and then `wishes.show(names)` every time the list changes */
 import * as THREE from "three";
 import { mix, V } from "./shapes.js";
+import { CRATER } from "./sky.js";
 
 /** How many are drawn. Past this, the oldest are already too far to see. */
 export const MOST_WISHES = 320;
@@ -35,6 +36,20 @@ const HUES = [
   ["#ef6f9f", "#ffd9c2"],
 ].map((pair) => pair.map((c) => new THREE.Color(c).convertLinearToSRGB()));
 const SHAPES = 5;
+
+/** Where the three newest float next to him. On his right they stay lower, under the mouth of the volcano. */
+const LEFT = [
+  [1.76, 3.3, 0.25],
+  [1.74, 4.1, -0.4],
+  [1.4, 5.25, -1.3],
+];
+const RIGHT = [
+  [1.8, 2.3, 0.25],
+  [1.8, 3.1, -0.4],
+  [2.05, 3.35, -1.3],
+];
+/** What they leave clear around the mouth of the volcano, in units of the 3D: to each side, over it and under it. */
+const MOUTH = { side: 0.2, over: 0.45, under: 0.3 };
 
 /** How eagerly each lantern looks for its place. */
 const PULL = 1.4;
@@ -299,11 +314,7 @@ export class Wishes {
      share the sky, and the farther they are, the closer to the rooftops */
   home(one, rank, into) {
     if (rank < 3) {
-      const [x, y, z] = [
-        [1.76, 3.3, 0.25],
-        [1.74, 4.1, -0.4],
-        [1.4, 5.25, -1.3],
-      ][rank];
+      const [x, y, z] = (one.side > 0 ? RIGHT : LEFT)[rank];
       return into.set(x * one.side, Math.min(y, this.ceiling), z);
     }
     const r = rank - 2,
@@ -326,6 +337,13 @@ export class Wishes {
       const side = (1 - this.wide) / 2 - room;
       if (deep < 0.4 && side > room) x = x < 0.5 ? mix(room, side, one.put[0]) : 1 - mix(room, side, one.put[0]);
       else y = this.top + room + Math.max(0.02, hat - this.top - room) * chance(r, 4);
+    }
+    // nor in front of the mouth of the volcano: they go under it
+    const { mouth } = this,
+      tall = room * mouth.shape;
+    if (Math.abs(x - mouth.x) < mouth.side + room && y > mouth.top - tall && y < mouth.bottom + tall) {
+      y = mix(mouth.bottom + tall, Math.max(mouth.bottom + tall, this.low - 0.04), chance(r, 6) * (0.15 + 0.85 * deep));
+      if (y > hat) x = Math.max(x, cx + half);
     }
     return this.ray(x, y, into)
       .multiplyScalar(Math.min(REACH, far * this.away))
@@ -359,6 +377,18 @@ export class Wishes {
     const cx = (on(0, 2, 0).x + 1) / 2;
     this.him = { cx, half: (on(1.45, 2, 0).x + 1) / 2 - cx, hat: (1 - on(0, 4.4, 0).y) / 2 };
     this.low = clamp((1 - on(0, 1.9, -2).y) / 2);
+    // the same place where the sky has it
+    const unit = this.him.half / 1.45,
+      shape = b.length() / c.length(),
+      y = this.low - CRATER.up * unit * shape;
+    this.mouth = {
+      x: cx + CRATER.right * unit,
+      y,
+      side: MOUTH.side * unit,
+      top: y - MOUTH.over * unit * shape,
+      bottom: y + MOUTH.under * unit * shape,
+      shape,
+    };
   }
   step(dt) {
     this.t += dt;
