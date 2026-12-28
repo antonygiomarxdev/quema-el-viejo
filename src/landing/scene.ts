@@ -51,6 +51,7 @@ export async function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
     scene.resize(slot.clientWidth, slot.clientHeight);
     scene.draw();
   }).observe(slot);
+  if (new URLSearchParams(location.search).has("fps")) import("./speedometer").then((it) => it.showSpeed(slot, scene));
 
   let visible = true;
   const update = () => (visible && !document.hidden ? scene.start() : scene.stop());
