@@ -2,4 +2,4 @@
 "quema-el-viejo": minor
 ---
 
-El viejo es una figura de cerámica como los de acera, y a las doce explota. Hay ocho pólvoras, con los nombres de aquí.
+The viejo is now a ceramic figure like the ones people seat on the sidewalk, and it blows up at midnight. There are eight fireworks, with their Nicaraguan names.
