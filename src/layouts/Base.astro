@@ -20,7 +20,7 @@ interface Props {
 const {
   title,
   description,
-  picture = { src: "/share.png", alt: "Un viejo sentado en la acera, con su cartel y rodeado de pólvora" },
+  picture = { src: "/share.jpg", alt: "Un viejo sentado en la acera, con su cartel y rodeado de pólvora" },
   listed = false,
 } = Astro.props;
 // A fixed page is made before anyone asks for it, so its address comes from `site`, in astro.config.ts
@@ -49,7 +49,7 @@ const address = new URL(Astro.url.pathname, Astro.site).href;
         <meta property="og:description" content={description} />
         {listed && <meta property="og:url" content={address} />}
         <meta property="og:image" content={image} />
-        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:type" content={picture.src.endsWith(".jpg") ? "image/jpeg" : "image/png"} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content={picture.alt} />
