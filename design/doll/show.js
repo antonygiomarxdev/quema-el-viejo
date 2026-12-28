@@ -245,6 +245,10 @@ export function cuesOf(s, gifts, program, o) {
   });
 
   /* ---------- He bursts ---------- */
+  // whatever floats around him goes up with the blast
+  cue(boom, () => {
+    s.leaving = 1 / 3.4;
+  });
   const big = Math.min(1, gifts.length / 9);
   cue(boom, () => {
     s.trembling = s.inside = 0;

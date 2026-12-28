@@ -503,7 +503,8 @@ export class DollScene {
     this.fx = new Effects(this.s, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
     this.fx.near = (p, n) => this.fx.toward(p, this.cam.position, n);
     this.flying = [];
-    this.extras = []; // what moves around him on its own, each with its `step`
+    this.extras = []; // what moves around him on its own, each with its `step`, and `leave` to go away when he bursts
+    this.gone = this.leaving = 0;
     this.t = 0;
     this.spin = this.spinTarget = -0.38;
     this.sway = 0;
@@ -954,6 +955,7 @@ export class DollScene {
     this.burning = null;
     this.fx.clear();
     this.trembling = this.slow = this.swell = this.swellTo = this.inside = 0;
+    this.gone = 1;
     this.body.scale.set(1, 1, 1);
     this.launch();
     for (const q of this.flying) q.t = 60;
@@ -1106,7 +1108,7 @@ export class DollScene {
     this.burned = false;
     if (this.size) this.grain();
     this.burning = null;
-    this.nerves = this.inside = 0;
+    this.nerves = this.inside = this.gone = this.leaving = 0;
     this.ash.visible = false;
     this.frame = { ...FRAME };
     this.glide = 5;
@@ -1256,7 +1258,11 @@ export class DollScene {
     if (this.burned)
       this.fx.pilot.k += (this.inside * (1 + Math.sin(t * 19) * 0.12 * c) - this.fx.pilot.k) * near(dt, 9);
     this.fx.step(dt);
-    for (const one of this.extras) one.step(dt);
+    if (this.leaving) this.gone = Math.min(1, this.gone + dt * this.leaving);
+    for (const one of this.extras) {
+      one.leave?.(this.gone);
+      one.step(dt);
+    }
     if (this.trembling && this.hat) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;

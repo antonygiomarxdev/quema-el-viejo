@@ -63,6 +63,7 @@ export class Wishes {
     this.scene = scene;
     this.t = 0;
     this.list = [];
+    this.gone = 0;
     this.papers = new THREE.InstancedMesh(
       letter(),
       new THREE.MeshStandardMaterial({
@@ -122,6 +123,10 @@ export class Wishes {
     this.scene.stir(wait + FALL + 1);
     this.place();
   }
+  /* When he bursts they let go and rise into the sky, from 0 (floating around him) to 1 (gone) */
+  leave(k) {
+    this.gone = k;
+  }
   step(dt) {
     this.t += dt;
     if (this.list.length) this.place();
@@ -142,6 +147,9 @@ export class Wishes {
         home.y + 3.1 * left + Math.sin(beat) * 0.07 * still,
         home.z + 2.2 * left,
       );
+      // each one lets go at its own moment, pushed out by the blast
+      const up = Math.min(1, Math.max(0, this.gone * 1.5 - (spot % 5) * 0.1));
+      at.set(at.x * (1 + up * 0.9), at.y + up ** 1.6 * 6.5, at.z);
       o.position.copy(at);
       o.rotation.set(
         Math.sin(beat * 0.8) * 0.14 * still + left * 2.4,
@@ -150,10 +158,10 @@ export class Wishes {
       );
       // it shines more while it falls and right after it lands
       const fresh = Math.max(0, 1 - Math.max(0, t - one.since - FALL) / 2.5);
-      o.scale.setScalar(Math.min(1, k * 5 + (still ? 0 : 1)) * (1 + 0.35 * fresh * still));
+      o.scale.setScalar(Math.min(1, k * 5 + (still ? 0 : 1)) * (1 + 0.35 * fresh * still) * (1 - up ** 3));
       o.updateMatrix();
       this.papers.setMatrixAt(n, o.matrix);
-      const shine = 0.32 + 0.1 * Math.sin(beat * 1.9) * still + 0.5 * fresh;
+      const shine = (0.32 + 0.1 * Math.sin(beat * 1.9) * still + 0.5 * fresh + Math.min(up * 4, 0.4)) * (1 - up ** 4);
       p.setXYZ(n, at.x, at.y, at.z);
       c.setXYZ(n, this.tint.r * shine, this.tint.g * shine, this.tint.b * shine);
       n++;
