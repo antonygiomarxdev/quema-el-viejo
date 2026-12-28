@@ -4,9 +4,9 @@ Status: Accepted
 
 ## Summary
 
-Se pide que al pegar el link de un viejo en un chat salga una imagen de ese viejo, con su ropa, su cartel y su pólvora, y que la portada se encuentre en buscadores. Importa porque la gente llega por lo que otros comparten.
+Se pide que al pegar el link de un viejo en un chat salga una imagen de ese viejo, con su ropa, su cartel, su pólvora y los farolitos de sus deseos, y que la portada se encuentre en buscadores. Importa porque la gente llega por lo que otros comparten.
 
-Last change: 2026-12-27, aceptada
+Last change: 2026-12-28, con los farolitos
 
 ## Quién la pidió y cuándo
 
@@ -17,6 +17,8 @@ Antony Giomar, quien mantiene el proyecto, el 27 de diciembre de 2026.
 > lo más bonito es cuando ellos lo comparten
 
 > que se les genere un bonito preview de sus viejos
+
+> los bonitos deseos para el año nuevo de cada una de las personas
 
 ## El problema detrás
 
