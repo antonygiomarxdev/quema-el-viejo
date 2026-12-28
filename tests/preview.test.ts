@@ -171,7 +171,7 @@ describe("search engines", () => {
     expect(head).not.toContain("noindex");
     expect(head).toMatch(new RegExp(`<link rel="canonical" href="${site}${path}"`));
     expect(meta(head, "description")?.length).toBeGreaterThan(40);
-    expect(meta(head, "og:image")).toBe(`${site}/share.jpg`);
+    expect(meta(head, "og:image")).toBe(`${site}/share.jpg?v=${card.version}`);
     expect(await (await server.fetch("/sitemap.xml")).text()).toContain(`<loc>${site}${path}</loc>`);
   });
 
