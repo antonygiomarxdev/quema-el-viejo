@@ -19,7 +19,7 @@ export interface Contribution {
   part: Part;
   /** Nombre de la pieza en design/doll.js: de `PIECES`, o de `POWDER` si es pólvora. En el cartel es "sign". */
   piece: string;
-  /** Solo en sombrero, camisa y pantalón: un color de `CLOTH_COLORS`. */
+  /** Solo en sombrero, camisa y pantalón: un nombre de `CLOTH_COLORS`. */
   color?: string;
   /** Solo en el cartel: lo que dice, hasta 34 letras. */
   text?: string;

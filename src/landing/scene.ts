@@ -2,42 +2,37 @@ import { DollScene } from "../../design/doll.js";
 import type { Doll } from "../viejo";
 import { HERO_DOLL, POWDER_DOLL, SHOWCASE } from "./dolls";
 
-/** Lo que la portada usa de la escena 3D de design/doll.js. */
+/** Lo que la página usa de la escena 3D de design/doll.js. */
 interface Scene {
-  frame: { tall: number; wide: number; y: number; tilt?: number };
+  frame: { tall: number; wide: number; y: number };
+  eye: Scene["frame"] | null;
   spin: number;
   spinTarget: number;
-  zoom: number;
-  reducedMotion: boolean;
   r: { dispose(): void; forceContextLoss(): void };
   setDoll(doll: Doll, bounce?: boolean): void;
-  setLight(name: "waiting" | "midnight" | "dawn"): void;
-  applyLight(amount: number): void;
   resize(width: number, height: number, dpr?: number): void;
-  frameCamera(): void;
-  explode(gifts: Doll["gifts"]): void;
+  explode(gifts: Doll["gifts"]): number;
   step(seconds: number): void;
   draw(): void;
   start(): void;
   stop(): void;
-  reset(): void;
-  enableSpin(element: Element): void;
+  greet(): void;
+  turnWith(element: Element, tap?: () => void): void;
+  photo(part: string, piece: string, color?: string, size?: number): string | null;
 }
 
-const createScene = (canvas: HTMLCanvasElement, options = {}) => new DollScene(canvas, options) as unknown as Scene;
+export const createScene = (canvas: HTMLCanvasElement, options = {}) =>
+  new DollScene(canvas, options) as unknown as Scene;
 
 /** Pone un viejo en 3D y lo pausa cuando no se ve. Falla si el teléfono no puede con el 3D. */
 export function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
   const canvas = document.createElement("canvas");
-  canvas.className = "live";
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "El viejo en 3D, sentado en su mecedora");
+  canvas.setAttribute("aria-label", "El viejo en 3D, sentado en la acera con su cartel");
   const scene = createScene(canvas);
-  scene.frame = { tall: 5.35, wide: 4.7, y: 2.2 };
   scene.setDoll(doll, false);
-  scene.setLight("waiting");
   slot.append(canvas);
-  scene.enableSpin(slot);
+  scene.turnWith(slot, () => scene.greet());
 
   new ResizeObserver(() => {
     scene.resize(slot.clientWidth, slot.clientHeight);
@@ -54,49 +49,44 @@ export function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
   return scene;
 }
 
+/** Cuántos segundos pasan del estallido hasta el final de `explode`. */
+const AFTER_BLAST = 5.7;
+
 /** Saca las fotos de los viejos de ejemplo, una por una para no trabar el teléfono. */
 export async function takePhotos() {
   const canvas = document.createElement("canvas");
   const scene = createScene(canvas, { photo: 1 });
-  scene.reducedMotion = false;
-  scene.resize(480, 600, 1);
+  scene.resize(440, 520, 1);
 
-  const show = (names: string[]) => {
+  const shoot = (name: string) => {
     scene.draw();
     const url = canvas.toDataURL("image/png");
-    for (const name of names) {
-      for (const img of document.querySelectorAll<HTMLImageElement>(`[data-photo="${name}"]`)) img.src = url;
-    }
+    for (const img of document.querySelectorAll<HTMLImageElement>(`[data-photo="${name}"]`)) img.src = url;
     return new Promise((resolve) => setTimeout(resolve, 30));
   };
-
-  scene.frame = { tall: 6, wide: 4.7, y: 2.35 };
-  scene.setLight("waiting");
-  scene.applyLight(1);
-  for (const [i, { doll }] of SHOWCASE.entries()) {
+  const pose = (doll: Doll, spin: number, frame: Scene["frame"]) => {
     scene.setDoll(doll, false);
-    scene.spin = scene.spinTarget = i % 2 ? 0.34 : -0.36;
+    scene.spin = scene.spinTarget = spin;
+    scene.frame = frame;
+    scene.eye = null;
     scene.step(0.001);
-    await show(i === 1 ? ["showcase-1", "dress"] : [`showcase-${i}`]);
+  };
+
+  for (const [i, { doll }] of SHOWCASE.entries()) {
+    pose(doll, i % 2 ? 0.36 : -0.38, { tall: 4.6, wide: 4.5, y: 1.55 });
+    await shoot(`showcase-${i}`);
   }
+  pose(HERO_DOLL, -0.38, { tall: 3.2, wide: 2.9, y: 2.2 });
+  await shoot("dress");
+  pose(POWDER_DOLL, 0.3, { tall: 4.4, wide: 4.5, y: 1.3 });
+  await shoot("powder");
 
-  scene.spin = scene.spinTarget = -0.42;
-  scene.frame = { tall: 3.5, wide: 2.9, y: 3.0, tilt: 0.08 };
-  scene.setDoll(POWDER_DOLL, false);
-  scene.step(0.001);
-  await show(["powder"]);
+  // casi un segundo después de reventar, con las piezas en el aire
+  const seconds = scene.explode([]) - AFTER_BLAST + 1.1;
+  scene.frame = { tall: 5.6, wide: 5.2, y: 2 };
+  for (let i = 0; i < seconds * 30; i++) scene.step(1 / 30);
+  await shoot("burn");
 
-  scene.setDoll(HERO_DOLL, false);
-  scene.explode([]);
-  for (let i = 0; i < 30; i++) scene.step(1 / 30);
-  scene.setLight("midnight");
-  scene.applyLight(1);
-  scene.zoom = 1;
-  scene.frame = { tall: 6.7, wide: 4.9, y: 2.75 };
-  scene.frameCamera();
-  await show(["burn"]);
-
-  scene.reset();
   scene.r.dispose();
   scene.r.forceContextLoss();
 }

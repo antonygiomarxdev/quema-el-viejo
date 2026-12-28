@@ -1,8 +1,4 @@
 /* Las páginas de prueba. Los colores salen de design/tokens.css. */
-:root {
-  color-scheme: dark;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -11,8 +7,8 @@ body {
   margin: 0 auto;
   max-width: 44rem;
   padding: 1.5rem;
-  background: var(--night);
-  color: var(--paper);
+  background: var(--page);
+  color: var(--text);
   font: 1.0625rem / 1.5 var(--font-body);
 }
 
@@ -21,7 +17,7 @@ a {
 }
 
 .note {
-  color: var(--paper-2);
+  color: var(--soft);
 }
 
 canvas,
