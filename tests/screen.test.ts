@@ -11,7 +11,17 @@ const scene = {
   draw: vi.fn(),
   show: vi.fn(),
   greet: vi.fn(),
+  // What the wishes need to float around him
+  extras: [] as { list: unknown[] }[],
+  world: { add: vi.fn(), localToWorld: vi.fn() },
+  fx: { burst: vi.fn(), spark: vi.fn() },
+  cam: { fov: 22 },
+  glow: { material: { map: null } },
+  prepare: vi.fn(),
+  stir: vi.fn(),
 };
+/** The letters floating around him. */
+const letters = () => scene.extras.at(-1)?.list.length;
 vi.mock("../src/openDoll", () => ({ openDoll: async () => scene }));
 
 const { server, send, create } = useServer();
@@ -122,7 +132,7 @@ describe("with the build link", () => {
     expect(lastDoll()).toMatchObject({ hat: "cap", hatColor: "navy" });
   });
 
-  it("gunpowder carries a message that is not shown again, not even on that phone", async () => {
+  it("gunpowder carries a wish that is not shown again, not even on that phone", async () => {
     const viejo = await create();
     await openPage(viejo, `#build=${viejo.buildKey}`);
     button("Pólvora").click();
@@ -131,11 +141,28 @@ describe("with the build link", () => {
     write("message", "La clase de mate");
     write("author", "María");
     submit("#panel");
-    await vi.waitFor(() => expect(notice()).toBe("¡Ya tiene tu Carga cerrada!Revienta a las doce, con tu mensaje."));
+    await vi.waitFor(() => expect(notice()).toBe("¡Ya tiene tu Carga cerrada!Tu deseo se abre a las doce."));
     expect(scene.greet, "he thanks whoever added it").toHaveBeenCalled();
-    expect(find("#pieces li").textContent).toContain("Trae un mensaje para las doce");
+    expect(find("#pieces li").textContent).toContain("Dejó un deseo para las doce");
+    expect(letters()).toBe(1);
     expect(document.documentElement.outerHTML).not.toContain("La clase de mate");
     expect((await look(viejo)).contributions).toMatchObject([{ piece: "strip", message: null }]);
+  });
+
+  it("a wish can come with any piece, is asked only once, and survives looking around", async () => {
+    const viejo = await create();
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    write("message", "Salud para todos");
+    button("Barba").click();
+    expect(find<HTMLInputElement>('[name="message"]').value).toBe("Salud para todos");
+    write("author", "La abuela");
+    submit("#panel");
+    await vi.waitFor(() => expect(notice()).toContain("Tu deseo se abre a las doce."));
+    expect((await look(viejo)).contributions).toMatchObject([{ part: "hair", message: null }]);
+    expect(find("#pieces [role=status]").textContent).toBe("Hay un deseo. Se abre a las doce.");
+    expect(document.querySelector('[name="message"]'), "not asked again with each piece").toBeNull();
+    button("Pólvora").click();
+    expect(find<HTMLInputElement>('[name="message"]').value, "gunpowder always can carry one").toBe("");
   });
 
   it("renders what people write as text, never as code", async () => {
@@ -189,7 +216,7 @@ describe("what others add", () => {
     scene.show.mockClear();
     await add(viejo, "Kevin", "gunpowder", "fountain", { message: "Adiós, tesis" });
     comeBack();
-    await vi.waitFor(() => expect(notice()).toBe("Kevin le metió pólvoraVolcán, con mensaje para las doce"));
+    await vi.waitFor(() => expect(notice()).toBe("Kevin le metió pólvoraVolcán y un deseo para las doce"));
     expect(scene.greet).toHaveBeenCalledTimes(1);
     expect(scene.show.mock.lastCall?.[0]).toBe("fountain");
     expect(tagged()).toEqual(["Kevin"]);

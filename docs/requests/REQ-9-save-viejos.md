@@ -57,3 +57,4 @@ Short path: src/viejo-page/names.ts
 Short path: src/viejo-page/new.ts
 Short path: src/viejo-page/viejo.css
 Short path: src/viejo-page/watch.ts
+Short path: src/viejo-page/wishes.ts

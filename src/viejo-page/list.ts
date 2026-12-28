@@ -36,7 +36,7 @@ export function mountList(root: HTMLElement, app: App): View {
         label,
         app.isFresh(n) && el("span", { class: "tag" }, "Nuevo"),
         el("small", {}, author),
-        message !== undefined && el("small", {}, message ?? "Trae un mensaje para las doce"),
+        message !== undefined && el("small", {}, message ?? "Dejó un deseo para las doce"),
       ),
       app.keys.owner && button,
     );
@@ -45,7 +45,14 @@ export function mountList(root: HTMLElement, app: App): View {
   return {
     paint() {
       const { contributions } = app.viejo;
-      status.textContent = contributions.length ? "" : "Todavía no le han puesto nada.";
+      const sealed = contributions.filter(({ message }) => message === null).length;
+      status.textContent = !contributions.length
+        ? "Todavía no le han puesto nada."
+        : sealed === 0
+          ? ""
+          : sealed === 1
+            ? "Hay un deseo. Se abre a las doce."
+            : `Hay ${sealed} deseos. Se abren a las doce.`;
       list.replaceChildren(...contributions.map(item).reverse());
     },
   };

@@ -69,7 +69,7 @@ export function mountArrivals(slot: HTMLElement, app: App) {
     const isPowder = one.part === "gunpowder";
     card(
       `${one.author} le ${isPowder ? "metió pólvora" : `puso ${partTitle(one.part).toLowerCase()}`}`,
-      `${one.part === "sign" ? one.text : labelOf(one)}${one.message === undefined ? "" : ", con mensaje para las doce"}`,
+      `${one.part === "sign" ? one.text : labelOf(one)}${one.message === undefined ? "" : " y un deseo para las doce"}`,
       one,
     );
     celebrate(one);
@@ -106,10 +106,10 @@ export function mountArrivals(slot: HTMLElement, app: App) {
         return;
       }
       const isPowder = mine.part === "gunpowder";
-      if (isPowder) {
-        const text = `Revienta a las doce${mine.message === undefined ? "." : ", con tu mensaje."}`;
-        card(`¡Ya tiene tu ${labelOf(mine)}!`, text, mine);
-      } else card("¡Ya lo lleva puesto!", `${labelOf(mine)}. Ya lo ven todos.`, mine);
+      const what = labelOf(mine);
+      const then = mine.message === undefined ? "" : "Tu deseo se abre a las doce.";
+      if (isPowder) card(`¡Ya tiene tu ${what}!`, then || "Revienta a las doce.", mine);
+      else card("¡Ya lo lleva puesto!", `${what}. ${then || "Ya lo ven todos."}`, mine);
       slot.scrollIntoView({ block: "nearest" });
       celebrate(mine, playSound);
       if (!isPowder) playSound("plop");

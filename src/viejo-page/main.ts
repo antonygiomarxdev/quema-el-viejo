@@ -51,11 +51,12 @@ if (slot && build && list && care) {
   };
 
   // Piece names come with the 3D, so all of this loads after the text and the countdown
-  const [{ mountArrivals }, { mountBuilder }, { mountList }, { mountCare }] = await Promise.all([
+  const [{ mountArrivals }, { mountBuilder }, { mountList }, { mountCare }, { mountWishes }] = await Promise.all([
     import("./arrivals"),
     import("./builder"),
     import("./list"),
     import("./care"),
+    import("./wishes"),
   ]);
   const openBuilder = () => {
     if (!app.keys.build || burned || !build.hidden) return;
@@ -65,7 +66,7 @@ if (slot && build && list && care) {
   };
   const arrivals = mountArrivals(slot, app);
   const owner = mountCare(care, app);
-  views.push(mountList(list, app), owner);
+  views.push(mountList(list, app), owner, mountWishes(app));
   openBuilder();
   paint();
   if (app.keys.build || app.keys.owner) saveKeys(viejo.id, { ...app.keys, name: viejo.name, seen: Date.now() });

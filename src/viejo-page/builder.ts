@@ -32,6 +32,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   let draft: Omit<Draft, "author"> | null = null;
   let sending = false;
   let added = 0;
+  /** Whether this phone already left a wish in this visit. */
+  let wished = false;
+  let wish = "";
 
   const placed = (part: Part, piece?: string) =>
     app.viejo.contributions.find((c) => c.part === part && (piece === undefined || c.piece === piece));
@@ -81,6 +84,17 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       input.select();
     });
     return signed;
+  };
+
+  const wishField = () => {
+    const ask = "Tu deseo para el año nuevo, si querés";
+    const { label, input } = field(ask, "message", LIMITS.message, wish, "Salud y trabajo para todos");
+    // Kept while they look at other parts, or if someone else takes the one they were picking
+    input.addEventListener("input", () => {
+      wish = input.value;
+    });
+    label.append(el("small", {}, "Queda en una cartita cerrada hasta las doce."));
+    return label;
   };
 
   const optionList = () => {
@@ -196,14 +210,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       parts.push(optionList());
       if (COLORED_PARTS.includes(tab)) parts.push(colorList(draft.color ?? ""));
     }
-    if (tab === "gunpowder") {
-      const [question, example] = [
-        "Un mensaje que se lee a las doce, si querés",
-        "Que se lleve las deudas. ¡Feliz año!",
-      ];
-      parts.unshift(el("p", { class: "hint" }, "Tocá una para ver cómo revienta."));
-      parts.push(field(question, "message", LIMITS.message, "", example).label);
-    }
+    if (tab === "gunpowder") parts.unshift(el("p", { class: "hint" }, "Tocá una para ver cómo revienta."));
+    // One wish per person is what matters: after leaving it, only gunpowder goes on asking
+    if (!wished || tab === "gunpowder") parts.push(wishField());
     parts.push(nameField());
     const action = { gunpowder: "Meterle pólvora", sign: "Colgárselo" }[tab as string] ?? "Ponérselo";
     parts.push(el("button", { class: "primary" }, action));
@@ -252,6 +261,8 @@ export function mountBuilder(root: HTMLElement, app: App): View {
       const { n } = await addPiece(app.viejo.id, app.keys.build ?? "", sent);
       // The message stays sealed on this phone too
       const mine: Contribution = { ...sent, n, ...(message && { message: null }) };
+      wished ||= Boolean(message);
+      wish = "";
       const next = TABS.find((part) => part !== mine.part && !REPEATABLE_PARTS.includes(part) && !isTaken(part));
       draft = null;
       added++;

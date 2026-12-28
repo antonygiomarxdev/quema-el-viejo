@@ -235,7 +235,7 @@ body:not(.building) .while-building {
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-:is(.pieces, .options, .switch) small {
+:is(.pieces, .panel, .switch) small {
   display: block;
   color: var(--soft);
   font-size: 15px;
