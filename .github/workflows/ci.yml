@@ -78,7 +78,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$TITLE" | pnpm commitlint
 
-  # Solo recuerda: nunca frena un pull request
+  # Only a reminder: it never blocks a pull request
   changeset:
     name: Nota de cambio
     if: github.event_name == 'pull_request' && github.base_ref == 'develop' && !startsWith(github.head_ref, 'release/')

@@ -1,6 +1,6 @@
 name: Etiqueta de versión
 
-# Corre solo con lo que ya entró a main, nunca con el código de un pull request
+# Runs only on what is already in main, never on the code of a pull request
 on:
   push:
     branches: [main]

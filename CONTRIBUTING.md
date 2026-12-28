@@ -5,7 +5,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Tomar una tarea](#tomar-una-tarea)
 - [Si no programás](#si-no-programás)
 - [Correr el proyecto](#correr-el-proyecto)
-- [Nombres en inglés, contenido en español](#nombres-en-inglés-contenido-en-español)
+- [Código en inglés, contenido en español](#código-en-inglés-contenido-en-español)
 - [Ramas](#ramas)
 - [Commits](#commits)
 - [La nota de cambio](#la-nota-de-cambio)
@@ -77,16 +77,18 @@ Antes de mandar tu parte, corré `pnpm check`. Hace lo mismo que se revisa en el
 
 Lo que cada pieza tiene que cumplir está en el [contrato](docs/contract.md).
 
-## Nombres en inglés, contenido en español
+## Código en inglés, contenido en español
 
-Los nombres van en inglés, como en casi todo proyecto de código. Lo que lee la gente va en español.
+El código y su historial van en inglés, como en casi todo proyecto abierto. Lo que lee la gente va en español.
 
 | En inglés | En español |
 |---|---|
-| Archivos y carpetas: `src/map/drawMap.ts` | README, guías y documentos |
-| Código: funciones, variables, tipos, piezas como `strawHat`, clases de CSS, tablas y rutas | Los textos de la página |
-| Ramas: `feature/straw-hat` | Las tareas y los pull requests |
-| Etiquetas y el alcance de un commit: `feat(hat)` | La descripción del commit, los comentarios y los nombres de las pruebas |
+| Archivos, carpetas y ramas: `src/map/drawMap.ts`, `feature/straw-hat` | Los textos de la página, también los de error |
+| Código: funciones, variables, tipos, piezas como `strawHat`, clases de CSS, tablas y rutas | README, guías y documentos |
+| Comentarios del código y nombres de las pruebas | Las tareas, y lo que contás en un pull request |
+| Commits, títulos de los pull requests, notas de cambio y etiquetas | |
+
+Si el inglés te cuesta, escribilo como te salga: en la revisión lo ajustamos entre todos.
 
 `viejo` se queda igual en todos lados, también en el código: es el nombre de la costumbre y no tiene traducción. Estas son las palabras que más se repiten:
 
@@ -125,12 +127,12 @@ A `main` solo llegan `release/` y `hotfix/`. Cada llegada lleva su versión, com
 
 ## Commits
 
-Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en español y en minúscula:
+Usamos [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en inglés y en minúscula:
 
 ```text
-feat(hat): agregar sombrero de paja
-fix(map): pintar la Costa Caribe Sur
-docs: explicar cómo probar un dibujo
+feat(hat): add a straw hat
+fix(map): draw the southern Caribbean coast
+docs: explain how to try a drawing
 ```
 
 | Tipo | Para qué |
@@ -151,7 +153,7 @@ Es un archivito que dice, en una línea, qué cambia para quien usa la página. 
 pnpm changeset
 ```
 
-Pregunta de qué tamaño es el cambio y qué dice la nota. Escribila para alguien que no programa, por ejemplo: "El mapa se puede tocar con el dedo". Subí el archivo que aparece en `.changeset/` junto con tu cambio.
+Pregunta de qué tamaño es el cambio y qué dice la nota. Escribila en inglés y para alguien que no programa, por ejemplo: "You can tap the map with your finger". Subí el archivo que aparece en `.changeset/` junto con tu cambio.
 
 | Tamaño | Cuándo |
 |---|---|
@@ -165,7 +167,7 @@ Hace falta si cambia algo que se ve o se usa. Para documentos, pruebas o configu
 
 1. Hacé un fork y una rama `feature/<name>` desde `develop`.
 2. Abrí el pull request contra `develop`, con una captura o un video corto si se ve en pantalla.
-3. Escribí el título como un commit: `feat(hat): agregar sombrero de paja`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
+3. Escribí el título en inglés, como un commit: `feat(hat): add a straw hat`. Al aceptarlo, todo tu pull request queda como un solo commit con ese título.
 4. Esperá la revisión. Si algo falla, el mensaje dice qué arreglar.
 
 Si es tu primer aporte, las pruebas esperan a que quien mantiene el proyecto las deje correr. Es normal, no hiciste nada mal.
@@ -202,7 +204,7 @@ Nada se publica en npm: Changesets aquí solo lleva la versión y la lista de ca
 - Sin personas reales, partidos, marcas ni personajes con dueño. El viejo es de todos.
 - Mandá solo dibujos, textos y sonidos hechos por vos, o con licencia libre y anotados en [CREDITS.md](CREDITS.md).
 - Nada de claves ni datos de personas en el repo.
-- Los textos van en español de Nicaragua, con vos.
+- Los textos de la página van en español de Nicaragua, con vos.
 - Tiene que andar bien en un Android modesto con datos móviles.
 - Nada destella más de 3 veces por segundo, para no dañar a personas con epilepsia fotosensible.
 
