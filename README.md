@@ -54,7 +54,6 @@ La página ya está en [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo
 | Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
 |---|---|---|---|---|
 | [Los textos de la página](https://github.com/antonygiomarxdev/quema-el-viejo/issues/7) | Alta | Fácil | Escribir | Martes 29 |
-| [La pantalla de cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) | Alta | Media | HTML, CSS y TypeScript | Martes 29 |
 | [Guion de la prueba de carga](https://github.com/antonygiomarxdev/quema-el-viejo/issues/9) | Alta | Media | k6 o algo parecido | Miércoles 30 |
 | [El mapa por departamento](https://github.com/antonygiomarxdev/quema-el-viejo/issues/5) | Media | Media | SVG | Martes 29 |
 | [El mapa revienta a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/20) | Media | Media | Canvas o animación | Miércoles 30 |
@@ -77,7 +76,7 @@ Estas no hace falta tomarlas.
 
 | Tarea | Cómo va |
 |---|---|
-| [La explosión a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) y [las mariposas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/48), la pólvora que falta | En camino |
+| [La explosión a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4), [las cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) y [las mariposas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/48), la pólvora que falta | En camino |
 | [Crear un viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/17), [armarlo en grupo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/18) y [la pantalla para armarlo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/19) | Publicado. Falta probarlo en teléfonos |
 | [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | En revisión |
 | [La vista previa al compartir el link](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | En camino |
