@@ -61,6 +61,7 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 | Página | Para qué |
 |---|---|
 | `/demo/pieces` | Ver cada pieza y ponérsela al viejo |
+| `/demo/photos` | Las fotos de la portada y de las piezas, que guarda `pnpm photos` |
 | `/demo/burn` | Mover la explosión con una barra |
 | `/demo/map` | Probar el mapa con datos inventados |
 

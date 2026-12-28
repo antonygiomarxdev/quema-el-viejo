@@ -99,7 +99,7 @@ La primera vez pregunta si aplica los cambios a la base local: respondé que sí
 
 Si vas a mandar cambios, cloná tu fork en vez de este repo. [Ahí te decimos cómo](CONTRIBUTING.md#mandar-tu-parte).
 
-Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`.
+Para trabajar en una sola parte están `/demo/pieces`, `/demo/burn` y `/demo/map`. Si algo va lento, agregale `?fps` a la dirección y salen los números.
 
 ## Cómo está hecho
 
