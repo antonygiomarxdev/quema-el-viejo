@@ -24,8 +24,18 @@ const FUSE_TO = 0.985;
 const REPLAY_FROM = -5;
 /** How long whoever arrives late waits for the list, in milliseconds, before burning with the one there is. */
 const PATIENCE = 3000;
+/** Points at the bottom of the screen for what is read: the same as `--words` in burn.css. */
+const WORDS = 230;
 /** Times per second the scene hears about the fuse. */
 const FUSE_STEPS = 10;
+
+const NIGHT = "#0f2d35";
+const DAY = "#ebe5d8";
+/** Whether dark letters read better on this color. */
+const isLight = (color: string) => {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16));
+  return red * 0.3 + green * 0.59 + blue * 0.11 > 128;
+};
 
 const powders = POWDER as Record<string, { name: string }>;
 const nameOf = ({ piece }: Contribution) => powders[piece]?.name ?? "Pólvora";
@@ -67,6 +77,7 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   let askedAt: number | null = null;
   let isHeld = false;
   let drawn = "";
+  let sky = "";
   let fuseStep = Number.NEGATIVE_INFINITY;
   let release: (() => void) | undefined;
 
@@ -157,19 +168,30 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   };
   const drawEnd = () => ashes.replaceChildren(...drawAshes(viejo, replay));
 
+  /** The sky of the scene goes on behind the whole page, and what is read has to stand out on it. */
+  const paintSky = (color: string) => {
+    if (color === sky) return;
+    sky = color;
+    const isWaiting = stage === "waiting";
+    document.body.style.backgroundColor = isWaiting ? "" : color;
+    document.documentElement.dataset.theme = isLight(color) ? "day" : "night";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  };
+  if (scene) scene.onSky = (color) => stage !== "waiting" && paintSky(color);
+
   const enter = (next: Stage) => {
-    const wasWaiting = stage === "waiting";
+    const before = stage;
     stage = next;
     if (next === "waiting") delete document.body.dataset.burn;
     else document.body.dataset.burn = next;
-    const isDay = next === "dawn" || next === "ashes";
-    document.documentElement.dataset.theme = isDay ? "day" : "night";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDay ? "#ebe5d8" : "#0f2d35");
+    if (scene) scene.below = next === "waiting" ? 0 : WORDS / innerHeight;
+    // In between, the scene says the color. Without 3D nobody else does
+    if (!scene || [before, next].includes("ashes") || next === "waiting") paintSky(next === "dawn" || next === "ashes" ? DAY : NIGHT);
     box.hidden = next === "waiting";
     ashes.hidden = next !== "ashes";
     if (next === "ashes") drawEnd();
     // It is about to start, wherever they were on the page
-    if (wasWaiting || next === "count") scrollTo({ top: 0, behavior: isCalm ? "auto" : "smooth" });
+    if (before === "waiting" || next === "count") scrollTo({ top: 0, behavior: isCalm ? "auto" : "smooth" });
   };
 
   const replay = () => {

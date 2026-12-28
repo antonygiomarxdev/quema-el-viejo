@@ -1,23 +1,28 @@
 /* Midnight on a page: the fire on top, and what is read right below, so it never covers him.
    `data-burn` on the body says where the burn is */
-body {
-  transition: background-color 2.5s;
+[data-burn] {
+  --words: 230px; /* the same as WORDS in director.ts */
 }
-[data-burn]:not([data-burn="dawn"], [data-burn="ashes"]) {
-  --page: #0b242b; /* the fire needs a darker night */
-}
-[data-burn="silence"] {
-  --page: #061519;
-  transition-duration: 0.6s;
-}
+/* The fire fills the screen, and the words go below him. The size stays the same for the whole burn: changing the canvas
+   halfway would freeze it */
 [data-burn] .viejo {
   position: relative;
+  display: block;
   height: auto;
   min-height: 100svh;
-  /* fixed for the whole burn: changing the size of the canvas halfway would freeze it */
-  grid-template: max(320px, calc(100svh - 240px)) auto / minmax(0, 1fr);
-  align-content: start;
-  padding: 0 20px 32px;
+  padding: calc(100svh - var(--words)) 20px 32px;
+}
+[data-burn] #doll {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+}
+[data-burn] .burn {
+  position: relative;
+  pointer-events: none;
+}
+[data-burn] .burn :is(button, a) {
+  pointer-events: auto;
 }
 [data-burn] .viejo > :is(header, footer) {
   display: none;
@@ -136,9 +141,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body,
   .caption > * {
     animation: none;
-    transition: none;
   }
 }

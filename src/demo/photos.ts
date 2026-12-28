@@ -1,3 +1,4 @@
+import { POWDER, programOf } from "../../design/doll.js";
 import { type Part, REPEATABLE_PARTS, WEARABLE_PARTS } from "../contract";
 import { HERO_DOLL, POWDER_DOLL, SHOWCASE } from "../landing/dolls";
 import { createScene, type Scene } from "../landing/scene";
@@ -9,8 +10,8 @@ const WIDTH = 880;
 const HEIGHT = 1040;
 /** Three times the size they are shown at, for sharp phones. */
 const PIECE = 144;
-/** How many seconds go by from the blast to the end of `explode`. */
-const AFTER_BLAST = 5.7;
+/** Seconds after the blast for its photo. */
+const AFTER_BLAST = 1.1;
 
 // The same numbers every time, so the photos only change when the viejo does
 let seed = 2026;
@@ -90,9 +91,12 @@ for (const part of [...WEARABLE_PARTS, ...REPEATABLE_PARTS] as Part[])
 
 // Almost a second after the blast, with the pieces in the air
 pose(HERO_DOLL, -0.38, { tall: 4.4, wide: 4.5, y: 1.3 });
-const seconds = scene.explode([]) - AFTER_BLAST + 1.1;
-scene.frame = { tall: 5.6, wide: 5.2, y: 2 };
+scene.explode([], { seed: "photo" });
+const seconds = programOf([], POWDER).boom + AFTER_BLAST;
 for (let i = 0; i < seconds * 30; i++) scene.step(1 / 30);
+scene.frame = { tall: 5.6, wide: 5.2, y: 2 };
+scene.eye = null;
+scene.step(0.001);
 shoot("landing/burn");
 
 scene.r.dispose();

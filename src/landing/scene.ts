@@ -10,7 +10,7 @@ export interface ExplodeOptions {
   clock?: () => number;
   /** The same one gives the same explosion on every phone. */
   seed?: string;
-  sound?: (name: string) => void;
+  sound?: (name: string, loud?: number) => void;
 }
 
 /** What the page uses from the 3D scene in design/doll.js. */
@@ -23,6 +23,10 @@ export interface Scene {
   level: number;
   /** Milliseconds between the last two frames drawn. */
   gap: number;
+  /** How much of the screen, from 0 to 1, is left free at the bottom for words. */
+  below: number;
+  /** Called with the color of the sky every time it changes. */
+  onSky?: (color: string) => void;
   /** Called once, when the first good frame is on the canvas. */
   onShown?: () => void;
   /** What stands on the sidewalk: the viejo himself. */
