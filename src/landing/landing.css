@@ -67,14 +67,11 @@
 }
 .photo {
   mask-image: radial-gradient(ellipse 62% 60% at 50% 50%, #000 70%, transparent);
-  aspect-ratio: 440 / 520;
   width: 100%;
+  height: auto;
 }
 .steps .photo {
   max-width: 300px;
-}
-.photo:not([src]) {
-  visibility: hidden;
 }
 .notes li {
   display: flex;

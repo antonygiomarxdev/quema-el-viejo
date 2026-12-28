@@ -97,16 +97,35 @@ Que empiece justo en el trueno, en mono y sin voces de nadie. Si no carga, suena
 
 ## En un teléfono modesto
 
-La figura baja sola de nivel cuando los cuadros llegan tarde, y recuerda el nivel para la próxima vez.
+Cuando los cuadros llegan tarde varias veces seguidas, el viejo baja un paso. Cuando el teléfono respira, vuelve a subir. El paso se recuerda solo mientras la pestaña está abierta.
 
-| Nivel | Qué quita |
-|---|---|
-| 0 | Nada |
-| 1 | Resolución |
-| 2 | Los reflejos, menos en lo dorado, y parte de las chispas y el humo |
-| 3 | Lo mismo, a 30 cuadros por segundo |
+| Paso | Qué quita | Puntos de dibujo por punto de pantalla |
+|---|---|---|
+| 0 | Nada | Hasta 2.5 |
+| 1 | Chispas, y la sombra se mueve menos seguido | Hasta 2.5 |
+| 2 | Los reflejos, menos en lo dorado, y más chispas | Hasta 2 |
+| 3 | Lo mismo, a 30 cuadros por segundo | Hasta 1.6 |
 
-Nunca hay más de tres destellos fuertes por segundo, en ningún nivel. Con menos movimiento, casi no hay ninguno.
+La nitidez es lo último que baja. Quieto, el viejo va a 30 cuadros por segundo en todos los pasos, y a 60 cuando algo se mueve.
+
+`setDoll` solo arma lo que cambió. Por eso una pieza no puede depender de otra: si tu pieza se ve distinta según la gorra, no se va a enterar cuando la gorra cambie.
+
+### Ver los números
+
+Agregale `?fps` a la dirección de la portada o de un viejo, y salen sobre él los cuadros por segundo, cuántas veces se pegó, el paso y la resolución. Si la página se te pega, mandá una captura con esos números.
+
+### Las fotos
+
+Las fotos de la portada y las de cada pieza al escoger son archivos en `src/photos/`. Si cambiás cómo se ve el viejo o una pieza, tomalas otra vez:
+
+```bash
+pnpm dev
+CHROME="/ruta/a/chrome" pnpm photos # en otra terminal
+```
+
+Una pieza nueva funciona sin su foto: mientras no la tenga, cada teléfono se la toma.
+
+Nunca hay más de tres destellos fuertes por segundo, en ningún paso. Con menos movimiento, casi no hay ninguno.
 
 ## De dónde sale cada cosa
 

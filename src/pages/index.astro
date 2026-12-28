@@ -5,6 +5,7 @@ import { LOGO } from "../../design/logo.js";
 import points from "../../fixtures/map.json";
 import Countdown from "../landing/Countdown.astro";
 import { SHOWCASE } from "../landing/dolls";
+import Photo from "../landing/Photo.astro";
 import Base from "../layouts/Base.astro";
 import { mapSvg } from "../map/mapSvg";
 
@@ -36,17 +37,17 @@ const NOTES = [
       <h2>Así se quema un viejo</h2>
       <ol class="steps">
         <li>
-          <img class="photo" data-photo="dress" alt="El viejo con gorra, lentes, barba y saco" />
+          <Photo name="dress" alt="El viejo con gorra, lentes, barba y saco" />
           <h3>Vestilo</h3>
           <p>Gorra, barba, saco viejo y un cartel que diga lo que tenga que decir.</p>
         </li>
         <li>
-          <img class="photo" data-photo="powder" alt="El viejo rodeado de pólvora, con una carga cerrada al cuello" />
+          <Photo name="powder" alt="El viejo rodeado de pólvora, con una carga cerrada al cuello" />
           <h3>Metele pólvora</h3>
           <p>Pasás el link y cada quien mete la suya, con lo que quiere dejar atrás.</p>
         </li>
         <li>
-          <img class="photo" data-photo="burn" alt="El viejo reventando, con su ropa y la paja en el aire" />
+          <Photo name="burn" alt="El viejo reventando, con su ropa y la paja en el aire" />
           <h3>Quemalo a las doce</h3>
           <p>Revienta solo, a la misma hora que todos los demás.</p>
         </li>
@@ -69,7 +70,7 @@ const NOTES = [
       <div class="showcase" tabindex="0" role="group" aria-label="Viejos de ejemplo">
         {SHOWCASE.map(({ name }, i) => (
           <figure>
-            <img class="photo" data-photo={`showcase-${i}`} alt={`${name}, viejo de ejemplo`} />
+            <Photo name={`showcase-${i}`} alt={`${name}, viejo de ejemplo`} />
             <figcaption>{name}</figcaption>
           </figure>
         ))}

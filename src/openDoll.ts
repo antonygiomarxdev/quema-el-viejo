@@ -7,7 +7,7 @@ export async function openDoll(slot: HTMLElement, doll: Doll) {
       import("./landing/scene"),
       document.fonts?.load('40px "Permanent Marker"').catch(() => []),
     ]);
-    return mountDoll(slot, doll);
+    return await mountDoll(slot, doll);
   } catch (error) {
     console.warn(error);
     const message = document.createElement("p");

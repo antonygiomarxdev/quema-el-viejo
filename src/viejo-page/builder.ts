@@ -7,6 +7,7 @@ import { type App, buildLink, type View, viewLink } from "./app";
 import { copyButton } from "./copyLink";
 import { loadAuthor, saveAuthor } from "./keys";
 import { labelOf, optionsOf, partTitle } from "./names";
+import { showPhoto } from "./photos";
 
 const TABS: Part[] = ["hat", "gunpowder", "sign", "hair", "shirt", "pants", "shoes", "face", "props"];
 
@@ -22,7 +23,6 @@ const FRAMES: Partial<Record<Part, typeof HEAD>> = {
 
 /** The build screen: pick a piece, see it on, and once added everyone gets it. */
 export function mountBuilder(root: HTMLElement, app: App): View {
-  const photos = new Map<string, string | null>();
   let author = loadAuthor();
   let tab: Part = TABS[0] as Part;
   /** What is picked but not added yet. */
@@ -36,15 +36,6 @@ export function mountBuilder(root: HTMLElement, app: App): View {
   const dress = (bounce = true) => {
     const preview = draft && draft.part !== "gunpowder" ? [draft] : [];
     app.scene?.setDoll(toDoll([...app.viejo.contributions, ...preview]), bounce);
-  };
-
-  const photoOf = (part: Part, piece: string) => {
-    const name = `${part}/${piece}`;
-    if (!photos.has(name)) {
-      photos.set(name, app.scene?.photo(part, piece, part === "hat" ? "bone" : "brick") ?? null);
-      app.scene?.draw(); // the photo shares the canvas of the viejo
-    }
-    return photos.get(name);
   };
 
   /* ---------- What stays in place ---------- */
@@ -81,16 +72,9 @@ export function mountBuilder(root: HTMLElement, app: App): View {
         disabled: Boolean(owner),
       });
       input.addEventListener("change", () => choose(piece));
-      const photo = photoOf(tab, piece);
-      group.append(
-        el(
-          "label",
-          {},
-          input,
-          photo && el("img", { src: photo, alt: "" }),
-          el("span", {}, label, owner && el("small", {}, owner.author)),
-        ),
-      );
+      const photo = el("img", { alt: "" });
+      showPhoto(photo, tab, piece, app.scene);
+      group.append(el("label", {}, input, photo, el("span", {}, label, owner && el("small", {}, owner.author))));
     }
     return group;
   };

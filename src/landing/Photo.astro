@@ -1,0 +1,14 @@
+---
+interface Props {
+  name: string;
+  alt: string;
+}
+
+/** Saved by `pnpm photos`. They load when someone is about to reach them. */
+const files = import.meta.glob<string>("../photos/landing/*.webp", { eager: true, query: "?url", import: "default" });
+const { name, alt } = Astro.props;
+const src = files[`../photos/landing/${name}.webp`];
+if (!src) throw new Error(`There is no photo called "${name}". Run pnpm photos.`);
+---
+
+<img class="photo" {src} {alt} width="880" height="1040" loading="lazy" decoding="async" />

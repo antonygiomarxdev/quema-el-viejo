@@ -4,13 +4,24 @@ import * as THREE from "three";
 const at = (x, y, z) => new THREE.Vector3(x, y, z);
 const any = (n) => (Math.random() - 0.5) * n;
 
+/* Reading "#ffd27a" thousands of times per second takes longer than moving the sparks: each color is read once */
+const tints = new Map();
+const tintOf = (color) => {
+  let k = tints.get(color);
+  if (!k) {
+    const { r, g, b } = new THREE.Color(color);
+    k = [r, g, b];
+    tints.set(color, k);
+  }
+  return k;
+};
+
 export class Effects {
   constructor(scene, o = {}) {
     this.amount = 1; // less of everything on a modest phone
     this.calm = o.calm ? 0.25 : 1; // with reduced motion, a quarter of everything
     this.t = 0;
     this.w = 0;
-    this.tint = new THREE.Color();
     this.mat = new THREE.Matrix4();
     this.quat = new THREE.Quaternion();
     this.one = at(1, 1, 1);
@@ -186,10 +197,18 @@ export class Effects {
   spark(x, y, z, vx, vy, vz, color, size, life, g = 3.4) {
     this.i = (this.i + 1) % this.n;
     const i = this.i,
-      k = this.tint.set(color);
-    this.p.set([x, y, z], i * 3);
-    this.v.set([vx, vy, vz], i * 3);
-    this.c.set([k.r, k.g, k.b], i * 3);
+      j = i * 3,
+      k = tintOf(color),
+      { p, v, c } = this;
+    p[j] = x;
+    p[j + 1] = y;
+    p[j + 2] = z;
+    v[j] = vx;
+    v[j + 1] = vy;
+    v[j + 2] = vz;
+    c[j] = k[0];
+    c[j + 1] = k[1];
+    c[j + 2] = k[2];
     this.a[i * 2] = size;
     this.life[i] = this.max[i] = life;
     this.g[i] = g;
