@@ -26,7 +26,7 @@ export async function findViejo(id: unknown): Promise<Viejo | null> {
   if (!isKey(id)) return null;
   const [viejos, contributions] = await env.DB.batch([
     env.DB.prepare("SELECT id, name, phrase, burns_at AS burnsAt FROM viejos WHERE id = ?").bind(id),
-    // Before midnight, the text of a message never even leaves the database
+    // Before midnight, the words of a wish never even leave the database. This CASE is the only place that decides it
     env.DB.prepare(
       `SELECT n, author, part, piece, color, text, message IS NOT NULL AS hasMessage,
               CASE WHEN ? >= burns_at THEN message END AS message
