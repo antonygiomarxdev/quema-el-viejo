@@ -11,6 +11,16 @@ import Base from "../layouts/Base.astro";
 import { mapSvg } from "../map/mapSvg";
 
 const REPO = "https://github.com/antonygiomarxdev/quema-el-viejo";
+const DESCRIPTION = "Armá tu año viejo con tu gente, metele pólvora y miralo reventar a las doce del 31.";
+/** The name that search engines show above the link. */
+const ABOUT = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Quemá el Viejo",
+  url: Astro.site,
+  description: DESCRIPTION,
+  inLanguage: "es-NI",
+};
 const NOTES = [
   ["Salud y trabajo para todos", "Tía Nubia"],
   ["Pasar mate a la primera", "Kevin, el primo"],
@@ -19,7 +29,13 @@ const NOTES = [
 ];
 ---
 
-<Base>
+<Base description={DESCRIPTION} listed>
+  <script
+    slot="head"
+    is:inline
+    type="application/ld+json"
+    set:html={JSON.stringify(ABOUT)}
+  />
   <main>
     <header class="hero">
       <div>
