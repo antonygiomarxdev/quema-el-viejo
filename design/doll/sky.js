@@ -1,6 +1,7 @@
 /* The night around the viejo: a street of Nicaragua with its volcano, far and dark. It is painted once, behind the 3D,
    and again only when the light of the wishes changes it. `low` is where the ground starts, from 0 to 1; `unit` is how
-   many pixels a unit of the 3D takes; `warmth` goes from 0, with no wishes, to 1 */
+   many pixels a unit of the 3D takes; `warmth` goes from 0, with no wishes, to 1; `smoke`, how awake the volcano is,
+   goes from 0 to 1, on the 31st */
 const hex = (c) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
 const blend = (a, b, k) => {
   const [p, q] = [hex(a), hex(b)];
@@ -13,7 +14,42 @@ const dice = (seed) => () => {
   return seed / 2147483647;
 };
 
-export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, middle = 0.5 } = {}) {
+/* The volcano waking up: a column of smoke that is taller each night, with the fire inside showing on its belly */
+function wake(g, x0, y0, unit, k, clouds) {
+  const glow = (x, y, r, stops) => {
+    const light = g.createRadialGradient(x, y, 0, x, y, r);
+    for (const [at, color] of stops) light.addColorStop(at, color);
+    g.fillStyle = light;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  glow(x0, y0 - unit * 0.1, unit * (0.7 + 1.1 * k), [
+    [0, `rgba(255,132,62,${0.75 * k})`],
+    [0.3, `rgba(226,92,54,${0.36 * k})`],
+    [1, "rgba(180,64,50,0)"],
+  ]);
+  const roll = dice(4021),
+    n = Math.round(12 + 26 * k),
+    tall = 0.55 + 1.05 * k;
+  // from the top down, so each cloud covers the older one above it
+  for (let i = n; i >= 0; i--) {
+    const up = i / n,
+      r = unit * (0.09 + up * (0.2 + 0.3 * k)) * (0.8 + roll() * 0.45),
+      // it leans over the town, never out of the picture
+      x = x0 + unit * ((roll() - 0.5) * (0.08 + up * 0.7) - 0.5 * k * up ** 1.6),
+      y = y0 - unit * (0.02 + up * tall),
+      fire = Math.max(0, 1 - up * 1.7) * k,
+      dim = (0.55 + 0.35 * k) * (1 - up * 0.75),
+      cloud = blend(clouds[Math.floor(roll() * 3)], "#ff9a55", fire * 0.75).replace("rgb", "rgba"),
+      puff = g.createRadialGradient(x + r * 0.15, y + r * 0.35, r * 0.1, x, y, r);
+    puff.addColorStop(0, cloud.replace(")", `,${dim})`));
+    puff.addColorStop(0.7, cloud.replace(")", `,${dim * 0.72})`));
+    puff.addColorStop(1, cloud.replace(")", ",0)"));
+    g.fillStyle = puff;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, middle = 0.5, smoke = 0 } = {}) {
   const ground = h * low,
     cx = w * middle,
     k = warmth;
@@ -53,6 +89,8 @@ export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, mid
     g.fillStyle = puff;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
+  if (smoke)
+    wake(g, vx, vy, unit, smoke, k > 0.5 ? ["#7a5a68", "#8f6b74", "#a87f80"] : ["#446a71", "#567b80", "#6d9093"]);
   const top = blend("#2b626b", "#93596a", k),
     foot = blend("#164049", "#6a4348", k),
     lit = g.createLinearGradient(vx, vy, vx + unit * 0.5, ground);
@@ -93,6 +131,28 @@ export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, mid
     g.fill();
   }
   g.globalAlpha = 1;
+  // the last two nights, a thread of lava comes down
+  if (smoke > 0.5)
+    for (const [wide, color] of [
+      [0.16, "rgba(255,110,50,0.22)"],
+      [0.055, "rgba(255,150,70,0.95)"],
+    ]) {
+      const down = (smoke - 0.5) * 2;
+      g.strokeStyle = color;
+      g.lineWidth = unit * wide;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(vx, vy + unit * 0.04);
+      g.bezierCurveTo(
+        vx - unit * 0.02,
+        vy + unit * 0.3 * down,
+        vx - unit * 0.2,
+        vy + unit * 0.45 * down,
+        vx - unit * 0.2,
+        vy + unit * 0.85 * down,
+      );
+      g.stroke();
+    }
 
   // two rows of houses, with their tile roofs, a few trees and the light posts of the street
   const row = (seed, base, size, wall, tiles, edge, windows) => {
