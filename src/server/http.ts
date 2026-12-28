@@ -7,6 +7,20 @@ export const json = (data: unknown, { status = 200, maxAge = 0 } = {}) =>
     headers: { "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store" },
   });
 
+/**
+ * Responds with JSON, or with an empty 304 when the browser already has that same answer.
+ * Browsers do their half alone: they send back the tag and hand their copy to the page.
+ */
+export async function jsonIfNew(request: Request, data: unknown, maxAge: number) {
+  const response = json(data, { maxAge });
+  const hash = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+  // Weak, because Cloudflare compresses the answer on its way out
+  const tag = `W/"${btoa(String.fromCharCode(...new Uint8Array(hash, 0, 12)))}"`;
+  response.headers.set("ETag", tag);
+  if (request.headers.get("if-none-match") !== tag) return response;
+  return new Response(null, { status: 304, headers: response.headers });
+}
+
 /** An error with the text people will read. */
 export const failure = (status: number, error: string) => json({ error }, { status });
 
