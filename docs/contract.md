@@ -274,38 +274,50 @@ sequenceDiagram
     S-->>M: 409, ya lo puso Juan
     M->>S: Meto pólvora
     S-->>M: Sumada
-    J->>S: ¿Hay algo nuevo? (cada minuto, y al volver a la página)
+    J->>S: ¿Hay algo nuevo? (al volver a la página)
     S-->>J: La pólvora de María
 ```
 
-## Cuánta gente aguanta
+## Lo que llegó mientras no estabas
 
-El plan gratis de Cloudflare da [100.000 pedidos](https://developers.cloudflare.com/workers/platform/limits/#daily-requests) y [5 millones de filas leídas](https://developers.cloudflare.com/d1/platform/pricing/) al día, entre todas las páginas de la cuenta. Al acabarse, ningún viejo abre hasta las 6 de la tarde de Nicaragua. Por eso la página pregunta poco:
+El teléfono guarda un solo número: el del último aporte que mostró. Con eso arma al viejo como lo vio la última vez, y lo nuevo le cae encima.
 
 ```mermaid
-flowchart TD
-    A["Pregunta si hay algo nuevo"] --> B{"¿Qué pasó?"}
-    B -->|"Nada nuevo"| C["Espera 1 minuto"]
-    B -->|"Alguien más puso algo"| D["Pregunta cada 15 segundos, por 2 minutos"]
-    B -->|"Falló"| E["Espera 1, 2, 4, 8 y hasta 16 minutos"]
-    B -->|"429: se acabó el día"| F["Espera 16 minutos"]
-    C --> A
-    D --> A
-    E --> A
-    F --> A
+flowchart LR
+    A["Lo que responde el servidor"] --> B{"¿Su número es mayor que el guardado?"}
+    B -->|"No"| C["Ya lo lleva puesto al abrir"]
+    B -->|"Sí"| D["Cae sobre él, con su aviso"]
+    D --> E["El teléfono guarda ese número"]
 ```
 
-- **Al volver a la página, al recuperar la señal y al poner algo**, pregunta de una vez.
-- **Cada teléfono espera un poco más o un poco menos**, hasta una cuarta parte, para que no pregunten todos en el mismo segundo.
+- **Hasta tres cosas caen una por una**, cada 3 segundos. Si son más, caen juntas con un solo aviso. Un toque las trae todas, y nada de esto impide poner algo.
+- **La primera visita no trae novedades**, y tampoco si el teléfono no deja guardar: el viejo sale como está.
+- **Con menos movimiento** en los ajustes del teléfono, sale completo y solo llega el aviso. A la medianoche ya no cae nada.
+- **Todo lo nuevo llega por `land()`**, en `src/viejo-page/arrivals.ts`. Para que caiga de otra manera, se cambia ahí.
+
+## Cuánta gente aguanta
+
+El plan gratis de Cloudflare da [100.000 pedidos](https://developers.cloudflare.com/workers/platform/limits/#daily-requests) y [5 millones de filas leídas](https://developers.cloudflare.com/d1/platform/pricing/) al día, entre todas las páginas de la cuenta. Al acabarse, ningún viejo abre hasta las 6 de la tarde de Nicaragua. Por eso la página no pregunta cada cierto tiempo, solo cuando pasa algo:
+
+```mermaid
+flowchart LR
+    A["Abre la página"] --> P["Pregunta una vez"]
+    B["Vuelve a la página, o le vuelve la señal"] --> P
+    C["Pone o quita algo"] --> P
+    P --> Q["Muestra lo nuevo y no pregunta más"]
+```
+
+- **Dos personas con la página abierta** no ven lo que pone la otra hasta salir y volver, o hasta poner algo.
+- **Quien sale y vuelve en menos de 10 segundos** no vuelve a preguntar.
 - **Si el servidor no contesta**, el viejo y la cuenta regresiva siguen en pantalla con lo último que llegó.
 
-| Una persona con la página abierta | Pedidos | Filas, con 20 aportes |
+| Una persona | Pedidos | Filas, con 20 aportes |
 |---|---|---|
-| 1 minuto | unos 3 | unas 60 |
-| 5 minutos | unos 8 | unas 145 |
-| 1 hora | unos 62 | unas 1.350 |
+| Abre un viejo y se queda lo que quiera | 3 | 44 |
+| Cada vez que vuelve | 1 | 22 |
+| Abre la portada | 1 | 0 |
 
-Cada pregunta lee una fila por aporte y dos más, haya o no algo nuevo. Lo que se acaba primero son los pedidos, salvo en viejos con más de unos 50 aportes.
+Son la página, la hora y la pregunta. Con mala señal la hora puede pedirse hasta 4 veces. Cada pregunta lee una fila por aporte y dos más, así que en viejos con más de unos 50 aportes se acaban primero las filas.
 
 ## La hora
 
