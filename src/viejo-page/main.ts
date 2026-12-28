@@ -1,10 +1,10 @@
-import type { Contribution, Viejo } from "../contract";
+import type { Viejo } from "../contract";
 import { el } from "../el";
 import { startCountdown } from "../landing/countdown";
 import { openDoll } from "../openDoll";
 import { toDoll } from "../viejo";
 import type { App, View } from "./app";
-import { loadKeys, saveKeys, takeOwnerCode } from "./keys";
+import { loadKeys, loadLast, saveKeys, takeOwnerCode } from "./keys";
 import { watchViejo } from "./watch";
 
 startCountdown();
@@ -25,20 +25,24 @@ if (slot && build && list && care) {
   const viejo = JSON.parse(slot.dataset.viejo ?? "") as Viejo;
   const burned = slot.dataset.burned === "true";
   const views: View[] = [];
-  const paint = () => {
-    for (const view of views) view.paint();
-  };
+  // He opens as this phone last saw him, and what is new lands on him once the page is ready
+  const last = burned || matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : loadLast(viejo.id);
+  const known = viejo.contributions.filter(({ n }) => last === undefined || n <= last);
   let ownerCode = takeOwnerCode(viejo.id);
   const app: App = {
     viejo,
     keys: loadKeys(viejo.id),
-    scene: await openDoll(slot, toDoll(viejo.contributions as Contribution[])),
+    scene: await openDoll(slot, toDoll(known)),
     update(next, mine) {
       app.viejo = next;
-      if (build.hidden) app.scene?.setDoll(toDoll(next.contributions));
       arrivals.update(mine);
-      paint();
+      app.paint();
       if (!burned) arrivals.tell(mine);
+    },
+    worn: () => arrivals.worn(),
+    paint(landed = false) {
+      if (build.hidden) app.scene?.setDoll(toDoll(app.worn()), landed);
+      for (const view of views) view.paint(landed);
     },
     isFresh: (n) => arrivals.isFresh(n),
     refresh: () => watch.refresh(),
@@ -46,7 +50,7 @@ if (slot && build && list && care) {
       app.keys = { ...keys, name: viejo.name, seen: Date.now() };
       saveKeys(viejo.id, app.keys);
       openBuilder();
-      paint();
+      app.paint();
     },
   };
 
@@ -68,7 +72,7 @@ if (slot && build && list && care) {
   const owner = mountCare(care, app);
   views.push(mountList(list, app), owner, mountWishes(app));
   openBuilder();
-  paint();
+  app.paint();
   if (app.keys.build || app.keys.owner) saveKeys(viejo.id, { ...app.keys, name: viejo.name, seen: Date.now() });
   else if (!burned) explainViewLink();
   if (ownerCode) owner.enter(ownerCode);
@@ -79,4 +83,8 @@ if (slot && build && list && care) {
     if (ownerCode) owner.enter(ownerCode);
   };
   const watch = watchViejo(viejo.id, (next) => app.update(next));
+  // Without an answer, at least what came with the page
+  watch.opened.then(() => {
+    if (!burned) arrivals.tell();
+  });
 }

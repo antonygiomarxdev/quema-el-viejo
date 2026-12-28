@@ -10,6 +10,10 @@ export interface App {
   scene: Scene | null;
   /** Replaces the viejo, repaints every view and tells what is new. `mine` is what this phone just added. */
   update(viejo: Viejo, mine?: Contribution): void;
+  /** What he has on now: everything, except what is still on its way to land on him. */
+  worn(): Contribution[];
+  /** Repaints him and every view. `landed` when something just reached him. */
+  paint(landed?: boolean): void;
   /** Whether someone else added it and this phone hadn't shown it before. */
   isFresh(n: number): boolean;
   /** Asks the server if there is anything new. */
@@ -19,7 +23,7 @@ export interface App {
 }
 
 /** A part of the page that repaints when something changes. */
-export type View = { paint(): void };
+export type View = { paint(landed?: boolean): void };
 
 export const buildLink = ({ viejo, keys }: App) => `${location.origin}/v/${viejo.id}#build=${keys.build}`;
 /** Whoever has it is in charge of the viejo. It carries the build link too, to go on building from another phone. */
