@@ -302,11 +302,20 @@ describe("with a 3D that keeps its own time", () => {
     const queue: [number, () => void][] = [];
     const fx = { amount: 1, calm: 1, later: (time: number, run: () => void) => queue.push([time, run]) };
     // Only the times matter: everything else he is asked to do does nothing
-    const doll = new Proxy({ fx, burned: false }, { get: (own, key) => Reflect.get(own, key) ?? (() => {}) });
+    const parts = {
+      fx,
+      burned: false,
+      motion: { hush() {} },
+      ember: {},
+      glow: {},
+      ready() {},
+      setLight() {},
+      setFuse() {},
+    };
     const boom = () => {
       throw new Error("boom");
     };
-    DollScene.prototype.explode.call(doll as unknown as DollScene, [], { boom });
+    DollScene.prototype.explode.call(parts as unknown as DollScene, [], { boom });
     const burst = queue.filter(([time]) => time === -SILENCE);
     expect(burst).toHaveLength(1);
     expect(burst[0]?.[1]).toThrow("boom");
