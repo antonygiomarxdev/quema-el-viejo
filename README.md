@@ -79,7 +79,7 @@ Estas no hace falta tomarlas.
 | [La explosión a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4), [las cenizas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/16) y [las mariposas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/48), la pólvora que falta | En camino |
 | [Crear un viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/17), [armarlo en grupo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/18) y [la pantalla para armarlo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/19) | Publicado. Falta probarlo en teléfonos |
 | [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | En revisión |
-| [La vista previa al compartir el link](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | En camino |
+| [La vista previa al compartir el link](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | Publicada. Falta que salga bien en WhatsApp |
 
 Todas, con su prioridad y su dificultad, están en [las tareas del repo](https://github.com/antonygiomarxdev/quema-el-viejo/issues). Las que dicen `core` las lleva quien mantiene el proyecto.
 
