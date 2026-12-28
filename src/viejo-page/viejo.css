@@ -57,6 +57,9 @@
 .not-found p {
   margin-top: 14px;
 }
+.not-found .care {
+  margin-top: 32px;
+}
 .not-found a {
   color: var(--ember);
 }

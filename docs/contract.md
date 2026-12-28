@@ -13,6 +13,7 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
 | `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
+| `src/moderation/` | Lo que corre en `/moderate`, donde se deciden los reportes |
 | `src/server/` | Lo que solo corre en el servidor: llaves, textos y base |
 | `src/server/card/` y `public/card/` | La imagen que sale al compartir: quien la junta, y las capas |
 | `src/demo/` y `src/pages/demo/` | Páginas para probar cada parte por separado |
@@ -192,6 +193,7 @@ erDiagram
         integer place_id FK "su lugar en el mapa, o nada"
         text build_key_hash "SHA-256 de la llave de armar"
         text owner_code_hash "SHA-256 del código privado"
+        integer hidden_at "cuándo se ocultó, o nada"
     }
     contributions {
         integer n PK "no se repite nunca"
@@ -208,6 +210,25 @@ erDiagram
         text name
         integer gunpowder "se cuenta sola"
     }
+    reports {
+        text viejo_id PK, FK
+        text reason PK "el motivo"
+        integer times "cuántas veces"
+        integer last_at "la última vez"
+    }
+    moderators {
+        text key_hash PK "SHA-256 de la llave de un teléfono"
+        text name "de quién es, sin repetir"
+    }
+    decisions {
+        integer n PK
+        text viejo_id FK
+        integer hidden "si lo ocultó o lo dejó a la vista"
+        text moderator "el nombre del teléfono"
+        integer decided_at "cuándo"
+    }
+    viejos ||--o{ reports : "puede recibir"
+    viejos ||--o{ decisions : "quién decidió"
     viejos ||--o{ contributions : "es la suma de"
     places |o--o{ viejos : "si quien lo creó quiere"
 ```
@@ -227,15 +248,64 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
 | `GET /api/viejos/:id/place` | Con el código privado, responde `{ placeId }`: su lugar en el mapa, o `null` | No |
 | `PUT /api/viejos/:id/place` | Con el código privado, lo pone en un lugar con `{ placeId }`, o lo quita con `null` | No |
-| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes | No |
+| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes, aunque esté oculto | No |
+| `POST /api/viejos/:id/reports` | Sin llave, reporta un viejo con `{ reason }`: `insult`, `person`, `sexual` u `other` | No |
+| `GET /api/moderation` | Con la llave de un teléfono con permiso, responde un `Moderation`: los viejos reportados u ocultos, y las últimas decisiones | No |
+| `PUT /api/moderation/:id` | Con esa misma llave, oculta un viejo con `{ hidden: true }`. Con `false` lo deja a la vista y borra sus reportes. Anota la decisión y la responde | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 
-Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos y poner 120 aportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
+Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos, poner 120 aportes y mandar 20 reportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
 
 Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
+
+## Reportar y ocultar
+
+```mermaid
+sequenceDiagram
+    actor V as Quien mira
+    participant S as Servidor
+    actor M as Quien cuida la página
+    V->>S: Reportar este viejo: insulta
+    S-->>V: Gracias por avisar
+    Note over S: El viejo sigue a la vista
+    M->>S: Abre /moderate en su teléfono
+    S-->>M: Lo que dice el viejo, y por qué lo reportaron
+    M->>S: Ocultar
+    Note over S: Ya no sale en ningún lado
+```
+
+- **Un reporte no oculta nada.** Lo decide una persona, para que nadie tumbe el viejo de otra familia a punta de reportes. De cada motivo se guarda cuántas veces llegó, no quién avisó.
+- **Oculto es como si no existiera.** `findViejo` no lo devuelve, así que no sale su página, su imagen ni su API, y el mapa deja de contar su pólvora. Las rutas responden 410, y las páginas que ya estaban abiertas se recargan solas la próxima vez que preguntan si hay algo nuevo.
+- **Una consulta nueva que muestre viejos** tiene que pasar por `findViejo` o llevar `hidden_at IS NULL`.
+- **Queda anotado** qué teléfono lo ocultó o lo dejó a la vista, y cuándo. Se ve en `/moderate`.
+- **Quien lo creó solo puede borrarlo**, desde el teléfono donde lo armó. Lo demás espera a que vuelva a estar a la vista.
+- **No borra nada.** Al volver a mostrarlo, sale igual que antes. Los chats que ya guardaron su vista previa la siguen mostrando: eso no lo controla la página.
+- **Los deseos siguen cerrados hasta la medianoche**, también para quien decide.
+
+Solo oculta un teléfono que esté en la tabla `moderators`. Ninguna ruta ni página escribe en esa tabla: hay que entrar a la cuenta de Cloudflare. Así se da el permiso:
+
+```mermaid
+flowchart LR
+    A["El teléfono abre /moderate y crea su llave"] --> B["La guarda y no la muestra"]
+    A --> C["Da un código: el SHA-256 de la llave"]
+    C --> D["Quien publica la página lo anota en la base"]
+    D --> E["Ese teléfono ya puede ocultar"]
+```
+
+Contra quien quiera ocultar un viejo sin permiso:
+
+| Si prueba con | Recibe |
+|---|---|
+| Ninguna llave, una inventada, o las de un viejo suyo | 403, y el viejo sigue a la vista |
+| El código de un teléfono con permiso | 403: el código no es la llave |
+| Un teléfono al que le quitaron el permiso | 403 desde ese momento |
+| Muchos reportes | Solo sube el número en `/moderate` |
+| Meter `/moderate` dentro de otra página, o correr código ajeno en la nuestra | El navegador lo bloquea, por las cabeceras de `public/_headers` y `src/middleware.ts` |
+
+El código no es secreto: con él no se puede sacar la llave ni entrar. Cómo se anota y cómo se quita está en la [guía](../CONTRIBUTING.md#dar-permiso-para-ocultar-viejos).
 
 ## Al compartir el link
 

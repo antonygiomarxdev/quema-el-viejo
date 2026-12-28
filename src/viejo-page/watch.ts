@@ -12,6 +12,11 @@ export function watchViejo(id: string, onChange: (viejo: Viejo) => void) {
     try {
       const response = await fetch(`/api/viejos/${id}`, { cache });
       if (response.status === 404) return stop();
+      if (response.status === 410) {
+        // A moderator hid it: the page that comes back says so, and nothing of it stays on the screen
+        stop();
+        return location.reload();
+      }
       if (!response.ok) return;
       const text = await response.text();
       // A late response must not replace a newer one
