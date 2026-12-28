@@ -8,6 +8,8 @@ const blend = (a, b, k) => {
   return `rgb(${p.map((x, i) => Math.round(x + (q[i] - x) * k)).join()})`;
 };
 const PAGE = "#0f2d35";
+/** Where the mouth of the volcano is, in units of the 3D: to his right and over the ground. */
+export const CRATER = { right: 1.5, up: 2.05 };
 /* The same numbers every time: it is always the same street */
 const dice = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -70,8 +72,8 @@ export function paintSky(g, w, h, { low = 0.55, unit = w / 4.75, warmth = 0, mid
     g.fill();
   }
   // the volcano, with a thread of smoke
-  const vx = cx + unit * 1.5,
-    vy = ground - unit * 2.05;
+  const vx = cx + unit * CRATER.right,
+    vy = ground - unit * CRATER.up;
   for (let i = 0; i < 7; i++) {
     const [x, y, r] = [
       vx + unit * (0.05 + i * 0.13 + i * i * 0.012),
