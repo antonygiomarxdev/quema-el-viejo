@@ -18,15 +18,15 @@ export interface Doll {
 
 /** Lo que lleva un viejo mientras nadie le pone nada. */
 export const BARE_DOLL: Doll = {
-  face: "happy",
+  face: "calm",
   hair: "none",
   hat: "none",
-  hatColor: "powder",
-  shirt: "cotona",
-  shirtColor: "white",
+  hatColor: "bone",
+  shirt: "jacket",
+  shirtColor: "brick",
   pants: "solid",
-  pantsColor: "indigo",
-  shoes: "flipFlops",
+  pantsColor: "navy",
+  shoes: "sneakers",
   props: [],
   sign: "",
   gifts: [],

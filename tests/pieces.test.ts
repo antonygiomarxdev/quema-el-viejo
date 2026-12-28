@@ -40,18 +40,39 @@ for (const [part, { op }] of Object.entries(catalog)) {
         expect(label.length, "nombre para la gente, de hasta 16 letras").toBeGreaterThan(0);
         expect(label.length, "nombre para la gente, de hasta 16 letras").toBeLessThanOrEqual(16);
 
-        const objects = build("teal");
+        const objects = build("jade");
         if (piece === "none") return;
         expect(objects.length, "tiene al menos una forma").toBeGreaterThan(0);
 
         const { box, triangles } = measure(objects);
         expect(triangles, "menos de 20 000 triángulos").toBeLessThan(20_000);
-        const room = new THREE.Box3(new THREE.Vector3(-2, 0, -2), new THREE.Vector3(2, 5.5, 2));
+        const room = new THREE.Box3(new THREE.Vector3(-1.8, -0.6, -1.8), new THREE.Vector3(1.8, 3.6, 2.2));
         expect(room.containsBox(box), "entra en el espacio del viejo").toBe(true);
       });
     }
   });
 }
+
+describe("pólvora", () => {
+  for (const [type, powder] of Object.entries(POWDER)) {
+    it(`${type} trae todo lo suyo`, () => {
+      expect(type).toMatch(/^[a-z][a-zA-Z0-9]*$/);
+      expect(powder.name.length, "nombre para la gente, de hasta 16 letras").toBeLessThanOrEqual(16);
+      expect(powder.long, "dura unos segundos").toBeGreaterThan(0);
+      expect(powder.long, "dura unos segundos").toBeLessThanOrEqual(4);
+      const { box, triangles } = measure(powder.piece(powder.color));
+      expect(triangles, "menos de 8 000 triángulos").toBeLessThan(8_000);
+      expect(box.max.y, "menos de 1 de alto").toBeLessThan(1);
+      expect(box.max.x - box.min.x, "menos de 1 de ancho").toBeLessThan(1);
+    });
+  }
+
+  it("cada una tiene su turno a las doce, y la mata suegra va de última", () => {
+    const order = Object.entries(POWDER).sort(([, a], [, b]) => a.weight - b.weight);
+    expect(new Set(order.map(([, { weight }]) => weight)).size).toBe(order.length);
+    expect(order.at(-1)?.[0]).toBe("bigBang");
+  });
+});
 
 it("cada pieza del viejo de ejemplo existe, y el color va solo donde se elige", () => {
   for (const { part, piece, color, text } of viejo.contributions as Contribution[]) {
@@ -64,13 +85,13 @@ it("cada pieza del viejo de ejemplo existe, y el color va solo donde se elige", 
 });
 
 it("los aportes se convierten en el muñeco que entiende la escena", () => {
-  expect(toDoll([])).toMatchObject({ face: "happy", hat: "none", props: [], sign: "", gifts: [] });
+  expect(toDoll([])).toMatchObject({ face: "calm", hat: "none", props: [], sign: "", gifts: [] });
   expect(toDoll(viejo.contributions as Contribution[])).toMatchObject({
     hat: "strawHat",
-    hatColor: "powder",
-    shoes: "flipFlops",
-    props: ["radio"],
+    hatColor: "bone",
+    shoes: "sneakers",
+    props: ["glasses"],
     sign: "Me voy debiendo",
-    gifts: [{ type: "crackle" }, { type: "rocket" }],
+    gifts: [{ type: "crackle" }, { type: "strip" }],
   });
 });
