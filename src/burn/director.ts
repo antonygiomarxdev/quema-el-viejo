@@ -1,5 +1,5 @@
 import "./burn.css";
-import { FUSE, OPENING, POWDER, playSound, programOf } from "../../design/doll.js";
+import { FUSE, POWDER, playSound, programOf, SHOW, WISHES } from "../../design/doll.js";
 import { whenInSync } from "../clock";
 import type { Contribution, Viejo } from "../contract";
 import { el } from "../el";
@@ -7,25 +7,37 @@ import type { Scene } from "../landing/scene";
 import { toDoll } from "../viejo";
 import { drawAshes } from "./ashes";
 import { keepAwake } from "./awake";
-import { type Caption, captionAt, type Program, type Stage, stageAt } from "./captions";
+import { type Caption, captionAt, isShow, type Program, type Stage, stageAt } from "./captions";
 import { isSealed, loadViejo, openMessages } from "./messages";
 import { mountSoundButton } from "./soundButton";
 
-/** Seconds before midnight for each thing. */
-const SOON = 600;
-const STAY_AWAKE = 300;
-const GET_READY = 20;
-/** The last look at the list happens after everyone is done, and with time to arrive before midnight. */
+/** Seconds to midnight for each thing. */
+const SOON = -600;
+const STAY_AWAKE = -300;
+const GET_READY = SHOW - 20;
+/** The last look at the list happens after everyone is done, and with time to arrive before the show. */
 const MARGIN = { after: 1.5, before: 5 };
-/** Where the fuse waits until the last minute, and how close it gets before the first bang. */
+/** Where the fuse waits until it is lit, and how close it gets before the show. */
 const FUSE_FROM = 0.4;
 const FUSE_TO = 0.985;
-/** Seeing it again starts with a short count. */
-const REPLAY_FROM = -5;
+/** Times per second it moves. */
+const FUSE_STEPS = 10;
+/** Seeing it again starts this many seconds before the first gunpowder. */
+const LEAD = 2;
 /** How long whoever arrives late waits for the list, in milliseconds, before burning with the one there is. */
 const PATIENCE = 3000;
-/** Times per second the scene hears about the fuse. */
-const FUSE_STEPS = 10;
+/** After an answer that didn't come, at least this many seconds until asking again. */
+const RETRY = 4;
+/** Points at the bottom of the screen for what is read: the same as `--words` in burn.css. */
+const WORDS = 230;
+
+const NIGHT = "#0f2d35";
+const DAY = "#ebe5d8";
+/** Whether dark letters read better on this color. */
+const isLight = (color: string) => {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16));
+  return red * 0.3 + green * 0.59 + blue * 0.11 > 128;
+};
 
 const powders = POWDER as Record<string, { name: string }>;
 const nameOf = ({ piece }: Contribution) => powders[piece]?.name ?? "Pólvora";
@@ -36,37 +48,41 @@ export interface BurnPage {
   /** Null when the browser can't do 3D: everything is read at the same time all the same. */
   scene: Scene | null;
   viejo: Viejo;
-  /** Seconds since midnight, on the server's time. Negative before. */
+  /** Seconds to midnight, on the server's time. Negative before. The page, the scene and the sounds follow only this. */
   seconds: () => number;
   /** Only on the page of a viejo. Without it nothing is asked to the server, as in a rehearsal. */
   live?: {
-    /** The page came from the server after midnight, with everything in it. */
+    /** The page came from the server with the fuse already lit, so the list is the final one. */
     isComplete: boolean;
     /** Ten minutes left. */
     onSoon(): void;
-    /** The last minute: nothing else can be added. */
+    /** The fuse is lit: nothing else can be added. */
     onFuse(): void;
     /** The server has something new. The page has to call `update` with it. */
     onLoad(viejo: Viejo): void;
   };
 }
 
-/** Runs midnight on a page: the last minute, the burn and the ashes, always at the second the clock says. */
+/** Runs midnight on a page: the fuse, the show, the blast and the ashes, always at the second the clock says. */
 export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, live }: BurnPage) {
   let viejo = first;
   let seconds = liveSeconds;
   let gifts: Contribution[] = [];
+  let wishers: Contribution[] = [];
   let program: Program;
   let stage: Stage = "waiting";
-  /** The scene is burning, or already burned. */
+  /** The scene is in the show, or he already burned. */
   let isLit = false;
   /** Whether the list can't grow anymore: from then on, all the phones have the same one. */
   let isComplete = !live || live.isComplete;
   let isSoon = false;
   let isClosed = false;
-  let askedAt: number | null = null;
+  let hasAsked = false;
+  let waitingSince: number | null = null;
   let isHeld = false;
   let drawn = "";
+  let count = "";
+  let sky = "";
   let fuseStep = Number.NEGATIVE_INFINITY;
   let release: (() => void) | undefined;
 
@@ -74,15 +90,17 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   const tick = el("p", { class: "tick", "aria-hidden": "true" });
   const caption = el("div", { class: "caption", role: "status" });
   const ashes = el("div", { class: "ashes", hidden: true });
-  const box = el("section", { class: "burn", "aria-label": "La quema", hidden: true }, tick, caption, ashes);
+  const box = el("section", { class: "burn", "aria-label": "La quema", hidden: true }, caption, ashes);
   const sound = mountSoundButton();
-  main.append(box, sound.box);
+  main.append(box, tick, sound.box);
 
   const plan = () => {
     gifts = viejo.contributions.filter(({ part }) => part === "gunpowder");
+    wishers = viejo.contributions.filter(({ message }) => message !== undefined);
     program = programOf(
-      gifts.map(({ piece: type, message }) => ({ type, message })),
+      gifts.map(({ piece: type }) => ({ type })),
       POWDER,
+      wishers.length,
     );
   };
   plan();
@@ -95,7 +113,7 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     scene?.setDoll(doll, false);
     scene?.explode(doll.gifts, { program, clock: () => seconds(), seed: viejo.id, sound: playSound });
   };
-  /** Back to how he was: to see it again, or because the server says it isn't midnight yet. */
+  /** Back to how he was: to see it again, or because the server says it isn't time yet. */
   const putOut = () => {
     isLit = false;
     plan();
@@ -105,19 +123,18 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     const step = Math.floor(second * FUSE_STEPS);
     if (step === fuseStep) return;
     fuseStep = step;
-    const nerves = Math.min(1, Math.max(0, 1 + second / FUSE));
-    scene?.setFuse(FUSE_FROM + (FUSE_TO - FUSE_FROM) * nerves);
-    scene?.anticipate?.(nerves);
-    if (second > -GET_READY) scene?.ready();
+    scene?.setFuse(FUSE_FROM + ((FUSE_TO - FUSE_FROM) * (second - FUSE)) / (SHOW - FUSE));
+    if (second > GET_READY) scene?.ready();
   };
 
   /* ---------- The server ---------- */
   /**
-   * What others added while the page was open. In the last minute nothing else gets in, so this look is the final one:
-   * at a different moment on each phone, and again if it fails and there is time.
+   * What others added while the page was open. Once the fuse is lit nothing else gets in, so this look is the final one:
+   * at a different moment on each phone, and again if it fails. Whoever arrives in the middle of the show asks at once.
    */
-  const askForList = () => {
-    const left = -seconds() - MARGIN.after - MARGIN.before;
+  const askForList = (atLeast = 0) => {
+    const left = SHOW - seconds() - MARGIN.before;
+    const wait = left > MARGIN.after ? MARGIN.after + Math.random() * (left - MARGIN.after) : 0;
     setTimeout(
       async () => {
         const last = await loadViejo(viejo.id);
@@ -125,29 +142,30 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
         if (last) {
           isComplete = true;
           live?.onLoad(last);
-        } else if (-seconds() > MARGIN.before + MARGIN.after) askForList();
+        } else if (seconds() < 0) askForList(RETRY);
       },
-      (MARGIN.after + Math.random() * Math.max(0, left)) * 1000,
+      Math.max(wait, atLeast) * 1000,
     );
   };
   const askForMessages = (second: number) => {
-    askedAt = performance.now();
     if (isComplete && !isSealed(viejo)) return;
-    // Whoever is missing part of the list can't wait with the rest
     openMessages(
       viejo.id,
       (open) => {
         isComplete = true;
         live?.onLoad(open);
       },
-      !isComplete || second > OPENING,
+      // Whoever is missing part of the list can't wait with the rest
+      !isComplete || second > WISHES,
     );
   };
 
   /* ---------- What is read ---------- */
   const draw = ({ tick: digits = "", title, lines = [], note }: Caption) => {
-    if (tick.textContent !== digits) {
-      tick.textContent = digits;
+    if (digits !== count) {
+      count = digits;
+      // A new element each time, so its entrance runs again
+      tick.replaceChildren(...(digits && !scene?.countsDown ? [el("span", {}, digits)] : []));
       if (stage === "count") playSound("tick");
     }
     // This runs on every frame, in the middle of the fire: the page is only touched when something changes
@@ -157,64 +175,84 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     caption.classList.toggle("many", lines.length > 1);
     caption.replaceChildren(
       ...(title ? [el("h2", {}, title)] : []),
-      ...lines.map(({ text, by, isMessage }) =>
-        el("p", { class: isMessage ? "message" : "powder" }, text, el("small", {}, by)),
+      ...lines.map(({ text, by, isWish }) =>
+        el("p", { class: isWish ? "message" : "powder" }, text, el("small", {}, by)),
       ),
       ...(note ? [el("p", { class: "hint" }, note)] : []),
     );
   };
   const drawEnd = () => ashes.replaceChildren(...drawAshes(viejo, replay));
 
+  /** The sky of the scene goes on behind the whole page, and what is read has to stand out on it. */
+  const paintSky = (color: string) => {
+    if (color === sky) return;
+    sky = color;
+    document.body.style.backgroundColor = isShow(stage) ? color : "";
+    document.documentElement.dataset.theme = isLight(color) ? "day" : "night";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  };
+  if (scene) scene.onSky = (color) => isShow(stage) && paintSky(color);
+
   const enter = (next: Stage) => {
-    const wasWaiting = stage === "waiting";
+    const before = stage;
     stage = next;
-    if (next === "waiting") delete document.body.dataset.burn;
-    else document.body.dataset.burn = next;
-    const isDay = next === "dawn" || next === "ashes";
-    document.documentElement.dataset.theme = isDay ? "day" : "night";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDay ? "#ebe5d8" : "#0f2d35");
-    box.hidden = next === "waiting";
+    const isOn = isShow(next);
+    sky = "";
+    if (isOn) document.body.dataset.burn = next;
+    else delete document.body.dataset.burn;
+    if (scene) scene.below = isOn ? WORDS / innerHeight : 0;
+    // In between, the scene says the color. Without 3D nobody else does
+    if (!scene || [before, next].includes("ashes") || !isOn)
+      paintSky(next === "dawn" || next === "ashes" ? DAY : NIGHT);
+    box.hidden = !isOn;
     ashes.hidden = next !== "ashes";
     if (next === "ashes") drawEnd();
-    // It is about to start, wherever they were on the page
-    if (wasWaiting || next === "count") scrollTo({ top: 0, behavior: isCalm ? "auto" : "smooth" });
+    // It is starting, wherever they were on the page
+    if (isOn && !isShow(before)) scrollTo({ top: 0, behavior: isCalm ? "auto" : "smooth" });
   };
 
+  const play = (from: number) => {
+    const start = performance.now() - from * 1000;
+    seconds = () => (performance.now() - start) / 1000;
+    if (isLit) putOut();
+  };
   const replay = () => {
-    const from = performance.now() - REPLAY_FROM * 1000;
-    seconds = () => (performance.now() - from) / 1000;
-    putOut();
+    play(Math.max(SHOW, (program.turns[0]?.at ?? SHOW / 4) - LEAD));
+    scrollTo({ top: 0 });
   };
 
   /* ---------- Every frame ---------- */
   const paint = () => {
     const second = seconds();
-    if (live && !isSoon && second > -SOON) {
+    if (live && !isSoon && second > SOON) {
       isSoon = true;
       live.onSoon();
     }
-    if (live && !isClosed && second >= -FUSE) {
+    if (live && !isClosed && second >= FUSE) {
       isClosed = true;
       live.onFuse();
-      if (second < 0) askForList();
+      if (second < 0 && !isComplete) askForList();
     }
-    if (second >= 0 && !isLit) {
-      if (live && askedAt === null) askForMessages(second);
-      if (isComplete || performance.now() - (askedAt ?? 0) > PATIENCE) light();
+    if (live && !hasAsked && second >= 0) {
+      hasAsked = true;
+      askForMessages(second);
     }
-    if (isLit && second < -1) putOut();
+    if (second >= SHOW && !isLit) {
+      waitingSince ??= performance.now();
+      if (isComplete || performance.now() - waitingSince > PATIENCE) light();
+    }
+    if (isLit && second < SHOW - 1) putOut();
     const next = stageAt(program, second);
     if (next !== stage) enter(next);
-    if (stage === "fuse" || stage === "count") burnFuse(second);
+    if (stage === "fuse") burnFuse(second);
 
-    const isOn = second > -STAY_AWAKE && stage !== "ashes";
-    if (isOn) release ??= keepAwake();
+    if (second > STAY_AWAKE && stage !== "ashes") release ??= keepAwake();
     else {
       release?.();
       release = undefined;
     }
-    sound.paint(second > -SOON && stage !== "ashes");
-    draw(captionAt(program, viejo, gifts, nameOf, second));
+    sound.paint(second > SOON && stage !== "ashes");
+    draw(captionAt(program, viejo, { gifts, wishers }, nameOf, second));
   };
   const loop = () => {
     requestAnimationFrame(loop);
@@ -233,18 +271,17 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     get isLit() {
       return isLit;
     },
-    /** New pieces before midnight, and the messages after. What is already burning doesn't change its times. */
+    /** New pieces before the fuse, and the wishes after midnight. What is already burning doesn't change its times. */
     update(next: Viejo) {
       viejo = next;
-      if (isLit) gifts = gifts.map((gift) => next.contributions.find(({ n }) => n === gift.n) ?? gift);
-      else plan();
+      if (isLit) {
+        const newest = (old: Contribution) => next.contributions.find(({ n }) => n === old.n) ?? old;
+        gifts = gifts.map(newest);
+        wishers = wishers.map(newest);
+      } else plan();
       if (stage === "ashes") drawEnd();
     },
     /** Goes to any second, for rehearsals. */
-    play(from: number) {
-      const start = performance.now() - from * 1000;
-      seconds = () => (performance.now() - start) / 1000;
-      if (isLit) putOut();
-    },
+    play,
   };
 }

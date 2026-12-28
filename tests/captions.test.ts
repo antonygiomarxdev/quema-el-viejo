@@ -15,63 +15,65 @@ const put = (n: number, author: string, piece: string, message?: string | null):
   ...(message !== undefined && { message }),
 });
 function rehearse(gifts: Contribution[]) {
+  const wishers = gifts.filter(({ message }) => message !== undefined);
   const program = programOf(
-    gifts.map(({ piece: type, message }) => ({ type, message })),
+    gifts.map(({ piece: type }) => ({ type })),
     POWDER,
+    wishers.length,
   );
-  return {
-    program,
-    at: (second: number) => captionAt(program, viejo, gifts, ({ piece }) => NAMES[piece] ?? "", second),
-  };
+  const nameOf = ({ piece }: Contribution) => NAMES[piece] ?? "";
+  return { program, at: (second: number) => captionAt(program, viejo, { gifts, wishers }, nameOf, second) };
 }
 
 describe("what is read at midnight", () => {
   const { program, at } = rehearse([put(1, "Kevin", "bigBang", "La clase de mate"), put(2, "Tía Nubia", "crackle")]);
 
-  it("counts down, with a big number for each of the last ten seconds", () => {
+  it("counts down the last minute, and goes quiet for the last two seconds", () => {
     expect(at(-60.5)).toEqual({});
-    expect(at(-59.5).tick).toBe("1:00");
-    expect(at(-10.5).tick).toBe("0:11");
-    expect([-10, -9.5, -0.1].map((second) => at(second).tick)).toEqual(["10", "10", "1"]);
-    expect(at(0)).toEqual({ title: "¡Las doce!" });
-  });
-
-  it("says who put each gunpowder and what it takes away, from the smallest to the biggest", () => {
-    const [first, second] = program.turns;
-    expect(at(first?.at ?? 0).lines).toEqual([{ text: "Triquitraca", by: "de Tía Nubia", isMessage: false }]);
-    expect(at(second?.at ?? 0).lines).toEqual([
-      { text: "La clase de mate", by: "Mata suegra de Kevin", isMessage: true },
+    expect([-60, -59.5, -30.2, -10, -9.5, -2.1].map((second) => at(second).tick)).toEqual([
+      "60",
+      "60",
+      "31",
+      "10",
+      "10",
+      "3",
     ]);
+    expect(stageAt(program, -2)).toBe("silence");
+    expect(at(-1)).toEqual({});
   });
 
-  it("keeps quiet right before the blast, and says goodbye after", () => {
-    expect(stageAt(program, program.silence)).toBe("silence");
-    for (const quiet of [program.swell, program.silence, program.boom]) expect(at(quiet)).toEqual({});
-    expect(at(program.boom + 2)).toEqual({ title: "Adiós, Don Chepe", note: "Que se lleve los lunes" });
-    expect(at(program.dawn)).toEqual({ title: "Feliz 2027" });
+  it("says who put each gunpowder, from the smallest to the biggest", () => {
+    const [first, second] = program.turns;
+    expect(at(first?.at ?? 0).lines).toEqual([{ text: "Triquitraca", by: "de Tía Nubia", isWish: false }]);
+    expect(at(second?.at ?? 0).lines).toEqual([{ text: "Mata suegra", by: "de Kevin", isWish: false }]);
+  });
+
+  it("after the blast says goodbye, reads the wishes and greets the new year", () => {
+    expect(stageAt(program, 0)).toBe("blast");
+    expect(at(0), "nothing covers the blast").toEqual({});
+    expect(at(4)).toEqual({ title: "Adiós, Don Chepe", note: "Que se lleve los lunes" });
+    expect(at(program.wishes[0]?.at ?? 0).lines).toEqual([{ text: "La clase de mate", by: "Kevin", isWish: true }]);
+    expect(at(program.year)).toEqual({ title: "Feliz 2027" });
     expect(stageAt(program, program.end)).toBe("ashes");
   });
 
-  it("until a message opens, the name of the gunpowder is there", () => {
+  it("a wish that hasn't opened yet leaves its place empty", () => {
     const { program: sealed, at: seen } = rehearse([put(1, "Kevin", "bigBang", null)]);
-    expect(seen(sealed.turns[0]?.at ?? 0).lines).toEqual([{ text: "Mata suegra", by: "de Kevin", isMessage: false }]);
+    expect(seen(sealed.wishes[0]?.at ?? 0).lines).toEqual([]);
   });
 
-  it("with a lot of gunpowder shows three names at a time, first whoever wrote something", () => {
-    const crowd = Array.from({ length: 60 }, (_, i) =>
-      put(i + 1, `P${i + 1}`, "crackle", i % 5 === 4 ? "Los lunes" : undefined),
-    );
+  it("with a lot of gunpowder shows three names at a time and how many more there are", () => {
+    const crowd = Array.from({ length: 60 }, (_, i) => put(i + 1, `P${i + 1}`, "crackle"));
     const { at: seen, program: long } = rehearse(crowd);
     const caption = seen(long.turns[0]?.at ?? 0);
-    expect(caption.lines).toHaveLength(3);
-    expect(caption.lines?.[0]).toEqual({ text: "Los lunes", by: "P5", isMessage: true });
+    expect(caption.lines?.map(({ by }) => by)).toEqual(["P1", "P2", "P3"]);
     expect(caption.note).toBe("y 2 más");
   });
 
   it("without gunpowder he goes anyway", () => {
-    const { at: seen, program: short } = rehearse([]);
-    expect(seen(1).note).toContain("Nadie le metió pólvora");
-    expect(seen(short.boom + 2).title).toBe("Adiós, Don Chepe");
+    const { at: seen } = rehearse([]);
+    expect(seen(-40).note).toContain("Nadie le metió pólvora");
+    expect(seen(4).title).toBe("Adiós, Don Chepe");
   });
 });
 

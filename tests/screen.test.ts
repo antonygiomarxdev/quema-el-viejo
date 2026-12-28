@@ -216,13 +216,22 @@ describe("around midnight", () => {
     scene.explode.mockClear();
   });
 
-  it("closes the build screen in the last minute", async () => {
+  it("closes the build screen two minutes before", async () => {
     const viejo = await create();
-    await burnIn(viejo, 50_000);
+    await burnIn(viejo, 110_000);
     await openPage(viejo, `#build=${viejo.buildKey}`);
-    await vi.waitFor(() => expect(stage()).toBe("fuse"));
+    await vi.waitFor(() => expect(find(".viejo footer .hint").textContent).toContain("Ya se encendió la mecha"));
     expect(find("#build").hidden).toBe(true);
-    expect(find(".tick").textContent).toMatch(/^0:[45]\d$/);
+    expect(stage()).toBeUndefined();
+  });
+
+  it("whoever arrives in the last minute lands in the middle of the show", async () => {
+    const viejo = await create();
+    await burnIn(viejo, 40_000);
+    await openPage(viejo);
+    await vi.waitFor(() => expect(stage()).toBe("show"));
+    expect(find(".tick").textContent).toMatch(/^(3\d|40)$/);
+    await vi.waitFor(() => expect(scene.explode).toHaveBeenCalledOnce());
   });
 
   it("whoever arrives the day after finds the ashes, with the messages open", async () => {
@@ -234,7 +243,7 @@ describe("around midnight", () => {
     expect(find(".messages").textContent).toBe("La clase de mateKevin");
     expect(scene.explode).toHaveBeenCalledOnce();
     button("Verla otra vez").click();
-    await vi.waitFor(() => expect(stage()).toBe("count"));
+    await vi.waitFor(() => expect(stage()).toBe("show"));
   });
 });
 

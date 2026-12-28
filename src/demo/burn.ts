@@ -5,8 +5,8 @@ import { openDoll } from "../openDoll";
 import { toDoll } from "../viejo";
 import { optionsOf } from "../viejo-page/names";
 
-/** Seconds since midnight where a rehearsal starts. */
-const START = -12;
+/** Seconds to midnight where a rehearsal starts: a moment before the show. */
+const START = -62;
 
 const powders = optionsOf("gunpowder").map(({ piece }) => piece);
 const PEOPLE = ["Tía Nubia", "Kevin", "La abuela", "Marcela", "Don Beto", "María", "Juan", "Tía Lucía"];

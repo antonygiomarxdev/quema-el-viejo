@@ -27,7 +27,7 @@ if (slot && build && list && care) {
   const burned = slot.dataset.burned === "true";
   let views: View[] = [];
   let builder: View | undefined;
-  /** From the last minute on, nothing else can be added. */
+  /** Once the fuse is lit, nothing else can be added. */
   let isClosed = burned;
   let burn: ReturnType<typeof import("../burn/director").mountBurn> | undefined;
   const paint = () => {
@@ -101,6 +101,11 @@ if (slot && build && list && care) {
   };
   const watch = watchViejo(viejo.id, (next) => app.update(next));
 
+  /** Under the countdown. */
+  const say = (text: string) => {
+    const hint = document.querySelector(".viejo footer .hint");
+    if (hint) hint.textContent = text;
+  };
   // A phone running fast would burn him early: first the server says what time it is
   await keepInSync();
   burn = mountBurn({
@@ -109,16 +114,16 @@ if (slot && build && list && care) {
     viejo: app.viejo,
     seconds: () => (now() - viejo.burnsAt) / 1000,
     live: {
-      isComplete: burned,
+      isComplete: slot.dataset.closed === "true",
       onSoon() {
-        const hint = document.querySelector(".viejo footer .hint");
-        if (hint) hint.textContent = "Dejá esta página abierta: a las doce empieza sola.";
-        const lastCall = "Un minuto antes de las doce se enciende la mecha. Ponele ya lo que falte.";
+        say("Dejá esta página abierta: a las doce revienta solo.");
+        const lastCall = "Dos minutos antes de las doce se enciende la mecha. Ponele ya lo que falte.";
         build.prepend(el("p", { class: "guide", role: "status" }, lastCall));
       },
       onFuse() {
         watch.stop();
         closeBuilder();
+        say("Ya se encendió la mecha. Nadie le puede poner nada más.");
       },
       onLoad: (next) => app.update(next),
     },

@@ -6,7 +6,7 @@ import Countdown from "../../landing/Countdown.astro";
 import Poster from "../../landing/Poster.astro";
 import Base from "../../layouts/Base.astro";
 import { describe, pictureOf } from "../../server/preview";
-import { findViejo, hasBurned, isHidden } from "../../server/viejos";
+import { findViejo, hasBurned, isFuseLit, isHidden } from "../../server/viejos";
 
 export const prerender = false;
 
@@ -32,7 +32,12 @@ if (!viejo) {
         <h1>{viejo.name}</h1>
         {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
       </header>
-      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(burned)}>
+      <div
+        id="doll"
+        data-viejo={JSON.stringify(viejo)}
+        data-burned={String(burned)}
+        data-closed={String(isFuseLit(viejo.burnsAt))}
+      >
         <Poster name="sidewalk" />
       </div>
       <footer>

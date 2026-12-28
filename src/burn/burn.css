@@ -1,25 +1,31 @@
 /* Midnight on a page: the fire on top, and what is read right below, so it never covers him.
    `data-burn` on the body says where the burn is */
-body {
-  transition: background-color 2.5s;
+[data-burn] {
+  --words: 230px; /* the same as WORDS in director.ts */
 }
-[data-burn]:not([data-burn="dawn"], [data-burn="ashes"]) {
-  --page: #0b242b; /* the fire needs a darker night */
-}
-[data-burn="silence"] {
-  --page: #061519;
-  transition-duration: 0.6s;
-}
+/* The fire fills the screen, and the words go below him. The size stays the same for the whole burn: changing the canvas
+   halfway would freeze it */
 [data-burn] .viejo {
   position: relative;
+  display: block;
   height: auto;
   min-height: 100svh;
-  /* fixed for the whole burn: changing the size of the canvas halfway would freeze it */
-  grid-template: max(320px, calc(100svh - 240px)) auto / minmax(0, 1fr);
-  align-content: start;
-  padding: 0 20px 32px;
+  padding: calc(100svh - var(--words)) 20px 32px;
 }
-[data-burn] .viejo > :is(header, footer) {
+[data-burn] #doll {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+}
+[data-burn] .burn {
+  position: relative;
+  pointer-events: none;
+}
+[data-burn] .burn :is(button, a) {
+  pointer-events: auto;
+}
+/* The page of every day steps aside, its countdown and its news too */
+[data-burn] :is(.viejo > :is(header, footer), .arrival) {
   display: none;
 }
 [data-burn="ashes"] #pieces {
@@ -37,16 +43,29 @@ body {
 .burn-sound [hidden] {
   display: none;
 }
+/* The countdown is in the sky, over him. It grows for the last ten */
 .tick {
+  position: absolute;
+  z-index: 1;
+  inset: max(24px, 5svh) 0 auto;
+  margin: 0;
   color: var(--text);
-  font: 400 64px / 1 var(--font-display);
+  font: 400 72px / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.tick span {
+  display: block;
 }
 .tick:empty {
   display: none;
 }
 [data-burn="count"] .tick {
-  font-size: 132px;
+  font-size: min(52vw, 32svh);
+}
+[data-burn="count"] .tick span {
+  animation: strike 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .caption,
 .ashes {
@@ -54,9 +73,6 @@ body {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 10px;
-}
-.tick + .caption:not(:empty) {
-  margin-top: 10px;
 }
 .caption > * {
   max-width: 26ch;
@@ -135,10 +151,15 @@ body {
     translate: 0 8px;
   }
 }
+@keyframes strike {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  body,
-  .caption > * {
+  .caption > *,
+  [data-burn="count"] .tick span {
     animation: none;
-    transition: none;
   }
 }

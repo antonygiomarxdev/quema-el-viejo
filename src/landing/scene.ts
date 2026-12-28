@@ -6,11 +6,11 @@ import { HERO_DOLL } from "./dolls";
 export interface ExplodeOptions {
   /** What happens when, from `programOf`. */
   program?: Program;
-  /** Seconds since midnight. The scene goes as far as it says: whoever arrives late starts there. */
+  /** Seconds to midnight, negative before. The scene goes as far as it says: whoever arrives late starts there. */
   clock?: () => number;
   /** The same one gives the same explosion on every phone. */
   seed?: string;
-  sound?: (name: string) => void;
+  sound?: (name: string, loud?: number) => void;
 }
 
 /** What the page uses from the 3D scene in design/doll.js. */
@@ -23,6 +23,10 @@ export interface Scene {
   level: number;
   /** Milliseconds between the last two frames drawn. */
   gap: number;
+  /** How much of the screen, from 0 to 1, is left free at the bottom for words. */
+  below?: number;
+  /** Called with the color of the sky every time it changes. */
+  onSky?: (color: string) => void;
   /** Called once, when the first good frame is on the canvas. */
   onShown?: () => void;
   /** What stands on the sidewalk: the viejo himself. */
@@ -41,13 +45,14 @@ export interface Scene {
   /** The first `setDoll`, in short steps so the page never freezes. */
   enter(doll: Doll): Promise<void>;
   resize(width: number, height: number, dpr?: number): void;
+  /** The whole night, from the minute before midnight to the ashes. */
   explode(gifts: Doll["gifts"], options?: ExplodeOptions): number;
   /** How much of the fuse has burned, from 0 to 1. */
   setFuse(burned: number): void;
   /** Gets the pieces ready to fly. A few seconds ahead, so nothing is made at midnight. */
   ready(): void;
-  /** How nervous he is while the fuse burns, from 0 to 1. */
-  anticipate?(nerves: number): void;
+  /** Whether it draws the countdown in the sky itself. If not, the page does. */
+  countsDown?: boolean;
   step(seconds: number): void;
   draw(): void;
   start(): void;
