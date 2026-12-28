@@ -391,7 +391,10 @@ export class Wishes {
         fresh = 0;
       this.home(one, rank, to);
       const age = one.since === null ? 1 / 0 : t - one.since;
-      if (age < 0) continue;
+      if (age < 0) {
+        if (rank < close) a.spot.setW(rank, 0); // still to rise: whoever was drawn here before is somewhere else now
+        continue;
+      }
       // past what the camera reaches, smaller does the same as farther
       const reach = this.reach(rank),
         deepest = clamp((reach / this.away - 1.2) / 6);
