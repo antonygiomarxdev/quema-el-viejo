@@ -13,7 +13,7 @@ En Nicaragua el 31 se quema un muñeco con pólvora, el viejo, para despedir el 
 
 [Cómo funciona](#cómo-funciona) · [Quiero ayudar](#quiero-ayudar) · [Correrlo en tu computadora](#correrlo-en-tu-computadora) · [Cómo está hecho](#cómo-está-hecho) · [Preguntas](#preguntas)
 
-> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Ya se puede crear un viejo y armarlo entre varios, y todos ven la misma cuenta regresiva. Falta que reviente a la medianoche, y probarlo en muchos teléfonos.
+> **Falta muy poco.** La página tiene que estar lista para la noche del 31 de diciembre de 2026. Ya se puede [crear un viejo](https://quema-el-viejo.antonygiomarx.dev) y armarlo entre varios, y todos ven la misma cuenta regresiva. Falta que reviente a la medianoche, y probarlo en muchos teléfonos.
 
 ## Cómo funciona
 
@@ -41,13 +41,13 @@ Hay tareas para gente que dibuja, escribe, anima, programa o solo tiene un telé
 1. Leé [cómo participar](CONTRIBUTING.md). Toma dos minutos.
 2. Elegí una [tarea que se puede empezar ya](https://github.com/antonygiomarxdev/quema-el-viejo/issues?q=is%3Aissue+is%3Aopen+label%3Aready) y comentá "la tomo".
 
-### Lo más urgente
+### Lo que más ayuda ahora
 
 | Tarea | Prioridad | Dificultad | Para quien sabe | Para cuándo |
 |---|---|---|---|---|
-| [La explosión a medianoche, igual en todos los teléfonos](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) | Crítica | Difícil | JavaScript y animación | Martes 29 |
+| [Probarlo en tu teléfono](https://github.com/antonygiomarxdev/quema-el-viejo/issues/22) | Alta | Fácil | Nada en especial | Miércoles 30 |
 
-La explosión ya existe, pero en la página de un viejo todavía no pasa nada a las doce.
+La página ya está en [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev), y casi todo se probó solo en una computadora.
 
 ### Se puede empezar ya
 
@@ -77,7 +77,8 @@ Estas no hace falta tomarlas.
 
 | Tarea | Cómo va |
 |---|---|
-| [Crear un viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/17), [armarlo en grupo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/18) y [la pantalla para armarlo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/19) | El código ya está. Falta probarlo en teléfonos |
+| [La explosión a medianoche](https://github.com/antonygiomarxdev/quema-el-viejo/issues/4) y [las mariposas](https://github.com/antonygiomarxdev/quema-el-viejo/issues/48), la pólvora que falta | En camino |
+| [Crear un viejo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/17), [armarlo en grupo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/18) y [la pantalla para armarlo](https://github.com/antonygiomarxdev/quema-el-viejo/issues/19) | Publicado. Falta probarlo en teléfonos |
 | [Botón de compartir](https://github.com/antonygiomarxdev/quema-el-viejo/issues/6) | En revisión |
 | [La vista previa al compartir el link](https://github.com/antonygiomarxdev/quema-el-viejo/issues/15) | En camino |
 
