@@ -162,17 +162,14 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   const askForList = (atLeast = 0) => {
     const left = SHOW - seconds() - MARGIN.before;
     const wait = left > MARGIN.after ? MARGIN.after + Math.random() * (left - MARGIN.after) : 0;
-    setTimeout(
-      async () => {
-        const last = await loadViejo(viejo.id);
-        if (isLit) return;
-        if (last) {
-          isComplete = true;
-          live?.onLoad(last);
-        } else if (seconds() < 0) askForList(RETRY);
-      },
-      Math.max(wait, atLeast) * 1000,
-    );
+    setTimeout(async () => {
+      const last = await loadViejo(viejo.id);
+      if (isLit) return;
+      if (last) {
+        isComplete = true;
+        live?.onLoad(last);
+      } else if (seconds() < 0) askForList(RETRY);
+    }, Math.max(wait, atLeast) * 1000);
   };
   const askForMessages = (second: number) => {
     if (isComplete && !isSealed(viejo)) return;
