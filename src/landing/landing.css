@@ -75,6 +75,11 @@
 .steps .photo {
   max-width: 300px;
 }
+/* The night fills this one up to its edges */
+.steps li:last-child .photo {
+  border-radius: 28px;
+  mask-image: none;
+}
 .notes li {
   display: flex;
   flex-wrap: wrap;

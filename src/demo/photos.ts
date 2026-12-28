@@ -11,7 +11,7 @@ const HEIGHT = 1040;
 /** Three times the size they are shown at, for sharp phones. */
 const PIECE = 144;
 /** Seconds after the blast for its photo. */
-const AFTER_BLAST = 1.6;
+const AFTER_BLAST = 1.9;
 
 // The same numbers every time, so the photos only change when the viejo does
 let seed = 2026;
