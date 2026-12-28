@@ -6,7 +6,7 @@ export const SITES = {
   production: {
     worker: "quema-el-viejo",
     domain: "quema-el-viejo.antonygiomarx.dev",
-    // The id only names the database: without the account it opens nothing. `db:local` in package.json carries the same.
+    // The id only names it: without the account it opens nothing. `db:local`, in package.json, carries the same one
     database: { name: "quema-el-viejo", id: "0cd6e6e0-8ae7-4765-8013-5b14ccb993cd" },
     limits: { create: "2612311", build: "2612312", report: "2612313" },
   },

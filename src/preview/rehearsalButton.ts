@@ -20,7 +20,7 @@ export function mountRehearsal(care: HTMLElement, app: App): View {
     "section",
     { class: "care", hidden: true },
     el("h2", {}, "Ensayar la medianoche"),
-    el("p", { class: "hint" }, "Para verlo en varios teléfonos a la vez, abrí su link en los otros después de tocar."),
+    el("p", { class: "hint" }, "Para verlo en varios teléfonos, abrí su link en los otros después de tocar."),
     start,
     status,
   );
