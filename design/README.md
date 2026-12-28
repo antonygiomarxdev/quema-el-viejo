@@ -30,6 +30,7 @@ Después entrá a `http://localhost:4000`. Arriba están las pantallas: portada,
 | `doll/sound.js` | Los sonidos: cuál suena, qué tan fuerte y cuánto cambia |
 | `sounds/` | Las grabaciones, en MP3 |
 | `doll/scene.js` | Lo viste, lo alumbra y lo hace explotar |
+| `doll/motion.js` | Lo que lo hace parecer vivo: cómo respira, a dónde mira y qué hace cuando lo tocan |
 | `index.html`, `prototype.js` y `prototype.css` | El prototipo |
 
 ```mermaid
@@ -37,6 +38,7 @@ flowchart LR
     shapes["shapes.js"] --> powder["powder.js"] --> pieces["pieces.js"]
     shapes --> pieces
     pieces --> scene["scene.js"]
+    motion["motion.js"] --> scene
     powder --> scene
     effects["effects.js"] --> scene
     scene --> doll["doll.js"]
@@ -95,6 +97,22 @@ Son grabaciones de pólvora de verdad. Para cambiar una:
 
 Que empiece justo en el trueno, en mono y sin voces de nadie. Si no carga, suena uno hecho con código.
 
+## Cómo se mueve
+
+El movimiento está en `design/doll/motion.js`. No cambia su forma ni sus colores: solo mueve los grupos que arma `scene.js`.
+
+```mermaid
+flowchart LR
+    A["Respira, parpadea y mira alrededor"] -->|cada 4 a 7 segundos| B["Hace algo por su cuenta: juega con los pies, cabecea de sueño, saluda, se ríe o muestra el cartel"]
+    A -->|lo tocan| C["Contesta por turnos: se quita la gorra, salta, saluda, se ríe o muestra el cartel"]
+    B --> A
+    C --> A
+```
+
+Un gesto nuevo es una entrada en `GESTURES`, con cuántos segundos dura y dónde va cada cosa en cada momento. Después se agrega a `ANSWERS` si es para cuando lo tocan, o a `HABITS` si lo hace solo.
+
+Si el teléfono pide menos movimiento, el viejo sigue respirando, pero no salta ni hace nada rápido, y no hace gestos por su cuenta. Con `?fps` se ve cuál de los dos está usando.
+
 ## En un teléfono modesto
 
 Cuando los cuadros llegan tarde varias veces seguidas, el viejo baja un paso. Cuando el teléfono respira, vuelve a subir. El paso se recuerda solo mientras la pestaña está abierta.
@@ -106,13 +124,15 @@ Cuando los cuadros llegan tarde varias veces seguidas, el viejo baja un paso. Cu
 | 2 | Los reflejos, menos en lo dorado, y más chispas | Hasta 2 |
 | 3 | Lo mismo, a 30 cuadros por segundo | Hasta 1.6 |
 
-La nitidez es lo último que baja. Quieto, el viejo va a 30 cuadros por segundo en todos los pasos, y a 60 cuando algo se mueve.
+La nitidez es lo último que baja. Cuando solo respira y mira, el viejo va a 30 cuadros por segundo en todos los pasos, y a 60 cuando hace un gesto.
+
+El cambio de paso no se nota: espera a que termine el gesto, y los reflejos se van apagando antes de quitarse. El lienzo cambia de tamaño justo antes de dibujar, porque al cambiarlo se borra.
 
 `setDoll` solo arma lo que cambió. Por eso una pieza no puede depender de otra: si tu pieza se ve distinta según la gorra, no se va a enterar cuando la gorra cambie.
 
 ### Ver los números
 
-Agregale `?fps` a la dirección de la portada o de un viejo, y salen sobre él los cuadros por segundo, cuántas veces se pegó, el paso y la resolución. Si la página se te pega, mandá una captura con esos números.
+Agregale `?fps` a la dirección de la portada o de un viejo, y salen sobre él los cuadros por segundo, cuántas veces se pegó, el paso, el movimiento y la resolución. Si la página se te pega, mandá una captura con esos números.
 
 ### Las fotos
 

@@ -27,7 +27,10 @@ export interface Scene {
   draw(): void;
   start(): void;
   stop(): void;
+  /** Answers a tap with a gesture, a different one each time. */
   greet(): void;
+  /** The phone asks for less motion. */
+  reduced: boolean;
   /** A preview of one gunpowder, without burning anything. */
   show(powder: string, sound?: (name: string) => void): void;
   turnWith(element: Element, tap?: () => void): void;
@@ -36,6 +39,9 @@ export interface Scene {
 
 export const createScene = (canvas: HTMLCanvasElement, options = {}) =>
   new DollScene(canvas, options) as unknown as Scene;
+
+/** Milliseconds until he greets whoever just arrived. */
+const HELLO = 1400;
 
 /** Mounts a viejo in 3D and pauses it when out of view. Throws if the phone can't do 3D. */
 export async function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
@@ -60,5 +66,6 @@ export async function mountDoll(slot: HTMLElement, doll: Doll = HERO_DOLL) {
     update();
   }).observe(slot);
   document.addEventListener("visibilitychange", update);
+  setTimeout(() => scene.greet(), HELLO); // so nobody takes him for a picture
   return scene;
 }

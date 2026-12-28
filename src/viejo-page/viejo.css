@@ -28,6 +28,8 @@
   width: 100%;
   touch-action: pan-y;
   cursor: grab;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #doll canvas {
   position: absolute;
