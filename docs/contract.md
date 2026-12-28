@@ -221,7 +221,7 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | `GET /v/:id` | Página del viejo | 60 s |
 | `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
-| `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
+| `GET /api/viejos/:id` | Responde un `Viejo`, o un 304 vacío si quien pregunta ya tiene lo último | 5 s |
 | `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
@@ -274,9 +274,38 @@ sequenceDiagram
     S-->>M: 409, ya lo puso Juan
     M->>S: Meto pólvora
     S-->>M: Sumada
-    J->>S: ¿Hay algo nuevo? (cada 15 segundos)
+    J->>S: ¿Hay algo nuevo? (cada minuto, y al volver a la página)
     S-->>J: La pólvora de María
 ```
+
+## Cuánta gente aguanta
+
+El plan gratis de Cloudflare da [100.000 pedidos](https://developers.cloudflare.com/workers/platform/limits/#daily-requests) y [5 millones de filas leídas](https://developers.cloudflare.com/d1/platform/pricing/) al día, entre todas las páginas de la cuenta. Al acabarse, ningún viejo abre hasta las 6 de la tarde de Nicaragua. Por eso la página pregunta poco:
+
+```mermaid
+flowchart TD
+    A["Pregunta si hay algo nuevo"] --> B{"¿Qué pasó?"}
+    B -->|"Nada nuevo"| C["Espera 1 minuto"]
+    B -->|"Alguien más puso algo"| D["Pregunta cada 15 segundos, por 2 minutos"]
+    B -->|"Falló"| E["Espera 1, 2, 4, 8 y hasta 16 minutos"]
+    B -->|"429: se acabó el día"| F["Espera 16 minutos"]
+    C --> A
+    D --> A
+    E --> A
+    F --> A
+```
+
+- **Al volver a la página, al recuperar la señal y al poner algo**, pregunta de una vez.
+- **Cada teléfono espera un poco más o un poco menos**, hasta una cuarta parte, para que no pregunten todos en el mismo segundo.
+- **Si el servidor no contesta**, el viejo y la cuenta regresiva siguen en pantalla con lo último que llegó.
+
+| Una persona con la página abierta | Pedidos | Filas, con 20 aportes |
+|---|---|---|
+| 1 minuto | unos 3 | unas 60 |
+| 5 minutos | unos 8 | unas 145 |
+| 1 hora | unos 62 | unas 1.350 |
+
+Cada pregunta lee una fila por aporte y dos más, haya o no algo nuevo. Lo que se acaba primero son los pedidos, salvo en viejos con más de unos 50 aportes.
 
 ## La hora
 
@@ -286,13 +315,13 @@ El reloj de un teléfono puede estar mal, así que nadie usa `Date.now()` para s
 sequenceDiagram
     participant T as Teléfono
     participant S as Servidor
-    loop 4 veces
+    loop hasta 4 veces, o hasta que una tarde menos de 0,2 segundos
         T->>S: GET /api/time
         S-->>T: La hora, en milisegundos
     end
     Note over T: Se queda con la respuesta que menos tardó<br/>y le suma la mitad del viaje
     Note over T: Sigue contando solo, aunque muevan su reloj
-    T->>S: Al volver a la pestaña o a la conexión, pregunta otra vez
+    T->>S: Al recuperar la señal, o al volver si el teléfono durmió, pregunta otra vez
 ```
 
 | Función | Qué hace |
