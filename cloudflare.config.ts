@@ -4,6 +4,10 @@ export default defineConfig({
   worker: {
     name: "quema-el-viejo",
     compatibilityDate: "2026-12-01",
+    // The only public address. Without these lines, publishing turns the workers.dev one back on
+    domains: ["quema-el-viejo.antonygiomarx.dev"],
+    workersDev: false,
+    previewUrls: false,
     assets: {
       notFoundHandling: "404-page",
       // Without this, Cloudflare answers our 404 page when a browser opens an address that is not a file, and the
