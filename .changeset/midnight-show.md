@@ -2,4 +2,4 @@
 "quema-el-viejo": minor
 ---
 
-The burn is a whole show: the night closes in during the last minute, the neighborhood goes off at midnight, he starts at each gunpowder, and after a second of silence he bursts, the sky answers and writes the new year, and it dawns over the ashes. Mariposas join the gunpowder: they spin on the ground, take off and open two wings of light. Everybody sees the same, down to the last spark.
+The last minute is an event that everyone sees at the same second. The town of the 31st comes out of the dark, each gunpowder makes the viejo grow until he is taller than the houses, and lanterns count down in the sky. Two seconds before midnight he swallows all the light and sound, and then he bursts and throws you up into the air, with the other viejos of the town going off below. Each wish goes up as a lantern, the last one closes the new year, and it dawns over the ashes. Mariposas join the gunpowder: they spin on the ground, take off and open two wings of light. The sound no longer breaks up on a phone.
