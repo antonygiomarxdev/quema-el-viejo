@@ -30,6 +30,7 @@ export function programOf(gifts, powder) {
     order = gifts.map((_, i) => i).sort((a, b) => known(a).weight - known(b).weight || a - b),
     lasts = (i) => Math.max(known(i).long + 0.4, gifts[i].message === undefined ? NAME : MESSAGE),
     alone = order.reduce((sum, i) => sum + lasts(i), 0);
+  /** @type {{ at: number, long: number, gifts: number[] }[]} */
   let turns;
   if (alone <= POWDER_TIME) {
     let at = OPENING;
