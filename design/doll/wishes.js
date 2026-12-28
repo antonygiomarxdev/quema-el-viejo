@@ -44,9 +44,9 @@ const LEFT = [
   [1.4, 5.25, -1.3],
 ];
 const RIGHT = [
-  [1.8, 2.5, 0.25],
+  [1.8, 2.3, 0.25],
   [1.8, 3.1, -0.4],
-  [1.7, 3.55, -1.3],
+  [2.05, 3.35, -1.3],
 ];
 /** What they leave clear around the mouth of the volcano, in units of the 3D: to each side, over it and under it. */
 const MOUTH = { side: 0.2, over: 0.45, under: 0.3 };
