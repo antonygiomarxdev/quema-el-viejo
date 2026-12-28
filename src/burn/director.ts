@@ -112,15 +112,23 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
   };
 
   /* ---------- The server ---------- */
-  /** The last look at the list, at a different moment on each phone and before midnight. */
-  const askForList = (left: number) => {
-    const wait = MARGIN.after + Math.random() * Math.max(0, left - MARGIN.after - MARGIN.before);
-    setTimeout(async () => {
-      const last = await loadViejo(viejo.id);
-      if (!last || isLit) return;
-      isComplete = true;
-      live?.onLoad(last);
-    }, wait * 1000);
+  /**
+   * What others added while the page was open. In the last minute nothing else gets in, so this look is the final one:
+   * at a different moment on each phone, and again if it fails and there is time.
+   */
+  const askForList = () => {
+    const left = -seconds() - MARGIN.after - MARGIN.before;
+    setTimeout(
+      async () => {
+        const last = await loadViejo(viejo.id);
+        if (isLit) return;
+        if (last) {
+          isComplete = true;
+          live?.onLoad(last);
+        } else if (-seconds() > MARGIN.before + MARGIN.after) askForList();
+      },
+      (MARGIN.after + Math.random() * Math.max(0, left)) * 1000,
+    );
   };
   const askForMessages = (second: number) => {
     askedAt = performance.now();
@@ -188,7 +196,7 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     if (live && !isClosed && second >= -FUSE) {
       isClosed = true;
       live.onFuse();
-      if (second < 0) askForList(-second);
+      if (second < 0) askForList();
     }
     if (second >= 0 && !isLit) {
       if (live && askedAt === null) askForMessages(second);

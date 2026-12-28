@@ -9,7 +9,7 @@ import type { Scene } from "../src/landing/scene";
 let second: number;
 let frame: () => void;
 const scene = { setDoll: vi.fn(), explode: vi.fn(), setFuse: vi.fn(), ready: vi.fn(), anticipate: vi.fn() };
-const ask = vi.fn(async () => Response.json(server));
+const ask = vi.fn(async (_path?: unknown, _options?: RequestInit) => Response.json(server));
 let server: Viejo;
 
 const POWDER: Contribution = { n: 2, author: "Kevin", part: "gunpowder", piece: "rocket", message: "La clase de mate" };
@@ -88,6 +88,19 @@ describe("midnight on the page of a viejo", () => {
     expect(options.clock()).toBe(3);
   });
 
+  it("burns what others added while the page was open, though it was never told", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    open(viejo(sealed(POWDER)), -50);
+    server = viejo(sealed(POWDER), { n: 3, author: "Marcela", part: "gunpowder", piece: "crackle" });
+    ask.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(ask, "the first one failed").toHaveBeenCalledTimes(2);
+    at(0);
+    expect(scene.explode.mock.lastCall?.[0]).toEqual([{ type: "rocket" }, { type: "crackle" }]);
+  });
+
   it("whoever arrives late burns with everything that got in, at the second it is", async () => {
     const late = { ...POWDER, n: 3, author: "Marcela", piece: "crackle" };
     open(viejo(sealed(POWDER)), 20);
@@ -123,6 +136,35 @@ describe("midnight on the page of a viejo", () => {
     expect(moments[1]).toBeLessThan(5000);
   });
 
+  it("asks again when the first answer never comes, in time for the burn", async () => {
+    open(viejo(sealed(POWDER)), -30);
+    await vi.advanceTimersByTimeAsync(30_000);
+    server = viejo(POWDER);
+    ask.mockClear();
+    ask.mockImplementationOnce(
+      (_path?: unknown, { signal }: RequestInit = {}) =>
+        new Promise<Response>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason))),
+    );
+    at(0);
+    expect(scene.explode, "he doesn't wait for anyone").toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    at(6);
+    expect(text(".message")).toBe("La clase de mateCohete de Kevin");
+  });
+
+  it("stops insisting when the server has no requests left for the day", async () => {
+    open(viejo(sealed(POWDER)), -30);
+    await vi.advanceTimersByTimeAsync(30_000);
+    ask.mockClear();
+    ask.mockImplementation(async () => new Response(null, { status: 429 }));
+    at(0);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(scene.explode).toHaveBeenCalledOnce();
+    ask.mockImplementation(async () => Response.json(server));
+  });
+
   it("without a connection he burns the same, and the messages open when it comes back", async () => {
     ask.mockImplementation(async () => {
       throw new TypeError("Failed to fetch");
@@ -136,19 +178,19 @@ describe("midnight on the page of a viejo", () => {
     at(6);
     expect(text(".powder")).toBe("Cohetede Kevin");
     at(500);
-    expect(text(".ashes")).toContain("Los mensajes se abren apenas haya señal.");
+    expect(text(".ashes")).toContain("Los deseos se abren apenas haya señal.");
     server = viejo(POWDER);
     ask.mockImplementation(async () => Response.json(server));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(text(".messages")).toBe("La clase de mateKevin");
   });
 
-  it("the ashes say what he took, who built him, and let you see it again", async () => {
+  it("the ashes keep the wishes, say who built him and let you see it again", async () => {
     open(viejo(POWDER), 500, true);
     expect(ask, "it came with everything").not.toHaveBeenCalled();
     expect(stage()).toBe("ashes");
     expect(document.documentElement.dataset.theme).toBe("day");
-    expect(text(".ashes")).toContain("Don Chepe se quemó a las 12:00 y se llevó todo esto:");
+    expect(text(".ashes")).toContain("Don Chepe se quemó a las 12:00. Estos son los deseos que dejó su gente:");
     expect(text(".ashes")).toContain("Lo armaron Tía Nubia y Kevin.");
 
     document.querySelector<HTMLButtonElement>(".ashes .primary")?.click();

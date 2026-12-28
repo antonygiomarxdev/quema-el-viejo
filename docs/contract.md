@@ -79,10 +79,10 @@ flowchart LR
 ```
 
 - **Nunca pasa de 64 segundos.** Si la pólvora no cabe una por una, sale en 12 tandas. A nadie le falta su turno.
-- **En el último minuto ya nadie le pone nada.** El servidor responde 409, y cada teléfono alcanza a tener la lista completa antes de las doce.
-- **Los mensajes se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si no hay señal, el viejo revienta igual y los mensajes se abren cuando vuelve.
+- **En el último minuto ya nadie le pone nada.** El servidor responde 409, y cada teléfono pide la lista final en un momento distinto de ese minuto. Así todos queman el mismo viejo, aunque la página lleve horas abierta.
+- **Los deseos se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si una respuesta falla, vuelve a pedir. Sin señal, el viejo revienta igual y los deseos se abren cuando vuelve.
 - **Quien llega tarde entra en el segundo que va.** `mountBurn()`, en `src/burn/director.ts`, le pasa a `explode()` un `clock` con los segundos desde la medianoche, y la escena avanza hasta ahí.
-- **Después quedan las cenizas**, con todos los mensajes, quiénes lo armaron y un botón para verla otra vez.
+- **Después quedan las cenizas**, con todos los deseos, quiénes lo armaron y un botón para verla otra vez.
 
 Para verla sin esperar al 31, abrí `/demo/burn`.
 
