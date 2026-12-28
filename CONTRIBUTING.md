@@ -13,6 +13,7 @@ Gracias por meterle pólvora. Quedan pocos días, así que las reglas son pocas.
 - [Cómo se acepta un cambio](#cómo-se-acepta-un-cambio)
 - [Sacar una versión](#sacar-una-versión)
 - [Publicar la página](#publicar-la-página)
+- [Dar permiso para ocultar viejos](#dar-permiso-para-ocultar-viejos)
 - [Reglas para todos](#reglas-para-todos)
 - [Documentos del producto](#documentos-del-producto)
 
@@ -244,6 +245,21 @@ Si querés publicar tu propia copia:
 
 - **Base:** creá la tuya en D1 y poné su `id` en los dos lugares.
 - **Dirección:** cambiá `domains` por un dominio que esté en tu cuenta. Si no tenés, borrá `domains` y poné `workersDev: true`: Cloudflare te da una dirección gratis.
+
+## Dar permiso para ocultar viejos
+
+Los reportes se deciden en `/moderate`, desde un teléfono con permiso. También lo da quien mantiene el proyecto:
+
+1. En ese teléfono, abrí [quema-el-viejo.antonygiomarx.dev/moderate](https://quema-el-viejo.antonygiomarx.dev/moderate) y tocá **Copiar el código de este teléfono**. No es una clave, así que se puede mandar por un chat.
+2. Anotalo en la base publicada, con un nombre para reconocerlo:
+
+   ```bash
+   pnpm exec cf d1 query 0cd6e6e0-8ae7-4765-8013-5b14ccb993cd --sql "INSERT INTO moderators VALUES ('CODIGO', 'Teléfono de Antony')"
+   ```
+
+3. En el teléfono, tocá **Ya me dieron permiso**.
+
+Si el teléfono se pierde, quitale el permiso con `DELETE FROM moderators WHERE name = 'Teléfono de Antony'`. Si se borran los datos del navegador, el teléfono hace una llave nueva y hay que anotar su código otra vez.
 
 ## Reglas para todos
 
