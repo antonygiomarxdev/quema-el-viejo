@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FUSE, WISHES } from "../design/doll/program.js";
+import { FUSE, SILENCE, WISHES } from "../design/doll/program.js";
+import { DollScene } from "../design/doll/scene.js";
 import { mountBurn } from "../src/burn/director";
 import { CLOSES_BEFORE, type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../src/contract";
 import type { Scene } from "../src/landing/scene";
@@ -8,7 +9,16 @@ import type { Scene } from "../src/landing/scene";
 // The clock, the frames and the 3D are pretend. Everything else is what runs on the page.
 let second: number;
 let frame: () => void;
-const scene = { setDoll: vi.fn(), explode: vi.fn(), setFuse: vi.fn(), ready: vi.fn() };
+const scene = {
+  setDoll: vi.fn(),
+  explode: vi.fn(),
+  setFuse: vi.fn(),
+  ready: vi.fn(),
+  show: vi.fn(),
+  setLight: vi.fn(),
+};
+/** Whether the 3D goes by the clock, or the page has to set off each thing. */
+let followsClock = true;
 const ask = vi.fn(async (_path?: unknown, _options?: RequestInit) => Response.json(server));
 let server: Viejo;
 
@@ -39,7 +49,13 @@ function open(first: Viejo, from: number, isComplete = false) {
     onFuse: vi.fn(),
     onLoad: vi.fn((next: Viejo) => burn.update(next)),
   };
-  const burn = mountBurn({ main, scene: scene as unknown as Scene, viejo: first, seconds: () => second, live });
+  const burn = mountBurn({
+    main,
+    scene: { ...scene, followsClock } as unknown as Scene,
+    viejo: first,
+    seconds: () => second,
+    live,
+  });
   return live;
 }
 
@@ -54,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   delete document.body.dataset.burn;
   server = viejo(sealed(POWDER));
+  followsClock = true;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -233,6 +250,69 @@ describe("midnight on the page of a viejo", () => {
     expect(sound()).toBe(true);
     at(500);
     expect(sound()).toBe(false);
+  });
+});
+
+describe("with a 3D that keeps its own time", () => {
+  beforeEach(() => {
+    followsClock = false;
+  });
+
+  it("the page sets off each gunpowder on its turn, and him so that he bursts at midnight", () => {
+    open(viejo(sealed(POWDER), { n: 3, author: "Marcela", part: "gunpowder", piece: "crackle" }), -60, true);
+    expect(text(".tick"), "the countdown is the one of the page").toBe("60");
+    for (let time = -59; time < SILENCE; time += 0.1) at(time);
+    expect(scene.show.mock.calls.map(([piece]) => piece)).toEqual(["crackle", "rocket"]);
+    expect(scene.explode, "not a minute early").not.toHaveBeenCalled();
+    at(SILENCE);
+    expect(scene.explode).toHaveBeenCalledOnce();
+    expect(scene.explode.mock.lastCall?.[0], "they already went off").toEqual([]);
+    for (let time = SILENCE; time < 100; time += 0.5) at(time);
+    expect(scene.explode).toHaveBeenCalledOnce();
+    expect(stage()).toBe("ashes");
+    expect(text(".ashes")).toContain("Don Chepe se quemó a las 12:00.");
+  });
+
+  it("keeps the night until the wishes have been read", () => {
+    open(viejo(POWDER), 1, true);
+    scene.explode.mock.lastCall?.[1].dawn();
+    expect(scene.setLight.mock.lastCall).toEqual(["night"]);
+    at(WISHES);
+    expect(text(".message")).toBe("La clase de mateKevin");
+    expect(document.documentElement.dataset.theme).toBe("night");
+    at(500);
+    expect(scene.setLight.mock.lastCall).toEqual(["day"]);
+    expect(document.documentElement.dataset.theme).toBe("day");
+  });
+
+  it("whoever arrives late sees him burst right away, and again when asked", () => {
+    open(viejo(POWDER), 500, true);
+    expect(scene.explode).toHaveBeenCalledOnce();
+    expect(stage()).toBe("ashes");
+    document.querySelector<HTMLButtonElement>(".ashes .primary")?.click();
+    frame();
+    expect(stage()).toBe("show");
+    expect(scene.explode).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(20_000);
+    frame();
+    expect(scene.explode).toHaveBeenCalledTimes(2);
+  });
+
+  it("the 3D takes from SILENCE to midnight to burst", () => {
+    const queue: [number, () => void][] = [];
+    const doll = new Proxy(
+      { fx: { amount: 1, calm: 1, later: (time: number, run: () => void) => queue.push([time, run]) } },
+      {
+        get: (target, key) => Reflect.get(target, key) ?? (() => {}),
+      },
+    );
+    const boom = () => {
+      throw new Error("boom");
+    };
+    DollScene.prototype.explode.call(doll as unknown as DollScene, [], { boom });
+    const burst = queue.filter(([time]) => time === -SILENCE);
+    expect(burst).toHaveLength(1);
+    expect(burst[0]?.[1]).toThrow("boom");
   });
 });
 

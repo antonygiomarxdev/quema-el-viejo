@@ -85,6 +85,7 @@ flowchart LR
 - **Un minuto antes la página se hace a un lado.** El contador de siempre, los botones y los avisos se esconden, y la cuenta pasa al cielo.
 - **A nadie le falta su turno.** Toda la pólvora sale entre el segundo -56 y el -12. Si no cabe una por una, sale en 12 tandas.
 - **La escena sigue un solo dato: los segundos que faltan para la medianoche**, con la hora corregida del servidor. `mountBurn()`, en `src/burn/director.ts`, se lo pasa a `explode()` como `clock`. Quien abre antes, a la mitad o tarde cae en el segundo que va.
+- **Si la escena no sigue el reloj, la página la lleva de la mano.** Mientras `followsClock` no esté encendido en la escena, la página lanza cada pólvora en su turno y llama a `explode()` dos segundos antes, lo que tarda en reventar.
 - **Los deseos se piden después de las doce**, cada teléfono en un momento distinto de los primeros 5 segundos. Si una respuesta falla, vuelve a pedir. Sin señal, el viejo revienta igual y los deseos se abren cuando vuelve.
 - **Después quedan las cenizas**, con todos los deseos, quiénes lo armaron y un botón para verla otra vez.
 

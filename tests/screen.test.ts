@@ -14,6 +14,7 @@ const scene = {
   setFuse: vi.fn(),
   ready: vi.fn(),
   explode: vi.fn(),
+  setLight: vi.fn(),
   greet: vi.fn(),
   // What the wishes need to float around him
   extras: [] as { list: unknown[] }[],
@@ -236,7 +237,7 @@ describe("around midnight", () => {
     await openPage(viejo);
     await vi.waitFor(() => expect(stage()).toBe("show"));
     expect(find(".tick").textContent).toMatch(/^(3\d|40)$/);
-    await vi.waitFor(() => expect(scene.explode).toHaveBeenCalledOnce());
+    expect(scene.explode, "he still has a while to go").not.toHaveBeenCalled();
   });
 
   it("whoever arrives the day after finds the ashes, with the messages open", async () => {
