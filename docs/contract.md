@@ -70,11 +70,11 @@ Truenan de menor a mayor según su `weight`, y después revienta el viejo.
 
 ```mermaid
 flowchart LR
-    A["Último minuto<br/>la mecha"] --> B["Las doce<br/>5 s"]
-    B --> C["La pólvora<br/>hasta 44 s"]
-    C --> D["Se infla y se calla<br/>2.8 s"]
-    D --> E["Revienta<br/>7 s"]
-    E --> F["Amanece<br/>5 s"]
+    A["Último minuto: la mecha"] --> B["Las doce: 5 s"]
+    B --> C["La pólvora: hasta 44 s"]
+    C --> D["Se infla y se calla: 2.8 s"]
+    D --> E["Revienta: 7 s"]
+    E --> F["Amanece: 5 s"]
     F --> G["Las cenizas"]
 ```
 
