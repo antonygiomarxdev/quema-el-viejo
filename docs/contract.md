@@ -216,7 +216,9 @@ Ya existen todas menos `GET /api/map/:id` y `GET /api/time`, que son lo acordado
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 
-Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
+Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Desde una misma conexión se pueden crear 30 viejos y poner 120 aportes por minuto; después responde 429. Van holgados porque una casa entera, o mucha gente con el mismo operador, puede salir con la misma dirección.
+
+Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
 
 ## Armar entre varios
 

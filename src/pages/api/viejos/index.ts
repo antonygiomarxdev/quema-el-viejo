@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { type CreatedViejo, LIMITS } from "../../../contract";
 import { failure, json, readBody } from "../../../server/http";
+import { tooMany } from "../../../server/limits";
 import { buildUrl, viewUrl } from "../../../server/links";
 import { cleanText } from "../../../server/text";
 import { createViejo } from "../../../server/viejos";
@@ -8,6 +9,8 @@ import { createViejo } from "../../../server/viejos";
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, url }) => {
+  const busy = await tooMany("CREATE_LIMIT", request);
+  if (busy) return busy;
   const body = await readBody(request);
   if (body instanceof Response) return body;
 

@@ -36,6 +36,7 @@ Short path: src/server/catalog.ts
 Short path: src/server/contributions.ts
 Short path: src/server/http.ts
 Short path: src/server/keys.ts
+Short path: src/server/limits.ts
 Short path: src/server/links.ts
 Short path: src/server/text.ts
 Short path: src/server/viejos.ts
