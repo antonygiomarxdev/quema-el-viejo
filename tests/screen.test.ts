@@ -10,10 +10,13 @@ const scene = {
   photo: vi.fn(() => null),
   draw: vi.fn(),
   show: vi.fn(),
+  setFuse: vi.fn(),
+  ready: vi.fn(),
+  explode: vi.fn(),
 };
 vi.mock("../src/openDoll", () => ({ openDoll: async () => scene }));
 
-const { server, send, create } = useServer();
+const { server, send, db, create } = useServer();
 type Built = Awaited<ReturnType<typeof create>>;
 
 const find = <Found extends HTMLElement>(selector: string) => {
@@ -166,6 +169,41 @@ describe("with the view link", () => {
     expect(find("#pieces li").textContent).toBe("GorraJuan");
     expect(find("#care").textContent).not.toContain("Borrar");
     expect(find("footer").textContent).toContain("Para ponerle algo, pedí que te inviten.");
+  });
+});
+
+describe("around midnight", () => {
+  const powder = { author: "Kevin", part: "gunpowder", piece: "rocket", message: "La clase de mate" };
+  const burnIn = async ({ id }: Built, ms: number) =>
+    (await db())
+      .prepare("UPDATE viejos SET burns_at = ? WHERE id = ?")
+      .bind(Date.now() + ms, id)
+      .run();
+  const stage = () => document.body.dataset.burn;
+  beforeEach(() => {
+    delete document.body.dataset.burn;
+    scene.explode.mockClear();
+  });
+
+  it("closes the build screen in the last minute", async () => {
+    const viejo = await create();
+    await burnIn(viejo, 50_000);
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    await vi.waitFor(() => expect(stage()).toBe("fuse"));
+    expect(find("#build").hidden).toBe(true);
+    expect(find(".tick").textContent).toMatch(/^0:[45]\d$/);
+  });
+
+  it("whoever arrives the day after finds the ashes, with the messages open", async () => {
+    const viejo = await create();
+    await send("POST", `/api/viejos/${viejo.id}/contributions`, powder, viejo.buildKey);
+    await burnIn(viejo, -86_400_000);
+    await openPage(viejo, `#build=${viejo.buildKey}`);
+    await vi.waitFor(() => expect(stage()).toBe("ashes"));
+    expect(find(".messages").textContent).toBe("La clase de mateKevin");
+    expect(scene.explode).toHaveBeenCalledOnce();
+    button("Verla otra vez").click();
+    await vi.waitFor(() => expect(stage()).toBe("count"));
   });
 });
 

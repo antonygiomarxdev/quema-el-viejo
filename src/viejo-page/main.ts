@@ -1,3 +1,4 @@
+import { keepInSync, now } from "../clock";
 import type { Contribution, Viejo } from "../contract";
 import { el } from "../el";
 import { startCountdown } from "../landing/countdown";
@@ -24,7 +25,11 @@ const care = document.querySelector<HTMLElement>("#care");
 if (slot && build && list && care) {
   const viejo = JSON.parse(slot.dataset.viejo ?? "") as Viejo;
   const burned = slot.dataset.burned === "true";
-  const views: View[] = [];
+  let views: View[] = [];
+  let builder: View | undefined;
+  /** From the last minute on, nothing else can be added. */
+  let isClosed = burned;
+  let burn: ReturnType<typeof import("../burn/director").mountBurn> | undefined;
   const paint = () => {
     for (const view of views) view.paint();
   };
@@ -35,7 +40,8 @@ if (slot && build && list && care) {
     scene: await openDoll(slot, toDoll(viejo.contributions as Contribution[])),
     update(next) {
       app.viejo = next;
-      if (build.hidden) app.scene?.setDoll(toDoll(next.contributions));
+      if (build.hidden && !burn?.isLit) app.scene?.setDoll(toDoll(next.contributions));
+      burn?.update(next);
       paint();
     },
     refresh: () => watch.refresh(),
@@ -47,17 +53,31 @@ if (slot && build && list && care) {
     },
   };
 
+  const wholeFrame = app.scene?.frame;
+
   // Piece names come with the 3D, so all of this loads after the text and the countdown
-  const [{ mountBuilder }, { mountList }, { mountCare }] = await Promise.all([
+  const [{ mountBuilder }, { mountList }, { mountCare }, { mountBurn }] = await Promise.all([
     import("./builder"),
     import("./list"),
     import("./care"),
+    import("../burn/director"),
   ]);
   const openBuilder = () => {
-    if (!app.keys.build || burned || !build.hidden) return;
+    if (!app.keys.build || isClosed || !build.hidden) return;
     build.hidden = false;
     document.body.classList.add("building");
-    views.push(mountBuilder(build, app));
+    builder = mountBuilder(build, app);
+    views.push(builder);
+  };
+  const closeBuilder = () => {
+    isClosed = true;
+    build.hidden = true;
+    document.body.classList.remove("building");
+    views = views.filter((view) => view !== builder);
+    if (!app.scene) return;
+    // Without what was picked and never added
+    app.scene.setDoll(toDoll(app.viejo.contributions), false);
+    if (wholeFrame) app.scene.frame = wholeFrame;
   };
   const owner = mountCare(care, app);
   views.push(mountList(list, app), owner);
@@ -73,4 +93,27 @@ if (slot && build && list && care) {
     if (ownerCode) owner.enter(ownerCode);
   };
   const watch = watchViejo(viejo.id, (next) => app.update(next));
+
+  // A phone running fast would burn him early: first the server says what time it is
+  await keepInSync();
+  burn = mountBurn({
+    main: document.querySelector<HTMLElement>(".viejo") ?? document.body,
+    scene: app.scene,
+    viejo: app.viejo,
+    seconds: () => (now() - viejo.burnsAt) / 1000,
+    live: {
+      isComplete: burned,
+      onSoon() {
+        const hint = document.querySelector(".viejo footer .hint");
+        if (hint) hint.textContent = "Dejá esta página abierta: a las doce empieza sola.";
+        const lastCall = "Un minuto antes de las doce se enciende la mecha. Ponele ya lo que falte.";
+        build.prepend(el("p", { class: "guide", role: "status" }, lastCall));
+      },
+      onFuse() {
+        watch.stop();
+        closeBuilder();
+      },
+      onLoad: (next) => app.update(next),
+    },
+  });
 }
