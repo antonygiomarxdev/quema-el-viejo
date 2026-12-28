@@ -1,12 +1,20 @@
 import type { Contribution, Viejo } from "../contract";
+import { el } from "../el";
 import { startCountdown } from "../landing/countdown";
 import { openDoll } from "../openDoll";
 import { toDoll } from "../viejo";
 import type { App, View } from "./app";
-import { loadKeys, saveKeys } from "./keys";
+import { loadKeys, saveKeys, takeOwnerCode } from "./keys";
 import { watchViejo } from "./watch";
 
 startCountdown();
+
+/** Without the build link there is nothing to press, so it says how to get it. */
+const explainViewLink = () => {
+  document
+    .querySelector(".viejo footer")
+    ?.append(el("p", { class: "hint" }, "Aquí solo se mira. Para ponerle algo, pedí que te inviten."));
+};
 
 const slot = document.querySelector<HTMLElement>("#doll");
 const build = document.querySelector<HTMLElement>("#build");
@@ -20,6 +28,7 @@ if (slot && build && list && care) {
   const paint = () => {
     for (const view of views) view.paint();
   };
+  let ownerCode = takeOwnerCode(viejo.id);
   const app: App = {
     viejo,
     keys: loadKeys(viejo.id),
@@ -31,8 +40,8 @@ if (slot && build && list && care) {
     },
     refresh: () => watch.refresh(),
     setKeys(keys) {
-      app.keys = keys;
-      saveKeys(viejo.id, keys);
+      app.keys = { ...keys, name: viejo.name, seen: Date.now() };
+      saveKeys(viejo.id, app.keys);
       openBuilder();
       paint();
     },
@@ -50,8 +59,18 @@ if (slot && build && list && care) {
     document.body.classList.add("building");
     views.push(mountBuilder(build, app));
   };
-  views.push(mountList(list, app), mountCare(care, app));
+  const owner = mountCare(care, app);
+  views.push(mountList(list, app), owner);
   openBuilder();
   paint();
+  if (app.keys.build || app.keys.owner) saveKeys(viejo.id, { ...app.keys, name: viejo.name, seen: Date.now() });
+  else if (!burned) explainViewLink();
+  if (ownerCode) owner.enter(ownerCode);
+  // Opening another link of this viejo in the same tab doesn't load the page again
+  window.onhashchange = () => {
+    ownerCode = takeOwnerCode(viejo.id);
+    app.setKeys(loadKeys(viejo.id));
+    if (ownerCode) owner.enter(ownerCode);
+  };
   const watch = watchViejo(viejo.id, (next) => app.update(next));
 }
