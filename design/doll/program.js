@@ -8,9 +8,9 @@ export const OPENING = 5;
 export const POWDER_TIME = 44;
 /* He swells, light comes out of his seams, and then nothing is heard */
 export const SWELL = 1.8;
-export const SILENCE = 1;
-/* From the blast to dawn, while the sky answers, and from dawn to the ashes */
-export const SKY = 7;
+export const SILENCE = 1.4;
+/* From the blast to dawn, while the sky answers and writes the new year, and from dawn to the ashes */
+export const SKY = 11;
 export const DAWN = 5;
 /* The last minute, before midnight: the fuse is already burning */
 export const FUSE = 60;

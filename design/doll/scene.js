@@ -3,8 +3,11 @@ import * as THREE from "three";
 import { Effects } from "./effects.js";
 import { Motion } from "./motion.js";
 import { BACK, build, DRAPE, gloves, HAT_Y, HEAD, head, sign, straw, stuffing, torso } from "./pieces.js";
-import { byWeight, POWDER } from "./powder.js";
+import { POWDER } from "./powder.js";
+import { programOf } from "./program.js";
+import { nextSeed, random, seeded } from "./random.js";
 import { both, mix, part, satin, store, turned, V } from "./shapes.js";
+import { cuesOf } from "./show.js";
 
 export const LIGHTS = {
   night: {
@@ -17,6 +20,58 @@ export const LIGHTS = {
     shadow: 0.42,
     rim: 2.4,
     rimColor: "#a9dbe6",
+    glow: 0.95,
+  },
+  // the last minute: the night closes in, and the fuse is what lights him
+  hush: {
+    page: "#0a2028",
+    base: "#17404a",
+    key: "#ffd9b0",
+    power: 1.25,
+    fill: 0.24,
+    env: 0.3,
+    shadow: 0.5,
+    rim: 2,
+    rimColor: "#8cc4d8",
+    glow: 1,
+  },
+  // the second when nothing is heard
+  black: {
+    page: "#061419",
+    base: "#0f2f37",
+    key: "#ffd0a0",
+    power: 0.4,
+    fill: 0.12,
+    env: 0.12,
+    shadow: 0.55,
+    rim: 1.3,
+    rimColor: "#8cc4d8",
+    glow: 0,
+  },
+  // just before the sun
+  violet: {
+    page: "#4b4a6b",
+    base: "#3f4a6a",
+    key: "#ffc0b0",
+    power: 2.2,
+    fill: 0.5,
+    env: 0.55,
+    shadow: 0.36,
+    rim: 3,
+    rimColor: "#ffb59a",
+    glow: 0.5,
+  },
+  dawn: {
+    page: "#f0b99a",
+    base: "#cf9a86",
+    key: "#ffb27a",
+    power: 2.9,
+    fill: 0.6,
+    env: 0.6,
+    shadow: 0.3,
+    rim: 2.6,
+    rimColor: "#ffd9a0",
+    glow: 0.5,
   },
   day: {
     page: "#ebe5d8",
@@ -28,6 +83,7 @@ export const LIGHTS = {
     shadow: 0.2,
     rim: 0.9,
     rimColor: "#ffffff",
+    glow: 0.55,
   },
 };
 
@@ -80,6 +136,51 @@ const FLIGHT = {
   prop: [3, 5.6, 5],
 };
 
+/* How much a value gets closer to another in `dt` seconds, the same at any speed */
+const near = (dt, speed) => 1 - Math.exp(-dt * speed);
+
+/* What is left of him: a soft little mound, with coals that still glow */
+function ashes() {
+  const g = new THREE.Group(),
+    grey = satin("#5d5654", 0.95),
+    mound = turned(
+      [
+        [1.06, 0],
+        [0.94, 0.05],
+        [0.7, 0.14],
+        [0.4, 0.27],
+        [0.16, 0.345],
+        [0, 0.36],
+      ],
+      grey,
+      64,
+    );
+  // not a perfect mound: lumps
+  const p = mound.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      z = p.getZ(i),
+      n = Math.sin(x * 9 + 1) * Math.cos(z * 8) * 0.045 + Math.sin(x * 21 + z * 17) * 0.018;
+    p.setY(i, Math.max(0, p.getY(i) + n * Math.min(1, p.getY(i) * 12)));
+  }
+  mound.geometry.computeVertexNormals();
+  const coals = new THREE.MeshBasicMaterial({ color: "#ff6a2a", toneMapped: false }),
+    dots = [];
+  for (let i = 0; i < 44; i++) {
+    const a = i * 2.4,
+      r = 0.2 + Math.sqrt(i / 44) * 0.74,
+      o = new THREE.Mesh(new THREE.SphereGeometry(0.012 + (i % 4) * 0.006, 8, 6), coals);
+    o.position.set(Math.cos(a) * r, Math.max(0.015, 0.36 - r * 0.33 - 0.01), Math.sin(a) * r);
+    o.scale.y = 0.6;
+    o.userData.plain = 1;
+    dots.push(o);
+  }
+  g.add(mound, ...dots);
+  g.position.set(0, 0.5, -0.42);
+  g.userData.coals = coals;
+  return g;
+}
+
 /* Removes something from the scene and frees its memory */
 function free(o) {
   o.traverse((x) => {
@@ -87,6 +188,14 @@ function free(o) {
     x.userData.map?.dispose();
   });
   o.removeFromParent();
+}
+
+/* Something between two lights: `k` goes from 0 to 1 */
+function between(a, b, k) {
+  const o = {};
+  for (const q in a)
+    o[q] = typeof a[q] === "number" ? mix(a[q], b[q], k) : new THREE.Color(a[q]).lerp(new THREE.Color(b[q]), k);
+  return o;
 }
 
 /* Contact shadow: computed once per vertex against a few balls, and free to draw */
@@ -264,6 +373,15 @@ const firstLevel = () => {
   return (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 0;
 };
 
+/* What is seen of him from day to day */
+const FRAME = { tall: 5.2, wide: 4.75, y: 1.55 };
+const GROUND = -0.36;
+const POINTS = 1.25e6;
+/* More than this behind the clock, it catches up without drawing or sound */
+const LATE = 0.5;
+/* The last seconds of catching up do move the sparks, so the first frame already has the ones it should */
+const WARM_UP = 4;
+
 const WARM = new THREE.Color("#b08a70");
 
 // Every scene on the page shares the same materials: whoever draws sets them its own way
@@ -389,8 +507,15 @@ export class DollScene {
     this.sway = 0;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.motion = new Motion(this.reduced);
-    this.frame = { tall: 5.2, wide: 4.75, y: 1.55 };
-    this.wideFrame = { tall: 6.9, wide: 5.1, y: 2.35 };
+    this.frame = { ...FRAME };
+    this.glide = 5; // how fast the camera gets there
+    this.below = 0; // how much of the screen, from 0 to 1, is left free at the bottom for words
+    this.nerves = 0;
+    this.inside = 0; // the light he has inside
+    this.ash = ashes();
+    this.ash.visible = false;
+    this.world.add(this.ash);
+    shade(this.ash, []);
     this.setFuse(0.4);
     this.worn = new Map();
     this.limbs = {};
@@ -399,8 +524,16 @@ export class DollScene {
   }
   setLight(n) {
     this.lightName = n;
-    this.mood = LIGHTS[n];
-    const c = this.mood;
+    this.turning = null;
+    this.tint(LIGHTS[n]);
+  }
+  /* Goes from the light there is to another one, little by little */
+  lightTo(n, seconds) {
+    this.lightName = n;
+    this.turning = { from: this.mood, to: LIGHTS[n], t: 0, long: seconds };
+  }
+  tint(c) {
+    this.mood = c;
     this.base.color.set(c.base);
     this.key.color.set(c.key);
     this.key.intensity = c.power;
@@ -414,7 +547,8 @@ export class DollScene {
     this.env = c.env;
     for (const k in store) store[k].envMapIntensity = c.env * (store[k].metalness ? 1.5 : shine);
     this.base.envMapIntensity = c.env * 0.7 * shine;
-    this.glow.material.opacity = n === "night" ? 0.95 : 0.55;
+    this.glow.material.opacity = c.glow;
+    this.onSky?.(`#${new THREE.Color(c.page).getHexString()}`);
   }
   /* From 0, everything, to 3, the least. See QUALITY */
   setLevel(n) {
@@ -490,11 +624,13 @@ export class DollScene {
   }
   /* How much of the fuse has burned, from 0 to 1 */
   setFuse(p) {
-    if (p < 1) this.fuseAt = p;
+    if (p < 1 && !this.nerves) this.fuseAt = p; // where to go back to if he burns again
     const turn = Math.PI * 2,
       n = 200,
       k = 8 * 6;
     const cut = Math.round(p * n);
+    if (cut === this.cut) return;
+    this.cut = cut;
     this.lines[1].geometry.setDrawRange(0, 0);
     // the wheel is drawn in rings: burned up to here, and new from here on
     const idx = (a, b) => {
@@ -723,20 +859,46 @@ export class DollScene {
   }
   resize(w, h, dpr = Math.min(this.maxDpr || 2, devicePixelRatio || 1)) {
     if (!w || !h) return;
+    // the burn fills the whole screen: it draws as many points as the everyday canvas, so it costs the same
+    if (this.below) dpr = Math.min(dpr, Math.sqrt(POINTS / (w * h)));
     this.size = [w, h, dpr]; // the canvas changes in `draw`: doing it here would leave it empty until then
-    this.fx.dots.material.uniforms.e.value = h * dpr * 0.045;
+    this.grain();
     this.cam.aspect = w / h;
     this.place(1);
   }
+  /* How big the sparks are: in the burn they show more */
+  grain() {
+    const [, h, dpr] = this.size;
+    this.fx.dots.material.uniforms.e.value = h * dpr * (this.burned ? 0.06 : 0.045);
+  }
   place(k) {
-    this.eye ||= { ...this.frame };
-    const f = this.eye;
-    for (const q in this.frame) f[q] += (this.frame[q] - f[q]) * k;
     const t = Math.tan((this.cam.fov * Math.PI) / 360) * 2,
-      d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
+      to = this.frame;
+    // `foot` is how much room is left below the base, in any shape of screen. Without it, the center is `y`
+    if (to.foot !== undefined) {
+      const foot = this.below + to.foot * (1 - this.below);
+      to.y = Math.max(to.tall, to.wide / this.cam.aspect) * (0.5 - foot) + GROUND;
+    }
+    this.eye ||= { ...to };
+    const f = this.eye;
+    for (const q of ["tall", "wide", "y"]) f[q] += (to[q] - f[q]) * k;
+    const d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
     this.cam.position.set(0, f.y + d * 0.2, d);
     this.cam.lookAt(0, f.y, 0);
     this.cam.updateProjectionMatrix();
+  }
+  /* Moves the camera to see `wide` across, with `foot` of the screen below the base. The bigger `pace`, the faster */
+  look({ wide, foot, tall = wide * 1.3 }, pace = 2) {
+    if (this.reduced && this.burned && wide < 4.7) return; // it doesn't come closer
+    this.frame = { tall, wide, foot, y: this.frame.y };
+    this.glide = pace;
+    this.place(0);
+  }
+  /* What is seen where he sits: how wide, how tall and from which height */
+  view() {
+    const { frame: f } = this,
+      tall = Math.max(f.tall, f.wide / this.cam.aspect);
+    return { wide: tall * this.cam.aspect, tall: tall * (1 - this.below), low: f.y - tall * (0.5 - this.below) };
   }
   /* A preview of one gunpowder, without burning anything */
   show(type, sound = () => {}) {
@@ -744,125 +906,65 @@ export class DollScene {
     this.stir(POWDER[type].long + 1.5);
     POWDER[type].play(this.fx, this.world.localToWorld(V(0.75, 0.35, 1.0)), sound);
   }
-  /* Midnight: first everyone's gunpowder, and then him. Returns how many seconds it lasts.
-     Calls back so the page can show the messages: onGift, boom, dawn and end */
+  /* The last minute. `k` goes from 0, when it starts, to 1, at midnight: the night closes in, he follows the fire of the
+     fuse with his eyes, and he gets more and more nervous */
+  anticipate(k) {
+    if (this.burned) return;
+    if (!this.nerves) this.look({ wide: 4.75, foot: 0.14 }, 0.8);
+    this.nerves = Math.max(0.001, Math.min(1, k));
+    this.tint(between(LIGHTS.night, LIGHTS.hush, Math.min(1, k * 1.25)));
+    this.lightName = "hush";
+  }
+  /* The burn, from midnight to the ashes. When each thing happens comes from program.js, and what is seen, from show.js.
+       program   the times, from `programOf`
+       clock     the seconds since midnight. Without it, it starts now
+       seed      the same one gives the same burn on every phone
+       sound     plays a sound by name, and how loud
+     Also onGift, boom, dawn and end, to know when each one happens. Returns how many seconds it lasts */
   explode(gifts = this.doll.gifts || [], o = {}) {
     if (this.burned) return 0;
+    const program = o.program ?? programOf(gifts, POWDER);
     this.ready();
     this.burned = true;
+    if (this.size) this.grain();
+    this.nerves = 0;
     this.motion.hush();
-    this.swell = this.swellTo = 0;
-    this.setLight("night");
+    this.swell = this.swellTo = this.inside = 0;
+    this.cut = null;
     this.setFuse(1);
     this.ember.visible = this.glow.visible = false;
-    this.trembling = 1;
-    this.frame = { ...this.frame, ...this.wideFrame };
-    const fx = this.fx,
-      sound = o.sound || (() => {}),
-      each = gifts.length > 8 ? 0.55 : 1,
-      order = gifts.map((g, i) => ({ g, i })).sort((a, b) => byWeight(a.g.type) - byWeight(b.g.type)); // smallest to biggest, whatever people put in
-    let t = 0.5;
-    for (const { g, i } of order) {
-      const w = POWDER[g.type] || Object.values(POWDER)[0];
-      fx.later(t, () => {
-        const m = this.powder[i % FULL],
-          p = m && !m.userData.path ? m.getWorldPosition(V()).add(V(0, 0.3, 0)) : V(0, 2.4, 0.4);
-        if (m) m.visible = false;
-        w.play(fx, p, sound, m?.userData.path);
-        fx.smoke(p, 0.8, 0.3);
-        this.sway = 0.7;
-        this.swellTo += 0.09 / Math.max(3, gifts.length); // each one goes off inside him
-        o.onGift?.(g);
-      });
-      t += (w.long + 0.35) * each;
-    }
-    // he swells, light comes out of the seams and he can't hold it any longer
-    const full = t;
-    t += 1.5;
-    fx.later(full, () => {
-      this.swellTo = 0.3;
-      this.trembling = 5;
-      sound("hiss");
+    this.ash.visible = false;
+    if (this.lightName !== "hush") this.lightTo("hush", 1);
+    const show = { at: 0, clock: o.clock, quiet: false },
+      sound = o.sound ?? (() => {});
+    show.cues = cuesOf(this, gifts, program, {
+      ...o,
+      sound: (name, loud) => {
+        if (!show.quiet) sound(name, loud);
+      },
     });
-    for (let i = 0; i < 34; i++)
-      fx.later(full + 0.15 + i * 0.038, () => {
-        const [x, y, z, a, b] = [
-            [0, 2.32, -0.1, 0, 1],
-            [-0.95, 0.95, 0.5, -1, 0.3],
-            [0.95, 0.95, 0.5, 1, 0.3],
-            [0, 1.4, 0.45, 0, 0.6],
-            [-0.5, 2.1, -0.2, -0.7, 0.8],
-            [0.5, 2.1, -0.2, 0.7, 0.8],
-          ][i % 6],
-          q = this.world.localToWorld(V(x, y, z)),
-          k = 1 + i / 14;
-        for (let j = 0; j < 7 * fx.amount; j++)
-          fx.spark(
-            q.x,
-            q.y,
-            q.z,
-            (a * 2 + (Math.random() - 0.5) * 1.2) * k,
-            (b * 2 + Math.random()) * k,
-            (0.6 + Math.random() * 0.8) * k,
-            j % 2 ? "#ffd27a" : "#fff0c8",
-            8,
-            0.3 + Math.random() * 0.3,
-            2,
-          );
-        if (i % 3 === 0) fx.throw(fx.straw, q, 2);
-        if (i % 5 === 0) fx.smoke(q, 0.6, 0.3);
-        fx.warm(this.world.localToWorld(V(0, 1.6, 0.6)), 0.12 + (i / 34) * 0.32);
-      });
-    fx.later(t, () => {
-      this.trembling = 0;
-      o.boom?.();
-      const p = this.world.localToWorld(V(0, 1.7, 0.2)),
-        HOT = ["#ff7a4c", "#ffd27a", "#fff0c8"];
-      sound("boom");
-      fx.shake = fx.calm < 1 ? 0 : 0.2;
-      fx.burst(p, 420, 8, HOT, 110, 14, 2);
-      for (const [x, y, z] of [
-        [0, 2.8, -0.4],
-        [-0.8, 1.4, 0],
-        [0.8, 1.4, 0],
-        [0, 1, 0.8],
-      ]) {
-        const q = this.world.localToWorld(V(x, y, z));
-        fx.burst(q, 60, 4.6, HOT, 22, 10);
-        for (let i = 0; i < 32 * fx.calm * fx.amount; i++) fx.throw(fx.straw, q, 4.6);
-      }
-      fx.shell(p, 6.2, HOT, { n: 54, light: 1, size: 12 });
-      fx.ring(V(0, 0.05, 0), 4.6);
-      fx.later(0.12, () => fx.ring(V(0, 0.05, 0), 3.2, "#ff9a5a"));
-      fx.toward(p, this.cam.position, 26);
-      for (let i = 0; i < 14; i++)
-        fx.smoke(p.clone().add(V(((i % 5) - 2) * 0.5, Math.floor(i / 5) * 0.75 - 0.9, -0.3)), 2.1, 0.42);
-      if (!this.reduced) this.slow = 1.15; // everything hangs in the air for a moment
-      this.launch();
-      // and the sky answers: more gunpowder, more rockets
-      const SKY = [
-          ["#ff9aa0", "#ffd27a"],
-          ["#8fe0c8", "#fff0c8"],
-          ["#9fb8ff", "#ffc0d8"],
-          ["#ffd27a", "#ff8a5c"],
-        ],
-        shells = Math.round(Math.min(7, 3 + gifts.length / 2) * (fx.calm < 1 ? 0.4 : 1));
-      for (let i = 0; i < shells; i++)
-        fx.later(0.75 + i * 0.36, () => {
-          const q = V([-1.5, 1.4, -0.3, 1.9, -1.9, 0.6, 0][i], [4.9, 5.4, 6.1, 4.4, 5.7, 4.9, 5.6][i], -2.6);
-          fx.shell(q, 3.2 + (i % 3) * 0.5, SKY[i % 4], { n: 34, light: 0.34, size: 10 });
-          sound(i % 2 ? "pop" : "burst");
-        });
-      fx.embers(3.4);
-    });
-    fx.later(t + 4.1, () => {
-      this.setLight("day");
-      o.dawn?.();
-    });
-    fx.later(t + 5.7, () => o.end?.());
-    return t + 5.7;
+    this.burning = show;
+    if (o.clock && o.clock() >= program.end) this.toAshes();
+    return program.end;
+  }
+  /* Straight to the end, for whoever arrives later: the ashes, his hat and his sign */
+  toAshes() {
+    this.burning = null;
+    this.fx.clear();
+    this.trembling = this.slow = this.swell = this.swellTo = this.inside = 0;
+    this.body.scale.set(1, 1, 1);
+    this.launch();
+    for (const q of this.flying) q.t = 60;
+    this.setLight("day");
+    this.look({ wide: 4.75, foot: 0.2 });
+    this.place(1);
+    this.step(0.001);
+    this.ash.scale.setScalar(1);
+    this.fx.clear();
   }
   launch() {
+    this.ash.visible = true;
+    this.ash.scale.setScalar(0.001);
     // a bursting rag doll: the clothes fly off with their weight, and his straw comes out
     this.world.updateMatrixWorld(true);
     const box = new THREE.Box3(),
@@ -896,14 +998,14 @@ export class DollScene {
         q = hold(g, "piece"),
         out = q.from.clone().sub(heart),
         [far, up, turn] = FLIGHT[name] || FLIGHT.prop,
-        k = 0.85 + Math.random() * 0.3;
+        k = 0.85 + random() * 0.3;
       q.name = name;
       q.v = out
         .setY(out.y * 0.35)
         .normalize()
         .multiplyScalar(far * k)
         .add(V(0, up * k, 0));
-      q.w = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      q.w = V(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
       q.turn = turn * k;
       q.gone = 2.5 + i++ * 0.07;
       // a glove and a shoe come at the viewer
@@ -959,18 +1061,18 @@ export class DollScene {
     if (left < 0) return true;
     // burns away: shrinks and drops embers
     q.o.scale.setScalar(Math.max(0.001, 1 - left * left));
-    if (Math.random() < 0.7 * fx.amount)
+    if (random() < 0.7 * fx.amount)
       for (let i = 0; i < 3; i++)
         fx.spark(
-          p.x + (Math.random() - 0.5) * h.x * 2,
+          p.x + (random() - 0.5) * h.x * 2,
           p.y,
-          p.z + (Math.random() - 0.5) * h.z * 2,
+          p.z + (random() - 0.5) * h.z * 2,
           0,
-          0.5 + Math.random(),
+          0.5 + random(),
           0,
           i % 2 ? "#ff9a4a" : "#ffd27a",
           7,
-          0.7 + Math.random() * 0.7,
+          0.7 + random() * 0.7,
           -0.3,
         );
     return left < 1;
@@ -992,9 +1094,16 @@ export class DollScene {
     this.torso = null;
     this.motion.reset();
     this.burned = false;
+    if (this.size) this.grain();
+    this.burning = null;
+    this.nerves = this.inside = 0;
+    this.ash.visible = false;
+    this.frame = { ...FRAME };
+    this.glide = 5;
     this.trembling = this.slow = this.swell = this.swellTo = 0;
     this.loose = false;
     this.ember.visible = this.glow.visible = true;
+    this.cut = null;
     this.setFuse(this.fuseAt || 0);
     this.setLight("night");
   }
@@ -1002,6 +1111,36 @@ export class DollScene {
   greet() {
     if (this.burned) return;
     this.motion.answer();
+  }
+  /* Each frame of the last minute: his eyes go with the fire, and what lights him is the fuse */
+  fret() {
+    const { nerves: k, fx } = this,
+      fire = this.world.localToWorld(this.ember.position.clone()),
+      last = Math.max(0, (k - 0.83) / 0.17); // the last ten seconds
+    fx.pilot.p.copy(fire).setY(0.35);
+    fx.pilot.k = 0.1 + k * 0.2;
+    fx.pilot.size = 0.9 + k;
+    this.trembling = k > 0.985 ? 0 : 0.4 * k + last * 2.6;
+    this.motion.stare = k > 0.985 ? 1 : last * 0.45;
+    if (k > 0.985) this.motion.follow(0, 0);
+    // he can't take his eyes off it, except when he looks at you for help
+    else if (Math.sin(this.t * 1.1) > -0.55) this.watch(fire.setY(0.9));
+    else this.motion.follow(0, 0.05);
+    this.motion.clutch = last > 0 && k < 0.985 ? Math.min(1, last * 4) : 0;
+  }
+  /* The ashes: they pile up as everything falls, and they still glow and smoke */
+  smolder(dt) {
+    const { ash, fx } = this,
+      s = ash.scale.x + (1 - ash.scale.x) * near(dt, 1.1);
+    ash.scale.set(s, s, s);
+    const beat = 0.75 + Math.sin(this.t * 2.3) * 0.18 + Math.sin(this.t * 5.1) * 0.07;
+    ash.userData.coals.color.setRGB(1.5 * beat, 0.42 * beat, 0.1 * beat);
+    this.idle = (this.idle ?? 1) - dt;
+    if (this.idle > 0 || this.burning?.quiet) return;
+    this.idle = 0.35 + Math.random() * 0.4;
+    const p = this.world.localToWorld(V((Math.random() - 0.5) * 0.9, 0.62, -0.4 + Math.random() * 0.5));
+    fx.spark(p.x, p.y, p.z, 0, 0.5 + Math.random() * 0.5, 0, "#ff9a4a", 5, 1.2 + Math.random(), -0.25);
+    if (Math.random() < 0.45 * fx.calm) fx.smoke(p, 0.36, 0.2, 0.7);
   }
   /* The fuse spits a spark now and then */
   crackle(dt) {
@@ -1014,7 +1153,60 @@ export class DollScene {
       f = 0.25 + Math.random() * 0.45;
     this.fx.spark(x, y + 0.03, z, Math.cos(a) * f, 0.7 + Math.random() * 0.9, Math.sin(a) * f, "#ffd27a", 3.4, 0.45);
   }
+  /* Moves everything `dt` seconds. In the burn the clock rules: if it runs late, it takes the steps it missed at once */
   step(dt) {
+    const { burning } = this;
+    if (!burning) return this.advance(dt);
+    const to = burning.clock ? burning.clock() : burning.at + dt;
+    if (to - burning.at > LATE) {
+      burning.quiet = true;
+      while (this.burning && to - burning.at > 1 / 30) {
+        this.fx.mute = to - burning.at > WARM_UP;
+        this.advance(1 / 30);
+      }
+      this.fx.mute = burning.quiet = false;
+      if (!this.burning) return;
+    }
+    // a late frame takes several short steps, so nothing jumps
+    do this.advance(Math.max(0, Math.min(0.05, to - burning.at)));
+    while (this.burning && to - burning.at > 0.001);
+  }
+  /* The cues whose time has come */
+  follow(dt) {
+    const { burning, fx } = this;
+    burning.at += dt;
+    while (burning.cues.length && burning.cues[0][0] <= burning.at) {
+      const [due, f, seed] = burning.cues.shift();
+      fx.now = fx.t - (burning.at - due);
+      seeded(seed, f);
+      fx.now = null;
+    }
+    if (!burning.cues.length) this.burning = null;
+  }
+  /* He starts at the noise, on the side it comes from */
+  jolt(x, k) {
+    this.motion.jolt(Math.sign(Math.round(x * 2)), k * (this.reduced ? 0.3 : 1));
+  }
+  /* He looks at a point of the scene, or back at whoever is in front */
+  watch(p) {
+    if (!p) return this.motion.follow(0, 0);
+    this.motion.follow(Math.max(-1, Math.min(1, p.x / 1.5)), Math.max(-1, Math.min(1, (p.y - 1.9) / 1.6)));
+  }
+  /* For a moment, the edge of his figure takes the color of a light behind him */
+  tintRim(color, k) {
+    if (this.fx.mute) return;
+    this.rim.color.set(color);
+    this.rimmed = k;
+  }
+  advance(dt) {
+    if (this.burning) this.follow(dt);
+    if (this.turning) {
+      this.turning.t += dt;
+      const { from, to, long, t } = this.turning,
+        k = Math.min(1, t / long);
+      this.tint(k < 1 ? between(from, to, k * k * (3 - 2 * k)) : to);
+      if (k === 1) this.turning = null;
+    }
     if (this.slow > 0) {
       this.slow -= dt;
       dt *= this.slow > 0.3 ? 0.22 : mix(1, 0.22, Math.max(0, this.slow) / 0.3);
@@ -1028,6 +1220,7 @@ export class DollScene {
     this.swift = Math.abs(this.world.rotation.y - facing) > dt * 0.12 || this.motion.busy || this.flying.length > 0;
     this.sway *= Math.exp(-dt * 0.9);
     this.fade(dt);
+    if (this.nerves) this.fret(dt);
     if (this.hat) {
       this.motion.step(this, dt, this.sway, this.burned);
       this.crackle(dt);
@@ -1036,6 +1229,8 @@ export class DollScene {
       this.swell += (this.swellTo - this.swell) * (1 - Math.exp(-dt * 3.2));
       const k = this.swell * (1 + Math.sin(t * 23) * 0.09 * c);
       this.body.scale.set(1 + k, 1 + k * 0.32, 1 + k);
+      this.fx.pilot.p.copy(this.world.localToWorld(V(0, 1.5, 0.75)));
+      this.fx.pilot.size = 3.4;
       this.head.scale.set(1 / (1 + k * 0.55), 1 + k * 0.1, 1 / (1 + k * 0.55));
       this.eyes.forEach((o) => {
         o.scale.y = 1.25 + k * 2.2;
@@ -1048,14 +1243,23 @@ export class DollScene {
     }
     const f = 1 + c * (Math.sin(t * 9) * 0.1 + Math.sin(t * 14.3) * 0.08);
     this.glow.scale.setScalar(0.5 * f);
+    if (this.burned)
+      this.fx.pilot.k += (this.inside * (1 + Math.sin(t * 19) * 0.12 * c) - this.fx.pilot.k) * near(dt, 9);
     this.fx.step(dt);
-    if (this.trembling) {
+    if (this.trembling && this.hat) {
       this.torso.rotation.z += Math.sin(t * 47) * 0.006 * c * this.trembling;
       if (this.hat) this.head.rotation.z += Math.sin(t * 53) * 0.008 * c * this.trembling;
     }
     const k = this.fx.flash;
     this.fill.intensity = this.sky + k * 1.5;
-    this.key.intensity = this.mood.power;
+    if (this.rimmed > 0) {
+      this.rimmed *= Math.exp(-dt * 4);
+      if (this.rimmed < 0.05) {
+        this.rimmed = 0;
+        this.rim.color.set(this.mood.rimColor);
+      }
+      this.rim.intensity = this.mood.rim + this.rimmed * 2;
+    }
     this.fill.color.setRGB(1, 1 - k * 0.28, 1 - k * 0.62);
     this.flying = this.flying.filter((q) => {
       q.t += dt;
@@ -1085,21 +1289,22 @@ export class DollScene {
       const hat = q.kind === "hat",
         x = Math.min(1, q.t / (hat ? 3.1 : 1.5)),
         s = x * x * (3 - 2 * x),
-        end = this.world.localToWorld(hat ? V(0.05, 0.5 - q.low, -0.3) : V(0.25, 0.39, 0.86));
+        end = this.world.localToWorld(hat ? V(0.06, 0.7 - q.low, -0.44) : V(-0.72, 0.36, 0.98));
       p.lerpVectors(q.from, end, s);
       p.y += (hat ? 4.4 : 2.6) * x * (1 - x);
       q.spin ??= this.world.rotation.y;
       const turn = this.world.rotation.y - q.spin;
       if (hat)
         q.o.rotation.set(
-          Math.sin(q.t * 3) * 0.45 * (1 - x),
+          Math.sin(q.t * 3) * 0.45 * (1 - x) + 0.05 * s,
           q.t * 1.8 * (1 - x) + turn,
-          Math.cos(q.t * 2.6) * 0.35 * (1 - x),
+          Math.cos(q.t * 2.6) * 0.35 * (1 - x) - 0.04 * s,
         );
-      else q.o.rotation.set(-6.283 * s - 0.12 * s, turn, 0.1 * s);
+      else q.o.rotation.set(-6.283 * s - 0.2 * s, turn - 0.25 * s, 0.1 * s);
       return true;
     });
-    this.place(1 - Math.exp(-dt * 5));
+    if (this.ash.visible) this.smolder(dt);
+    this.place(near(dt, this.glide));
     if (this.fx.shake)
       this.cam.position.add(V((Math.random() - 0.5) * this.fx.shake, (Math.random() - 0.5) * this.fx.shake, 0));
   }
