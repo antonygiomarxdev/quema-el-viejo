@@ -122,7 +122,7 @@ flowchart TB
     W --> B
 ```
 
-La portada y las páginas fijas se generan una sola vez y salen como archivos, que no gastan la cuota del servidor. Solo la página de cada viejo y la API se arman al pedirlas. No hay cuentas: quien crea un viejo recibe un código privado, y los demás entran con el link de armar o el de ver.
+La portada y las páginas fijas se generan una sola vez y salen como archivos, que no gastan la cuota del servidor. Solo la página de cada viejo y la API se arman al pedirlas. No hay cuentas: el teléfono de quien crea un viejo guarda sus llaves, y los demás entran con el link de armar o el de ver.
 
 | Carpeta | Qué hay |
 |---|---|
