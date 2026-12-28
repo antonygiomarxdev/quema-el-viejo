@@ -49,12 +49,12 @@ const dice = (seed) => () => {
 
 /* What the walls and the ground share: the light of the night, that of the blast, and the haze of the distance */
 const LIT = `
-uniform float size;uniform float room;uniform float awake;
+uniform float size;uniform float room;uniform float awake;uniform vec3 veil;uniform float deep;
 vec3 town(vec3 v,vec2 home){vec2 h=home*size;float r=length(h);v.y=${LOW}+(v.y-(${LOW}))*size;v.xz=v.xz*size-h+h*sqrt(r*r+room*room)/max(r,.001);return v;}
 uniform vec4 lights[${MOST_LIGHTS}];uniform vec3 hue[${MOST_LIGHTS}];uniform vec3 haze;uniform float far;
 vec3 lit(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<${MOST_LIGHTS};i++){vec3 d=lights[i].xyz-p;float r=length(d);
 s+=hue[i]*lights[i].w*(.28+.72*max(0.,dot(n,d/r)))/(1.+r*r*.018);}return s;}
-vec3 away(vec3 c,vec3 p){float k=smoothstep(20.,far,length(p-cameraPosition)/mix(1.,size,.6));return mix(c,haze*awake,k*.82);}`;
+vec3 away(vec3 c,vec3 p){float k=smoothstep(20.,far,length(p-cameraPosition)/mix(1.,size,.6));return mix(veil,mix(c,haze*awake,k*.82),deep);}`;
 
 const BROKEN = `bool broken(vec3 v){return clear>.5&&abs(v.x)<5.2&&v.z>-2.&&v.z<30.;}`;
 
@@ -76,6 +76,8 @@ export class Street {
       room: { value: 0 },
       clear: { value: 0 }, // 1 takes away the garlands in front of him, which break when he grows
       awake: { value: 1 }, // 0, not a single light left
+      veil: { value: new THREE.Color() }, // the color of the page, and how much of the town there is over it
+      deep: { value: 1 },
       fallen: { value: 0 }, // how many of the other viejos have gone off
     };
     this.ground();
@@ -204,7 +206,7 @@ gl_FragColor=vec4(away(c,p),1.);}`,
 void main(){p=town(position,home);vec3 n=normal;c=tone*((vec3(.16,.27,.31)+vec3(.2,.3,.34)*max(0.,dot(n,normalize(vec3(-.45,.8,.4)))))*awake+vec3(1.25,1.15,1.05)*lit(p,n));
 w=win<.01?0.:win<=1.?1.:smoothstep(0.,3.,wave-length(position.xz)*mix(size,1.,.5)-(win-1.)*14.);w*=smoothstep(0.,.25,awake-.35*fract(win*37.)*(1.-awake));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `varying vec3 c;varying vec3 p;varying float w;${LIT}
-void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
+void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w*deep),1.);}`,
     });
     const o = new THREE.Mesh(g, m);
     o.frustumCulled = false;
@@ -249,7 +251,8 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
         uniforms: this.shared,
         vertexShader: `uniform float clear;${LIT}${BROKEN}
 void main(){gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(town(position,position.xz),1.);}`,
-        fragmentShader: "void main(){gl_FragColor=vec4(.027,.09,.114,1.);}",
+        fragmentShader:
+          "uniform vec3 veil;uniform float deep;void main(){gl_FragColor=vec4(mix(veil,vec3(.027,.09,.114),deep),1.);}",
       }),
     );
     thread.frustumCulled = false;
@@ -259,7 +262,8 @@ void main(){gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*view
         new THREE.ShaderMaterial({
           uniforms: this.shared,
           vertexShader: `${LIT}void main(){vec4 v=instanceMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(town(v.xyz,instanceMatrix[3].xz),1.);}`,
-          fragmentShader: "void main(){gl_FragColor=vec4(.043,.133,.16,1.);}",
+          fragmentShader:
+            "uniform vec3 veil;uniform float deep;void main(){gl_FragColor=vec4(mix(veil,vec3(.043,.133,.16),deep),1.);}",
         }),
         posts.length,
       ),
@@ -277,7 +281,7 @@ void main(){gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*view
       uniforms: { ...this.shared, e: { value: 1 } },
       // they go out from the far end towards him
       vertexShader: `attribute vec3 tone;uniform float e;uniform float clear;varying vec3 c;${LIT}${BROKEN}
-void main(){c=tone*smoothstep(0.,.12,awake*1.12-.9*(1.-awake)*clamp(length(position.xz)/50.,0.,1.));vec4 m=viewMatrix*vec4(town(position,position.xz),1.);
+void main(){c=tone*deep*smoothstep(0.,.12,awake*1.12-.9*(1.-awake)*clamp(length(position.xz)/50.,0.,1.));vec4 m=viewMatrix*vec4(town(position,position.xz),1.);
 // right in front of the camera they would cover everything
 c*=smoothstep(1.5,6.,-m.z/size);gl_PointSize=min(90.,e*.62*size/-m.z);gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,
       fragmentShader:
@@ -367,17 +371,17 @@ c=tone*((vec3(.13,.21,.25)+vec3(.24,.31,.33)*max(0.,dot(n,normalize(vec3(-.45,.8
     map.generateMipmaps = false;
     map.minFilter = THREE.LinearFilter;
     const o = new THREE.Mesh(
-      new THREE.PlaneGeometry(wide * 1.6, tall),
+      new THREE.PlaneGeometry(wide * 2.8, tall * 1.5),
       new THREE.ShaderMaterial({
         uniforms: { ...this.shared, map: { value: map }, low: { value: 1 - low } },
         vertexShader:
           "varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader: `varying vec2 q;uniform sampler2D map;uniform float glow;uniform float low;uniform float awake;
-void main(){vec2 u=vec2(.5+(q.x-.5)*1.6,q.y);u.x=abs(mod(u.x+1.,2.)-1.);vec3 c=texture2D(map,u).rgb*(.1+.9*awake);float y=max(0.,q.y-low);
-c+=vec3(1.,.42,.16)*glow*exp(-y*7.)*.55+vec3(.5,.2,.35)*glow*exp(-y*2.4)*.16;gl_FragColor=vec4(c,1.);}`,
+        fragmentShader: `varying vec2 q;uniform sampler2D map;uniform float glow;uniform float low;uniform float awake;uniform vec3 veil;uniform float deep;
+void main(){vec2 u=vec2(.5+(q.x-.5)*2.8,min(q.y*1.5,.998));u.x=abs(mod(u.x+1.,2.)-1.);vec3 c=texture2D(map,u).rgb*(.1+.9*awake);float y=max(0.,u.y-low);
+c+=vec3(1.,.42,.16)*glow*exp(-y*7.)*.55+vec3(.5,.2,.35)*glow*exp(-y*2.4)*.16;gl_FragColor=vec4(mix(veil,c,deep),1.);}`,
       }),
     );
-    o.position.set(0, LOW - sunk + tall * (low - 0.5), z);
+    o.position.set(0, LOW - sunk + tall * (low - 0.25), z);
     this.group.add(o);
     // where the volcano opens
     this.mouth = new THREE.Vector3(

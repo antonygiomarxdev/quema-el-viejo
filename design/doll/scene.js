@@ -2,10 +2,11 @@
 import * as THREE from "three";
 import { Effects } from "./effects.js";
 import { Motion } from "./motion.js";
+import { Night } from "./night.js";
 import { BACK, build, DRAPE, gloves, HAT_Y, HEAD, head, sign, straw, stuffing, torso } from "./pieces.js";
 import { POWDER } from "./powder.js";
-import { programOf } from "./program.js";
-import { nextSeed, random, seeded } from "./random.js";
+import { programOf, SHOW } from "./program.js";
+import { random, seeded } from "./random.js";
 import { both, mix, part, satin, store, turned, V } from "./shapes.js";
 import { cuesOf } from "./show.js";
 
@@ -391,6 +392,8 @@ let lastDrawn = null;
 export class DollScene {
   constructor(canvas, o = {}) {
     this.onShown = null; // called once, with the first good frame
+    this.countsDown = true; // the lanterns write the count, so the page doesn't have to
+    this.night = null; // the town of the 31st, made shortly before it is needed
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.photo });
     this.r.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics chip
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -667,6 +670,7 @@ export class DollScene {
   ready() {
     if (this.loose) return;
     this.loose = true;
+    this.night ??= new Night(this);
     this.still(() => {
       for (const g of this.pieces) {
         const { kind, side } = g.userData;
@@ -876,7 +880,10 @@ export class DollScene {
     this.fx.dots.material.uniforms.e.value = h * dpr * (this.burned ? 0.06 : 0.045);
   }
   place(k) {
-    if (this.shot) return this.shot(this.cam);
+    if (this.shot) {
+      this.cam.fov = this.night.lens[2];
+      this.cam.up.set(0, 1, 0);
+    }
     const t = Math.tan((this.cam.fov * Math.PI) / 360) * 2,
       to = this.frame;
     // `foot` is how much room is left below the base, in any shape of screen. Without it, the center is `y`
@@ -890,6 +897,7 @@ export class DollScene {
     const d = Math.max(f.tall / t, f.wide / t / this.cam.aspect);
     this.cam.position.set(0, f.y + d * 0.2, d);
     this.cam.lookAt(0, f.y, 0);
+    this.shot?.(this.cam);
     this.cam.updateProjectionMatrix();
   }
   /* Moves the camera to see `wide` across, with `foot` of the screen below the base. The bigger `pace`, the faster */
@@ -920,9 +928,11 @@ export class DollScene {
     this.tint(between(LIGHTS.night, LIGHTS.hush, Math.min(1, k * 1.25)));
     this.lightName = "hush";
   }
-  /* The burn, from midnight to the ashes. When each thing happens comes from program.js, and what is seen, from show.js.
+  /* The night, from the last minute to the ashes. When each thing happens comes from program.js, and what is seen, from
+     show.js and night.js.
        program   the times, from `programOf`
-       clock     the seconds since midnight. Without it, it starts now
+       clock     the seconds from midnight, negative before. Without it, the last minute starts now
+       year      the one that starts
        seed      the same one gives the same burn on every phone
        sound     plays a sound by name, and how loud
      Also onGift, boom, dawn and end, to know when each one happens. Returns how many seconds it lasts */
@@ -939,8 +949,9 @@ export class DollScene {
     this.setFuse(1);
     this.ember.visible = this.glow.visible = false;
     this.ash.visible = false;
+    this.night.start(program, o.year ?? nextYear());
     if (this.lightName !== "hush") this.lightTo("hush", 1);
-    const show = { at: 0, clock: o.clock, quiet: false },
+    const show = { at: SHOW, clock: o.clock, quiet: false },
       sound = o.sound ?? (() => {});
     show.cues = cuesOf(this, gifts, program, {
       ...o,
@@ -955,6 +966,7 @@ export class DollScene {
   /* Straight to the end, for whoever arrives later: the ashes, his hat and his sign */
   toAshes() {
     this.burning = null;
+    this.night?.stop();
     this.fx.clear();
     this.trembling = this.slow = this.swell = this.swellTo = this.inside = 0;
     this.gone = 1;
@@ -1092,6 +1104,7 @@ export class DollScene {
     return left < 1;
   }
   reset() {
+    this.night?.stop();
     this.fx.clear();
     this.body.scale.set(1, 1, 1);
     for (const f of this.flying) {
@@ -1566,3 +1579,9 @@ export class DollScene {
     return url;
   }
 }
+
+/* The year that starts that night, also for whoever opens the page after midnight */
+const nextYear = () => {
+  const d = new Date();
+  return d.getFullYear() + (d.getMonth() > 5 ? 1 : 0);
+};

@@ -21,10 +21,10 @@ export const RECORDINGS = {
 };
 const fileOf = (name, take) => new URL(`../sounds/${name}-${take}.mp3`, import.meta.url).href;
 
-const board = { on: true, ctx: null, out: null, noise: null, loaded: {}, last: {} };
+const board = { on: true, ctx: null, end: null, out: null, noise: null, loaded: {}, last: {} };
 
 /* Fading noise: `type` is the filter, `f` where it starts and `rise` how long it takes to build up */
-function noise(dur, vol, f, type = "lowpass", rise = 0) {
+function noise(dur, vol, f, type = "lowpass", rise = 0, to = f * 0.2) {
   const { ctx } = board;
   const n = ctx.currentTime;
   const source = ctx.createBufferSource();
@@ -33,18 +33,19 @@ function noise(dur, vol, f, type = "lowpass", rise = 0) {
   source.buffer = board.noise;
   filter.type = type;
   filter.frequency.setValueAtTime(f, n);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(60, f * 0.2), n + dur);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(60, to), n + dur);
   gain.gain.setValueAtTime(rise ? 0.0001 : vol, n);
   if (rise) gain.gain.linearRampToValueAtTime(vol, n + rise);
-  gain.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+  gain.gain.exponentialRampToValueAtTime(0.0001, Math.max(n + dur, n + rise + 0.05));
   source.connect(filter).connect(gain).connect(board.out);
+  source.loop = true;
   source.start(n, Math.random());
-  source.stop(n + dur);
+  source.stop(n + dur + 0.05);
 }
 /* A tone that goes from `a` to `b` */
-function tone(a, b, dur, vol, wave = "sine") {
+function tone(a, b, dur, vol, wave = "sine", wait = 0) {
   const { ctx } = board;
-  const n = ctx.currentTime;
+  const n = ctx.currentTime + wait;
   const o = ctx.createOscillator();
   const gain = ctx.createGain();
   o.type = wave;
@@ -138,11 +139,110 @@ function master(ctx) {
   return press;
 }
 
+/* The night of the 31st: several recordings at once, slower and deeper than they are, over tones that are felt more than
+   heard. `loud` goes from 0 to 1 */
+const MIXES = {
+  // the count in the sky, one each second
+  beat: (loud) => {
+    tone(130, 50, 0.32, 0.5 * loud);
+    tone(620, 540, 0.12, 0.05 * loud, "triangle");
+  },
+  bell: (loud) => {
+    for (const [f, dur, vol] of [
+      [196, 3.4, 0.16],
+      [392.6, 2.4, 0.1],
+      [470, 1.8, 0.07],
+      [588, 1.4, 0.05],
+      [786, 1, 0.04],
+    ])
+      tone(f, f * 0.998, dur, vol * loud);
+  },
+  // under the whole last minute, a low note that never stops growing
+  drone: (loud) => {
+    const { ctx } = board,
+      n = ctx.currentTime,
+      long = 58;
+    for (const [f, vol, wave] of [
+      [41, 0.2, "sine"],
+      [41.7, 0.2, "sine"],
+      [82.5, 0.07, "triangle"],
+      [165.6, 0.02, "sawtooth"],
+    ]) {
+      const o = ctx.createOscillator(),
+        gain = ctx.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(f, n);
+      o.frequency.exponentialRampToValueAtTime(f * 1.34, n + long);
+      gain.gain.setValueAtTime(vol * 0.08 * loud, n);
+      gain.gain.exponentialRampToValueAtTime(vol * loud, n + long);
+      o.connect(gain).connect(board.out);
+      o.start(n);
+      o.stop(n + long);
+    }
+  },
+  // he grows: the ground gives way
+  grow: (loud) => {
+    recorded("boom", 0.5 * loud, { rate: 0.8, low: 420 });
+    recorded("quake", 0.35 * loud, { rate: 0.9 });
+    tone(72, 26, 1.5, 0.6 * loud);
+  },
+  // everything stops at once, and the light of the town goes into him
+  pull: (loud) => {
+    hush();
+    noise(1.35, 0.3 * loud, 240, "bandpass", 1.2, 1500);
+    tone(5200, 5150, 1.9, 0.008 * loud);
+  },
+  heart: (loud) => {
+    tone(76, 40, 0.28, 0.75 * loud);
+    tone(70, 38, 0.24, 0.5 * loud, "sine", 0.19);
+  },
+  // the blow, in slow motion
+  blast: (loud) => {
+    hush();
+    recorded("boom", 1.1 * loud);
+    recorded("boom", loud, { rate: 0.5 });
+    recorded("quake", 0.9 * loud, { rate: 0.55 });
+    recorded("crack", 0.9 * loud, { rate: 0.7 });
+    tone(92, 24, 2.9, 0.95 * loud);
+    noise(2.9, 0.5 * loud, 520);
+  },
+  // time comes back: the second one, and its echo against the houses
+  again: (loud) => {
+    recorded("quake", 1.1 * loud);
+    recorded("boom", loud);
+    recorded("crack", 0.8 * loud);
+    tone(82, 22, 1.8, 0.9 * loud);
+    for (const [wait, vol] of [
+      [0.55, 0.45],
+      [1.05, 0.3],
+      [1.75, 0.18],
+    ])
+      recorded("boom", vol * loud, { wait, low: 700 });
+  },
+};
+/* A recording made slower (`rate`), muffled (`low`) or later (`wait`). If it isn't here yet, the one made with code */
+function recorded(name, loud, o) {
+  const takes = board.loaded[name];
+  if (takes) record(name, takes, loud, o);
+  else SOUNDS[name]?.();
+}
+/* Cuts whatever was still sounding */
+function hush() {
+  const { ctx, out, end } = board,
+    n = ctx.currentTime;
+  out.gain.setValueAtTime(1, n);
+  out.gain.linearRampToValueAtTime(0.0001, n + 0.06);
+  board.out = ctx.createGain();
+  board.out.connect(end);
+}
+
 function open() {
   if (board.ctx) return;
   const ctx = new AudioContext();
   board.ctx = ctx;
-  board.out = master(ctx);
+  board.end = master(ctx);
+  board.out = ctx.createGain();
+  board.out.connect(board.end);
   board.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const data = board.noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -159,7 +259,7 @@ async function load(name, take) {
   }
 }
 /* A random take, but not the last one played */
-function record(name, takes, loud) {
+function record(name, takes, loud, { rate = 1, wait = 0, low = 0 } = {}) {
   const { ctx } = board;
   const { volume, vary } = RECORDINGS[name];
   const others = takes.filter((t) => t !== board.last[name]);
@@ -168,10 +268,15 @@ function record(name, takes, loud) {
   const source = ctx.createBufferSource();
   const gain = ctx.createGain();
   source.buffer = take;
-  source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
+  source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
   gain.gain.value = loud * volume * (1 - Math.random() * vary);
-  source.connect(gain).connect(board.out);
-  source.start();
+  gain.connect(board.out);
+  if (low) {
+    const filter = ctx.createBiquadFilter();
+    filter.frequency.value = low;
+    source.connect(filter).connect(gain);
+  } else source.connect(gain);
+  source.start(ctx.currentTime + wait);
 }
 
 /* `loud` goes from 0 to 1 */
@@ -180,7 +285,8 @@ export function playSound(name, loud = 1) {
   try {
     open();
     const takes = board.loaded[name];
-    if (takes) record(name, takes, loud);
+    if (MIXES[name]) MIXES[name](loud);
+    else if (takes) record(name, takes, loud);
     else SOUNDS[name]?.();
   } catch {
     /* no sound here */
