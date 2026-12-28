@@ -398,6 +398,7 @@ flowchart LR
     A["Abre la página"] --> P["Pregunta una vez"]
     B["Vuelve a la página, o le vuelve la señal"] --> P
     C["Pone o quita algo"] --> P
+    D["Se enciende la mecha, y otra vez a las doce"] --> P
     P --> Q["Muestra lo nuevo y no pregunta más"]
 ```
 
@@ -409,6 +410,7 @@ flowchart LR
 |---|---|---|
 | Abre un viejo y se queda lo que quiera | 3 | 44 |
 | Cada vez que vuelve | 1 | 22 |
+| Se queda para la quema | 2 más | 44 más |
 | Abre la portada | 1 | 0 |
 
 Son la página, la hora y la pregunta. Con mala señal la hora puede pedirse hasta 4 veces. Cada pregunta lee una fila por aporte y dos más, así que en viejos con más de unos 50 aportes se acaban primero las filas.
