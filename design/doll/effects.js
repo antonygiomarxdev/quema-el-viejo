@@ -33,7 +33,7 @@ export class Effects {
     this.pilot = { p: at(0, 0, 0), k: 0 }; // a light that stays on when nothing is going off: the fuse, or what is inside him
     this.mute = false; // catching up with a show that already started: time goes by, and nothing is drawn
     this.floor = o.floor ?? 0.01;
-    this.n = 4200;
+    this.n = 6000;
     const { n } = this,
       g = new THREE.BufferGeometry();
     this.p = new Float32Array(n * 3);

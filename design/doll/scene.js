@@ -875,6 +875,7 @@ export class DollScene {
     this.fx.dots.material.uniforms.e.value = h * dpr * (this.burned ? 0.06 : 0.045);
   }
   place(k) {
+    if (this.shot) return this.shot(this.cam);
     const t = Math.tan((this.cam.fov * Math.PI) / 360) * 2,
       to = this.frame;
     // `foot` is how much room is left below the base, in any shape of screen. Without it, the center is `y`
@@ -1223,6 +1224,7 @@ export class DollScene {
       this.slow -= dt;
       dt *= this.slow > 0.3 ? 0.22 : mix(1, 0.22, Math.max(0, this.slow) / 0.3);
     }
+    dt *= this.tempo ?? 1;
     this.t += dt;
     const t = this.t,
       c = this.reduced ? 0 : 1;
@@ -1288,6 +1290,11 @@ export class DollScene {
           });
           q.o.removeFromParent();
         };
+      if (q.act) {
+        if (q.act(q, dt)) return true;
+        free();
+        return false;
+      }
       if (q.kind === "piece") {
         if (this.tumble(q, dt)) return true;
         free();
@@ -1337,8 +1344,9 @@ export class DollScene {
     this.n = ((this.n || 0) + 1) % (this.shadowEach || 3);
     // breathing barely moves the shadow, so an old one still fits. When he turns or makes a gesture, an old one lands
     // on the wrong place and the edges flicker
-    this.r.shadowMap.needsUpdate = !this.n || !this.live || this.swift;
-    this.r.render(this.s, this.cam);
+    this.r.shadowMap.needsUpdate = this.rest ? !this.n : !this.n || !this.live || this.swift;
+    if (this.frozen) this.frozen();
+    else this.r.render(this.s, this.cam);
     if (this.shown) return;
     this.shown = true;
     this.onShown?.();

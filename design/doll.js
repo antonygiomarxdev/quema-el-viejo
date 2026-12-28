@@ -5,4 +5,4 @@ export { FUSE, OPENING, programOf } from "./doll/program.js";
 export { DollScene, FULL, isSideways, LIGHTS } from "./doll/scene.js";
 export { CLOTH_COLORS, CLOTH_NAMES, DYES } from "./doll/shapes.js";
 export { isSoundAwake, isSoundOn, playSound, setSound, wakeSound } from "./doll/sound.js";
-export { MOST_WISHES, WISH, Wishes, wishSpot } from "./doll/wishes.js";
+export { MOST_WISHES, Wishes } from "./doll/wishes.js";
