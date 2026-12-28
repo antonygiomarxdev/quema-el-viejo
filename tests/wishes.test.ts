@@ -42,6 +42,17 @@ it("the ones he already had are up there, and each new one rises to its place", 
   expect(shown(wishes)).toBe(3);
 });
 
+it("draws nobody twice while the next ones wait for their turn", () => {
+  const wishes = new Wishes(makeScene());
+  wishes.show(upTo(3));
+  run(wishes, 0.1);
+  wishes.show(upTo(7));
+  wishes.step(1 / 60);
+  const { instanceCount } = wishes.papers.geometry;
+  const drawn = Array.from({ length: instanceCount }, (_, i) => wishes.a.spot.getW(i)).filter((size) => size > 0);
+  expect(drawn.length).toBe(shown(wishes));
+});
+
 it("a wish always looks the same, whoever opens the page", () => {
   const look = (names: number[]) => {
     const wishes = new Wishes(makeScene());
