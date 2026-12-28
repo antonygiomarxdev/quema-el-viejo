@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { type CreatedViejo, LIMITS } from "../../../contract";
 import { failure, json, readBody } from "../../../server/http";
+import { buildUrl, viewUrl } from "../../../server/links";
 import { cleanText } from "../../../server/text";
 import { createViejo } from "../../../server/viejos";
 
@@ -16,7 +17,11 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (phrase === null) return failure(400, `La frase puede tener hasta ${LIMITS.phrase} letras.`);
 
   const { id, buildKey, ownerCode } = await createViejo(name, phrase || null);
-  const viewUrl = new URL(`/v/${id}`, url).href;
-  const created: CreatedViejo = { id, viewUrl, buildUrl: `${viewUrl}#build=${buildKey}`, ownerCode };
+  const created: CreatedViejo = {
+    id,
+    viewUrl: viewUrl(url, id),
+    buildUrl: buildUrl(url, id, buildKey),
+    ownerCode,
+  };
   return json(created, { status: 201 });
 };

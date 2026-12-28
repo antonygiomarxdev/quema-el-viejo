@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { NICARAGUA_MIDNIGHT, type Viejo } from "../contract";
+import { type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../contract";
+import { failure } from "./http";
 import { createKey, hashKey, isKey } from "./keys";
 
 /** Saves a new viejo. The keys leave here only once: the database keeps their SHA-256. */
@@ -15,11 +16,63 @@ export async function createViejo(name: string, phrase: string | null) {
   return { id, buildKey, ownerCode };
 }
 
+/** Server time rules: a phone clock can't open the messages early or keep the viejo open late. */
+export const hasBurned = (burnsAt: number) => Date.now() >= burnsAt;
+
+type ContributionRow = { [Field in keyof Contribution]-?: Contribution[Field] | null } & { hasMessage: number };
+
 /** What anyone with the view link can see. It never includes the keys. */
 export async function findViejo(id: unknown): Promise<Viejo | null> {
   if (!isKey(id)) return null;
-  const row = await env.DB.prepare("SELECT id, name, phrase, burns_at AS burnsAt FROM viejos WHERE id = ?")
-    .bind(id)
-    .first<Omit<Viejo, "contributions">>();
-  return row && { ...row, contributions: [] };
+  const [viejos, contributions] = await env.DB.batch([
+    env.DB.prepare("SELECT id, name, phrase, burns_at AS burnsAt FROM viejos WHERE id = ?").bind(id),
+    // Before midnight, the text of a message never even leaves the database
+    env.DB.prepare(
+      `SELECT n, author, part, piece, color, text, message IS NOT NULL AS hasMessage,
+              CASE WHEN ? >= burns_at THEN message END AS message
+       FROM contributions JOIN viejos ON viejos.id = viejo_id WHERE viejo_id = ? ORDER BY n`,
+    ).bind(Date.now(), id),
+  ]);
+  const viejo = viejos?.results[0] as Omit<Viejo, "contributions"> | undefined;
+  if (!viejo) return null;
+  const rows = (contributions?.results ?? []) as ContributionRow[];
+  return {
+    ...viejo,
+    contributions: rows.map(({ hasMessage, message, color, text, ...row }) => ({
+      ...(row as Contribution),
+      ...(color && { color }),
+      ...(text && { text }),
+      ...(hasMessage && { message }),
+    })),
+  };
 }
+
+/** The viejo that the key in the header opens, or the error response. `kind` says which of the two keys is needed. */
+export async function openWith(kind: "build_key" | "owner_code", id: unknown, request: Request) {
+  const key = request.headers.get("authorization")?.replace(/^Bearer /, "");
+  const row =
+    isKey(id) &&
+    (await env.DB.prepare(`SELECT id, burns_at AS burnsAt, ${kind}_hash AS hash FROM viejos WHERE id = ?`)
+      .bind(id)
+      .first<{ id: string; burnsAt: number; hash: string }>());
+  if (!row) return failure(404, "Este viejo no existe, o ya lo borraron.");
+  if (isKey(key) && (await hashKey(key)) === row.hash) return { id: row.id, burnsAt: row.burnsAt };
+  return failure(
+    403,
+    kind === "build_key"
+      ? "Este link ya no sirve para armar. Pedí que te manden el nuevo."
+      : "Ese no es el código privado de este viejo.",
+  );
+}
+
+/** Replaces the build link: the previous one stops working. */
+export async function renewBuildKey(id: string): Promise<string> {
+  const buildKey = createKey();
+  await env.DB.prepare("UPDATE viejos SET build_key_hash = ? WHERE id = ?")
+    .bind(await hashKey(buildKey), id)
+    .run();
+  return buildKey;
+}
+
+/** Deletes the viejo with all its contributions. */
+export const deleteViejo = (id: string) => env.DB.prepare("DELETE FROM viejos WHERE id = ?").bind(id).run();
