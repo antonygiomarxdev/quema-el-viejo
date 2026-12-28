@@ -12,10 +12,10 @@ import { mapSvg } from "../map/mapSvg";
 
 const REPO = "https://github.com/antonygiomarxdev/quema-el-viejo";
 const NOTES = [
-  ["Las deudas del súper", "Tía Nubia"],
-  ["La clase de mate", "Kevin, el primo"],
-  ["El dolor de rodilla", "La abuela"],
-  ["El ex", "Anónimo de la cuadra"],
+  ["Salud y trabajo para todos", "Tía Nubia"],
+  ["Pasar mate a la primera", "Kevin, el primo"],
+  ["Que ya no me duela la rodilla", "La abuela"],
+  ["Que vuelva el ex. No, mentira", "Anónimo de la cuadra"],
 ];
 ---
 
@@ -45,7 +45,7 @@ const NOTES = [
         <li>
           <Photo name="powder" alt="El viejo rodeado de pólvora, con una carga cerrada al cuello" />
           <h3>Metele pólvora</h3>
-          <p>Pasás el link y cada quien mete la suya, con lo que quiere dejar atrás.</p>
+          <p>Pasás el link y cada quien mete la suya, con su deseo para el año nuevo.</p>
         </li>
         <li>
           <Photo name="burn" alt="El viejo reventando, con su ropa y la paja en el aire" />
@@ -58,10 +58,10 @@ const NOTES = [
     <section class="landing-section">
       <h2>Un viejo se arma entre varios</h2>
       <p>
-        Los primos, los vecinos, la abuela. Cada quien mete su parte y escribe qué se va con el viejo. Nadie lo lee
-        hasta las doce. También podés hacerlo solo, para vos.
+        Los primos, los vecinos, la abuela. Cada quien mete su parte y deja su deseo para el año nuevo en una
+        cartita. Se abren todas a las doce. También podés hacerlo solo, para vos.
       </p>
-      <ul class="notes" aria-label="Mensajes de ejemplo">
+      <ul class="notes" aria-label="Deseos de ejemplo">
         {NOTES.map(([what, who]) => <li>{what}<small>{who}</small></li>)}
       </ul>
     </section>
