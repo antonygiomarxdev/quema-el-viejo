@@ -1,0 +1,11 @@
+# For the pages that are saved as files. src/middleware.ts does it for the ones the server makes.
+# Every page shares the storage of the browser, where the keys are, so in none of them runs code from elsewhere.
+/*
+  Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+
+# Nobody can put this one inside another page and have a moderator tap without knowing
+/moderate/*
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow

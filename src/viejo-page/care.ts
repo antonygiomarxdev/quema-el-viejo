@@ -1,9 +1,10 @@
 import places from "../../fixtures/map.json";
 import { el } from "../el";
-import { deleteViejo, getPlace, Refused, renewBuildLink, setPlace } from "./api";
+import { getPlace, Refused, renewBuildLink, setPlace } from "./api";
 import { type App, privateLink, type View, viewLink } from "./app";
 import { copyButton } from "./copyLink";
-import { buildKeyIn, forgetKeys, ownerCodeIn } from "./keys";
+import { eraseButton } from "./eraseButton";
+import { buildKeyIn, ownerCodeIn } from "./keys";
 
 /** What only the owner can do: join the map, replace the build link and delete the viejo. */
 export function mountCare(root: HTMLElement, app: App): View & { enter(text: string): void } {
@@ -121,22 +122,6 @@ export function mountCare(root: HTMLElement, app: App): View & { enter(text: str
       }),
     );
 
-    const erase = el("button", { type: "button", class: "secondary" }, "Borrar el viejo");
-    let sure = false;
-    erase.addEventListener("click", () => {
-      if (!sure) {
-        sure = true;
-        erase.textContent = "Tocá otra vez para borrarlo";
-        return;
-      }
-      attempt(async () => {
-        await deleteViejo(id, owner);
-        forgetKeys(id);
-        location.assign("/");
-        return undefined;
-      });
-    });
-
     /** Each option says what it is for before the button, so nobody has to press it to find out. */
     const option = (why: string, action: HTMLElement) =>
       el("div", { class: "option" }, el("p", { class: "hint" }, why), action);
@@ -161,7 +146,7 @@ export function mountCare(root: HTMLElement, app: App): View & { enter(text: str
           ),
         ),
         option("Si el link de invitar le llegó a quien no debía. El de antes deja de servir.", renew),
-        option("Se borra para todos y no se puede recuperar.", erase),
+        option("Se borra para todos y no se puede recuperar.", eraseButton(id, owner, explain)),
       ),
       status,
     ];

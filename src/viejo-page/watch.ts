@@ -14,10 +14,10 @@ export function watchViejo(id: string, onChange: (viejo: Viejo) => void) {
   let turn = 0;
   let answeredAt = Number.NEGATIVE_INFINITY;
 
-  const ask = async (cache: RequestCache = "default") => {
+  const ask = async () => {
     const mine = ++turn;
     try {
-      const response = await fetch(`/api/viejos/${id}`, { cache, signal: AbortSignal.timeout(TOO_LATE) });
+      const response = await fetch(`/api/viejos/${id}`, { signal: AbortSignal.timeout(TOO_LATE) });
       if (response.status === 404) return stop();
       if (response.status === 410) {
         // Hidden by a moderator: the page that comes back says so, and nothing of him stays on the screen
@@ -47,8 +47,8 @@ export function watchViejo(id: string, onChange: (viejo: Viejo) => void) {
   document.addEventListener("visibilitychange", comeBack);
   addEventListener("online", comeBack);
   /**
-   * `opened` resolves once the first request ends, well or badly. `refresh` asks right away, skipping the browser
-   * cache, and works even after `stop`, which ends the rest.
+   * `opened` resolves once the first request ends, well or badly. `refresh` asks right away, and works even after
+   * `stop`, which ends the rest.
    */
-  return { opened: ask(), refresh: () => ask("reload"), stop };
+  return { opened: ask(), refresh: ask, stop };
 }

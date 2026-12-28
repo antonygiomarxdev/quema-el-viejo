@@ -62,7 +62,7 @@ describe("viewing a viejo", () => {
     const same = await look(tag);
     expect(same.status).toBe(304);
     expect(await same.text()).toBe("");
-    expect(same.headers.get("cache-control")).toBe("public, max-age=5");
+    expect(same.headers.get("cache-control")).toBe("no-cache");
     await send("POST", `/api/viejos/${id}/contributions`, { author: "Ana", part: "hair", piece: "mustache" }, buildKey);
     const changed = await look(tag);
     expect(changed.status).toBe(200);
