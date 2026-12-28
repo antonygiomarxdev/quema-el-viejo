@@ -1,4 +1,5 @@
 // The keys of a viejo: the id in the view link, the one in the build link and the owner code.
+// The phone of a moderator makes its own key with this too.
 
 // No 0, O, I or l, which are easy to mix up when copying by hand
 const LETTERS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";

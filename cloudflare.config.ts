@@ -24,6 +24,7 @@ export default defineConfig({
       // mobile carrier, can share a single address.
       CREATE_LIMIT: bindings.rateLimit({ namespace: "2612311", simple: { limit: 30, period: 60 } }),
       BUILD_LIMIT: bindings.rateLimit({ namespace: "2612312", simple: { limit: 120, period: 60 } }),
+      REPORT_LIMIT: bindings.rateLimit({ namespace: "2612313", simple: { limit: 20, period: 60 } }),
     },
   },
 });

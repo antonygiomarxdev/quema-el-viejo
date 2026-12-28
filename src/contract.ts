@@ -54,6 +54,26 @@ export interface CreatedViejo {
   ownerCode: string;
 }
 
+/** Why someone reports a viejo. */
+export const REPORT_REASONS = ["insult", "person", "sexual", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** What a moderator reads to decide: everything people wrote on a viejo, and why it was reported. */
+export interface ReportedViejo {
+  id: string;
+  name: string;
+  phrase: string | null;
+  sign: string | null;
+  authors: string[];
+  /** The wishes, only once midnight has opened them. */
+  wishes: string[];
+  /** How many times each reason came in. */
+  reasons: Partial<Record<ReportReason, number>>;
+  /** The last report, in milliseconds. Null when nobody reported it. */
+  reportedAt: number | null;
+  hidden: boolean;
+}
+
 export interface MapPoint {
   id: number;
   name: string;
