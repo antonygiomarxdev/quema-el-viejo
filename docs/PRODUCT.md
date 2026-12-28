@@ -6,7 +6,7 @@ Status: Draft
 
 Quemá el Viejo es una página web para armar un viejo, solo o en grupo, y verlo reventar a la medianoche del 31 de diciembre en Nicaragua. Es para familias y amigos que quieren quemarlo juntos aunque estén lejos. Las reglas que más importan: todos ven la explosión en el mismo instante, nadie necesita cuenta, y lo que se escribe solo se ve con el link.
 
-Last change: 2026-12-27, con los deseos para el año nuevo
+Last change: 2026-12-28, con la forma de reportar y ocultar un viejo
 
 Decisiones que faltan pasar a su documento: [DECISIONS.md](DECISIONS.md). Palabras del proyecto: [GLOSSARY.md](GLOSSARY.md).
 
@@ -50,7 +50,7 @@ flowchart LR
 | UC-4 | Verlo reventar | A medianoche explota en todos los teléfonos, más grande con más pólvora, y se abren los deseos. Antes de esa hora nadie los puede leer, ni quien creó el viejo. |
 | UC-5 | Llegar tarde | Quien entra a media quema la ve desde ahí; después ve las cenizas y puede repetirla. |
 | UC-6 | Ver el mapa | Cualquiera ve la pólvora de cada departamento, y a medianoche revientan todos. Al tocar un departamento se ven los muñecos de quienes aceptaron salir, sin nombres, cartel, textos ni links. |
-| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera puede reportarlo, con su frase, su cartel y sus deseos, y uno reportado se puede ocultar. |
+| UC-7 | Cuidar el viejo | Quien lo creó quita piezas, cambia el link de armar o lo borra. Cualquiera con el link puede reportarlo en dos toques, sin que se guarde quién avisó. Un reporte no oculta nada por sí solo: lo decide quien mantiene el proyecto, o alguien a quien le dio permiso, que lo oculta con su frase, su cartel y sus deseos, y lo puede volver a mostrar. Queda anotado quién lo decidió y cuándo. Mientras está oculto nadie lo ve, y quien lo creó solo puede borrarlo. |
 
 ## 6. Alcance
 

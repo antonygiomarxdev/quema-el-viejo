@@ -24,11 +24,13 @@ export const isFuseLit = (burnsAt: number) => hasBurned(burnsAt - LAST_MINUTE);
 
 type ContributionRow = { [Field in keyof Contribution]-?: Contribution[Field] | null } & { hasMessage: number };
 
-/** What anyone with the view link can see. It never includes the keys. */
+/** What anyone with the view link can see. It never includes the keys, and a hidden viejo is not there at all. */
 export async function findViejo(id: unknown): Promise<Viejo | null> {
   if (!isKey(id)) return null;
   const [viejos, contributions] = await env.DB.batch([
-    env.DB.prepare("SELECT id, name, phrase, burns_at AS burnsAt FROM viejos WHERE id = ?").bind(id),
+    env.DB.prepare("SELECT id, name, phrase, burns_at AS burnsAt FROM viejos WHERE id = ? AND hidden_at IS NULL").bind(
+      id,
+    ),
     // Before midnight, the words of a wish never even leave the database. This CASE is the only place that decides it
     env.DB.prepare(
       `SELECT n, author, part, piece, color, text, message IS NOT NULL AS hasMessage,
@@ -50,15 +52,40 @@ export async function findViejo(id: unknown): Promise<Viejo | null> {
   };
 }
 
-/** The viejo that the key in the header opens, or the error response. `kind` says which of the two keys is needed. */
-export async function openWith(kind: "build_key" | "owner_code", id: unknown, request: Request) {
-  const key = request.headers.get("authorization")?.replace(/^Bearer /, "");
+/** Whether a moderator took it out of sight. */
+export const isHidden = async (id: unknown) =>
+  isKey(id) &&
+  (await env.DB.prepare("SELECT 1 FROM viejos WHERE id = ? AND hidden_at IS NOT NULL").bind(id).first()) !== null;
+
+const hidden = () => failure(410, "Este viejo no está a la vista.");
+const missing = () => failure(404, "Este viejo no existe, o ya lo borraron.");
+
+/** The error response for a viejo that can't be seen. 410 tells the open pages to stop showing it. */
+export const whyNotSeen = async (id: unknown) => ((await isHidden(id)) ? hidden() : missing());
+
+/** The key that comes in the header, which may not be a key at all. */
+export const keyIn = (request: Request) => request.headers.get("authorization")?.replace(/^Bearer /, "");
+
+/**
+ * The viejo that the key in the header opens, or the error response. `kind` says which of the two keys is needed.
+ * A hidden one stays closed, even to its owner, unless `evenHidden`.
+ */
+export async function openWith(
+  kind: "build_key" | "owner_code",
+  id: unknown,
+  request: Request,
+  { evenHidden = false } = {},
+) {
+  const key = keyIn(request);
   const row =
     isKey(id) &&
-    (await env.DB.prepare(`SELECT id, burns_at AS burnsAt, ${kind}_hash AS hash FROM viejos WHERE id = ?`)
+    (await env.DB.prepare(
+      `SELECT id, burns_at AS burnsAt, hidden_at AS hiddenAt, ${kind}_hash AS hash FROM viejos WHERE id = ?`,
+    )
       .bind(id)
-      .first<{ id: string; burnsAt: number; hash: string }>());
-  if (!row) return failure(404, "Este viejo no existe, o ya lo borraron.");
+      .first<{ id: string; burnsAt: number; hiddenAt: number | null; hash: string }>());
+  if (!row) return missing();
+  if (row.hiddenAt !== null && !evenHidden) return hidden();
   if (isKey(key) && (await hashKey(key)) === row.hash) return { id: row.id, burnsAt: row.burnsAt };
   return failure(
     403,
