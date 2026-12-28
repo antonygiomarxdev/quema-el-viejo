@@ -974,6 +974,7 @@ export class DollScene {
     this.body.scale.set(1, 1, 1);
     this.launch();
     for (const q of this.flying) q.t = 60;
+    for (const gift of this.powder) gift.visible = false;
     this.setLight("day");
     this.look({ wide: 4.75, foot: 0.2 });
     this.place(1);
