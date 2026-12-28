@@ -7,12 +7,17 @@ import type { Doll } from "../../viejo";
  * (x, y, width, height), as 16-bit numbers. Then, for each layer, one byte per pixel with its color, and another with
  * how close it is: 0 is nothing, 1 only shows over the background, and up to 255 the higher one covers the other.
  * That is all it takes to dress him in any order, and a new piece fits without touching this.
+ *
+ * The skies are simpler, because everything goes over them: from the first pixel of the picture, one byte with its color.
  */
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
 /** How much gunpowder fits around him: the spots in design/doll/scene.js. */
 export const SPOTS = 16;
+/** How many wishes each sky has. The picture takes the fullest one that he already reached. */
+export const SKIES = [0, 1, 2, 3, 4, 5, 6, 8, 11, 15, 22, 35, 60, 110];
+export const skyOf = ({ wishes = 0 }: Doll) => SKIES.findLast((count) => count <= wishes) ?? 0;
 
 /** The files that a doll needs. For gunpowder, `spots` says which of the places around him it fills. */
 export function layersOf(doll: Doll): { file: string; spots?: number[] }[] {
@@ -38,7 +43,7 @@ export function layersOf(doll: Doll): { file: string; spots?: number[] }[] {
 }
 
 /** Lays the layers of a file over the picture. Whatever is closer stays on top. */
-export function lay(pixels: Uint8Array, near: Uint8Array, file: ArrayBuffer, spots?: number[], first = false) {
+export function lay(pixels: Uint8Array, near: Uint8Array, file: ArrayBuffer, spots?: number[]) {
   const head = new Uint16Array(file, 0, 1 + 4 * (new Uint16Array(file, 0, 1)[0] ?? 0));
   const bytes = new Uint8Array(file);
   let at = head.byteLength;
@@ -46,26 +51,17 @@ export function lay(pixels: Uint8Array, near: Uint8Array, file: ArrayBuffer, spo
     const [x, y, w, h] = head.subarray(1 + i * 4, 5 + i * 4) as unknown as [number, number, number, number];
     const size = w * h;
     if (!spots || spots.includes(i))
-      if (first)
-        // The background goes first, over nothing, so there is nothing to compare
-        for (let row = 0; row < h; row++) {
-          const from = at + row * w;
-          const to = (y + row) * WIDTH + x;
-          pixels.set(bytes.subarray(from, from + w), to);
-          near.set(bytes.subarray(from + size, from + size + w), to);
-        }
-      else
-        for (let row = 0; row < h; row++) {
-          let from = at + row * w;
-          let to = (y + row) * WIDTH + x;
-          for (const end = from + w; from < end; from++, to++) {
-            const close = bytes[from + size] as number;
-            if (close && close >= (near[to] as number)) {
-              near[to] = close;
-              pixels[to] = bytes[from] as number;
-            }
+      for (let row = 0; row < h; row++) {
+        let from = at + row * w;
+        let to = (y + row) * WIDTH + x;
+        for (const end = from + w; from < end; from++, to++) {
+          const close = bytes[from + size] as number;
+          if (close && close >= (near[to] as number)) {
+            near[to] = close;
+            pixels[to] = bytes[from] as number;
           }
         }
+      }
     at += size * 2;
   }
 }

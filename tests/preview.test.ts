@@ -5,6 +5,7 @@ import { type Viejo, WEARABLE_PARTS } from "../src/contract";
 import { HERO_DOLL } from "../src/landing/dolls";
 import { drawCard } from "../src/server/card";
 import card from "../src/server/card/card.json";
+import { SKIES } from "../src/server/card/layers";
 import { setSign } from "../src/server/card/sign";
 import { describe as describeViejo } from "../src/server/preview";
 import { BARE_DOLL } from "../src/viejo";
@@ -101,6 +102,22 @@ describe("drawing the picture", () => {
       expect(x, `${layer}`).toBeGreaterThanOrEqual((1200 - 630) / 2);
       expect(x + width, `${layer}`).toBeLessThanOrEqual((1200 + 630) / 2);
     }
+  });
+
+  it("lights up a lantern for each of the first wishes, and more as they arrive", async () => {
+    const withWishes = (wishes: number) => drawCard({ ...HERO_DOLL, wishes }, load);
+    const all = new Set<string>();
+    for (const count of SKIES) {
+      expect(await load(`sky-${count}`), `${count}`).not.toBeNull();
+      all.add(Buffer.from(await withWishes(count)).toString("base64"));
+    }
+    expect(all.size).toBe(SKIES.length);
+    expect(SKIES.slice(0, 7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(await withWishes(500)).toEqual(await withWishes(SKIES.at(-1) as number));
+  });
+
+  it("weighs little enough for a chat, however many wishes there are", async () => {
+    for (const wishes of SKIES) expect((await drawCard({ ...HERO_DOLL, wishes }, load)).length).toBeLessThan(300_000);
   });
 
   it("goes out without a piece that has no layer yet", async () => {
