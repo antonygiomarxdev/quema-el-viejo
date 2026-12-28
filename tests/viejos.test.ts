@@ -1,26 +1,11 @@
-import { createTestServer } from "@cloudflare/test-server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type CreatedViejo, LIMITS, NICARAGUA_MIDNIGHT, type Viejo } from "../src/contract";
 import { createKey, isKey } from "../src/server/keys";
 import { cleanText } from "../src/server/text";
+import { useServer } from "./helpers";
 
-const server = createTestServer({ workers: [{ projectDir: "./" }] });
-const worker = () => server.getWorker("quema-el-viejo");
-
-beforeAll(async () => {
-  await server.listen();
-  await worker().applyD1Migrations("DB");
-});
-
-afterAll(() => server.close());
-
-const post = (body: unknown, headers: Record<string, string> = { "Content-Type": "application/json" }) =>
-  server.fetch("/api/viejos", {
-    method: "POST",
-    headers,
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-const create = async (body: unknown) => (await (await post(body)).json()) as CreatedViejo;
+const { server, send, db, create } = useServer();
+const post = (body: unknown) => send("POST", "/api/viejos", body);
 const SCRIPT = `"><script>alert(1)</script>`;
 
 describe("creating a viejo", () => {
@@ -37,11 +22,10 @@ describe("creating a viejo", () => {
   });
 
   it("stores no key that could change it", async () => {
-    const { id, buildUrl, ownerCode } = await create({ name: "Don Chepe" });
-    const { DB } = await worker().getEnv<{ DB: D1Database }>();
-    const row = JSON.stringify(await DB.prepare("SELECT * FROM viejos WHERE id = ?").bind(id).first());
+    const { id, buildKey, ownerCode } = await create();
+    const row = JSON.stringify(await (await db()).prepare("SELECT * FROM viejos WHERE id = ?").bind(id).first());
     expect(row).toContain(id);
-    expect(row).not.toContain(buildUrl.split("#build=")[1]);
+    expect(row).not.toContain(buildKey);
     expect(row).not.toContain(ownerCode);
   });
 
@@ -60,7 +44,12 @@ describe("creating a viejo", () => {
   });
 
   it("rejects forms from other sites and huge bodies", async () => {
-    expect((await post('{"name":"Don Chepe"}', { "Content-Type": "text/plain" })).status).toBe(415);
+    const form = await server.fetch("/api/viejos", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: '{"name":"Don Chepe"}',
+    });
+    expect(form.status).toBe(415);
     expect((await post({ name: "a".repeat(5000) })).status).toBe(413);
   });
 });

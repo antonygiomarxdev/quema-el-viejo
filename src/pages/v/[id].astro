@@ -19,7 +19,7 @@ else Astro.response.status = 404;
         <h1>{viejo.name}</h1>
         {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
       </header>
-      <div id="doll" data-contributions={JSON.stringify(viejo.contributions)}></div>
+      <div id="doll" data-viejo={viejo.id} data-contributions={JSON.stringify(viejo.contributions)}></div>
       <footer>
         <Countdown />
         <p class="hint">Se quema a la medianoche de Nicaragua.</p>

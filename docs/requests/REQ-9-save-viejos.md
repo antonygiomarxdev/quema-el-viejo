@@ -29,11 +29,16 @@ Hasta hoy la base solo tenía los lugares del mapa.
 Aceptada el 27 de diciembre de 2026, por el camino corto. Qué hace cada parte está en [PRODUCT](../PRODUCT.md), en los casos UC-1, UC-2, UC-3 y UC-7, y cómo se usa, en el [contrato](../contract.md):
 
 Short path: migrations/0002_viejos.sql
+Short path: migrations/0003_contributions.sql
 Short path: src/middleware.ts
 Short path: src/openDoll.ts
+Short path: src/server/catalog.ts
+Short path: src/server/contributions.ts
 Short path: src/server/http.ts
 Short path: src/server/keys.ts
+Short path: src/server/links.ts
 Short path: src/server/text.ts
 Short path: src/server/viejos.ts
 Short path: src/viejo-page/main.ts
 Short path: src/viejo-page/viejo.css
+Short path: src/viejo-page/watch.ts

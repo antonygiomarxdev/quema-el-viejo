@@ -31,9 +31,9 @@ El viejo es una figura en 3D, y cada pieza es una función en `PIECES`, dentro d
 | `shirt` | Camisa | Una | Sí |
 | `pants` | Pantalón | Una | Sí |
 | `shoes` | Zapatos | Una | |
-| `props` | Accesorios | Varias | |
+| `props` | Accesorios | Varias, sin repetir | |
 | `sign` | El cartel, con hasta 34 letras | Uno | |
-| `gunpowder` | Pólvora, de las que hay en `POWDER` | Sin límite; a la vista caben 16 | |
+| `gunpowder` | Pólvora, de las que hay en `POWDER` | La que quieran; a la vista caben 16 | |
 
 - El nombre de la pieza va en inglés y pegado, como `strawHat`. El que lee la gente va en español, de hasta 16 letras.
 - Se arma con las formas y el acabado de `design/doll/shapes.js`. No carga modelos, fotos ni nada de otros sitios.
@@ -79,7 +79,7 @@ export interface Contribution {
   piece: string; // nombre de la pieza; en el cartel, "sign"
   color?: string; // solo en sombrero, camisa y pantalón
   text?: string; // solo en el cartel, hasta 34 letras
-  message?: string | null; // solo con pólvora, hasta 60 letras
+  message?: string | null; // solo con pólvora, hasta 60 letras; no viene si no hay
 }
 
 export interface Viejo {
@@ -102,7 +102,7 @@ export interface MapFigure {
 }
 ```
 
-`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado.
+`message` llega en `null` hasta que pasa `burnsAt`: el servidor no manda el texto antes, y así nadie lo lee mirando la respuesta. En su lugar, la página dice que hay un mensaje guardado. Si la pólvora no lleva mensaje, el campo no viene.
 
 El cartel no es la frase. El cartel lo lleva puesto el viejo y lo aporta una persona; la frase la escribe quien crea el viejo. En el mapa no sale ninguno de los dos.
 
@@ -185,26 +185,38 @@ erDiagram
         text build_key_hash "SHA-256 de la llave de armar"
         text owner_code_hash "SHA-256 del código privado"
     }
+    contributions {
+        integer n PK "no se repite nunca"
+        text viejo_id FK
+        text author "hasta 20 letras"
+        text part "la parte del viejo"
+        text piece "la pieza o la pólvora"
+        text color "solo en sombrero, camisa y pantalón"
+        text text "solo en el cartel"
+        text message "solo con pólvora, cerrado hasta la medianoche"
+    }
+    viejos ||--o{ contributions : "es la suma de"
 ```
 
 ## Rutas
 
-Ya existen `GET /v/:id`, `POST /api/viejos`, `GET /api/viejos/:id`, `GET /api/map` y `GET /api/health`. Las demás son lo acordado para quien las construya.
+Ya existen todas menos `GET /api/map/:id` y `GET /api/time`, que son lo acordado para quien las construya.
 
 | Ruta | Qué hace | Caché |
 |---|---|---|
 | `GET /v/:id` | Página del viejo | 60 s |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
 | `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
-| `POST /api/viejos/:id/contributions` | Agrega pieza o pólvora, con su mensaje; responde 409 si esa parte ya está puesta | No |
-| `DELETE /api/viejos/:id/contributions/:n` | Quien lo creó quita una pieza | No |
-| `DELETE /api/viejos/:id` | Borra el viejo con el código privado | No |
+| `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora con su mensaje. Responde 409 si esa parte ya está puesta o si el viejo ya se quemó | No |
+| `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
+| `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
+| `DELETE /api/viejos/:id` | Con el código privado, borra el viejo y todos sus aportes | No |
 | `GET /api/map` | Responde una lista de `MapPoint` | 30 s |
 | `GET /api/map/:id` | Responde una lista de `MapFigure`: solo los muñecos, sin cartel, de quienes aceptaron salir en ese lugar | 60 s |
 | `GET /api/health` | Dice si el servidor está vivo | No |
 | `GET /api/time` | Hora del servidor, en milisegundos | Nunca |
 
-Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
+Un viejo recibe hasta 500 aportes, para que nadie lo tumbe. Cuando algo falla, la respuesta es `{ "error": "..." }`, con el texto que va a leer la gente.
 
 ## Armar entre varios
 
