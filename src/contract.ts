@@ -74,6 +74,23 @@ export interface ReportedViejo {
   hidden: boolean;
 }
 
+/** What a moderator did with a viejo: hide him, or leave him in sight. */
+export interface Decision {
+  /** The name of the viejo. */
+  viejo: string;
+  hidden: boolean;
+  /** The name of the phone that did it, as it was written down when it got permission. */
+  moderator: string;
+  /** In milliseconds. */
+  at: number;
+}
+
+export interface Moderation {
+  viejos: ReportedViejo[];
+  /** The latest first. */
+  decisions: Decision[];
+}
+
 export interface MapPoint {
   id: number;
   name: string;

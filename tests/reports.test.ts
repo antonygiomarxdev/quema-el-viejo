@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { MapPoint, ReportedViejo } from "../src/contract";
+import type { Decision, MapPoint, Moderation } from "../src/contract";
 import { createKey, hashKey } from "../src/server/keys";
 import { useServer } from "./helpers";
 
@@ -21,7 +21,9 @@ const report = (id: string, reason: unknown = "insult", ip?: string) =>
   send("POST", `/api/viejos/${id}/reports`, { reason }, undefined, ip);
 const decide = (id: string, hidden: unknown, key: string | undefined = moderator) =>
   send("PUT", `/api/moderation/${id}`, { hidden }, key);
-const list = async () => (await (await send("GET", "/api/moderation", undefined, moderator)).json()) as ReportedViejo[];
+const moderation = async () =>
+  (await (await send("GET", "/api/moderation", undefined, moderator)).json()) as Moderation;
+const list = async () => (await moderation()).viejos;
 const entry = async ({ id }: Built) => (await list()).find((viejo) => viejo.id === id);
 const add = ({ id, buildKey }: Built, contribution: object) =>
   send("POST", `/api/viejos/${id}/contributions`, { author: "Juan", ...contribution }, buildKey);
@@ -80,6 +82,78 @@ describe("deciding", () => {
     expect((await server.fetch(`/v/${viejo.id}`)).status).toBe(200);
   });
 
+  it("no other route, method or field hides anything", async () => {
+    const viejo = await create({ name: "Don Chepe", hidden: true, hidden_at: 1 });
+    const trick = { hidden: true, hidden_at: 1, hiddenAt: 1, placeId: null, reason: "insult" };
+    const paths = ["", "/reports", "/contributions", "/build-key", "/place"].map(
+      (end) => `/api/viejos/${viejo.id}${end}`,
+    );
+    for (const path of [...paths, `/api/moderation/${viejo.id}`, "/api/moderation", `/v/${viejo.id}`]) {
+      for (const method of ["POST", "PUT", "PATCH"]) {
+        for (const key of [undefined, viejo.ownerCode, viejo.buildKey]) await send(method, path, trick, key);
+      }
+    }
+    expect((await server.fetch(`/v/${viejo.id}`)).status).toBe(200);
+    const row = await (await db()).prepare("SELECT hidden_at FROM viejos WHERE id = ?").bind(viejo.id).first();
+    expect(row).toEqual({ hidden_at: null });
+    expect((await moderation()).decisions).toEqual([]);
+  });
+
+  it("nothing in the code gives permission, and only one file hides", () => {
+    const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) =>
+      /\.(ts|astro)$/.test(file),
+    );
+    const having = (words: RegExp) => files.filter((file) => words.test(readFileSync(`src/${file}`, "utf8")));
+    expect(having(/(INTO|UPDATE|FROM)\s+moderators/i)).toEqual(["server/moderation.ts"]);
+    expect(having(/(INTO|UPDATE)\s+moderators/i)).toEqual([]);
+    expect(having(/SET[^"`]*hidden_at/i)).toEqual(["server/moderation.ts"]);
+  });
+
+  it("a phone that loses its permission can't do anything from then on", async () => {
+    const [viejo, lost] = [await create(), createKey()];
+    const hash = await hashKey(lost);
+    await (await db()).prepare("INSERT INTO moderators VALUES (?, 'Lost phone')").bind(hash).run();
+    expect((await decide(viejo.id, true, lost)).status).toBe(200);
+    await decide(viejo.id, false);
+    await (await db()).prepare("DELETE FROM moderators WHERE name = 'Lost phone'").run();
+    expect((await decide(viejo.id, true, lost)).status).toBe(403);
+    expect((await send("GET", "/api/moderation", undefined, lost)).status).toBe(403);
+    expect((await server.fetch(`/v/${viejo.id}`)).status).toBe(200);
+  });
+
+  it("writes down who did what and when, the latest first", async () => {
+    const [viejo, other] = [await create({ name: "Don Bitácora" }), createKey()];
+    await (await db())
+      .prepare("INSERT INTO moderators VALUES (?, 'Other phone')")
+      .bind(await hashKey(other))
+      .run();
+    const start = Date.now();
+    const made = (await (await decide(viejo.id, true, other)).json()) as Decision;
+    expect(made).toEqual({ viejo: "Don Bitácora", hidden: true, moderator: "Other phone", at: expect.any(Number) });
+    expect(made.at).toBeGreaterThanOrEqual(start);
+    await decide(viejo.id, false);
+    const mine = (await moderation()).decisions.filter((decision) => decision.viejo === "Don Bitácora");
+    expect(mine.map(({ hidden, moderator: name }) => [hidden, name])).toEqual([
+      [false, "Test phone"],
+      [true, "Other phone"],
+    ]);
+  });
+
+  it("the owner of a hidden viejo can only delete him", async () => {
+    const viejo = await create();
+    await add(viejo, POWDER);
+    await decide(viejo.id, true);
+    const own = `/api/viejos/${viejo.id}`;
+    const { ownerCode } = viejo;
+    expect((await send("DELETE", `${own}/contributions/1`, undefined, ownerCode)).status).toBe(410);
+    expect((await send("POST", `${own}/build-key`, {}, ownerCode)).status).toBe(410);
+    expect((await send("GET", `${own}/place`, undefined, ownerCode)).status).toBe(410);
+    expect((await send("PUT", `${own}/place`, { placeId: 1 }, ownerCode)).status).toBe(410);
+    expect((await send("DELETE", own, undefined, viejo.buildKey)).status).toBe(403);
+    expect((await send("DELETE", own, undefined, ownerCode)).status).toBe(204);
+    expect((await server.fetch(own)).status).toBe(404);
+  });
+
   it("nobody keeps a copy of the list", async () => {
     const response = await send("GET", "/api/moderation", undefined, moderator);
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -105,7 +179,7 @@ describe("deciding", () => {
     await add(viejo, { part: "sign", piece: "sign", text: "Un cartel feo" });
     const before = await (await server.fetch(`/api/viejos/${viejo.id}`)).json();
     await report(viejo.id);
-    expect((await decide(viejo.id, true)).status).toBe(204);
+    expect((await decide(viejo.id, true)).status).toBe(200);
 
     for (const path of [`/v/${viejo.id}`, `/api/viejos/${viejo.id}`, `/v/${viejo.id}/card.png`]) {
       const response = await open(path);
@@ -123,7 +197,7 @@ describe("deciding", () => {
     expect((await report(viejo.id)).status).toBe(410);
     expect((await entry(viejo))?.hidden).toBe(true);
 
-    expect((await decide(viejo.id, false)).status).toBe(204);
+    expect((await decide(viejo.id, false)).status).toBe(200);
     expect(await (await server.fetch(`/api/viejos/${viejo.id}`)).json()).toEqual(before);
     expect((await open(`/v/${viejo.id}`)).status).toBe(200);
     expect(await entry(viejo), "nothing left to decide").toBeUndefined();
@@ -185,7 +259,7 @@ describe("the map", () => {
     await add(viejo, POWDER);
     await send("PUT", `/api/viejos/${viejo.id}/place`, { placeId: 9 }, viejo.ownerCode);
     await decide(viejo.id, true);
-    await (await db()).prepare("DELETE FROM viejos WHERE id = ?").bind(viejo.id).run();
+    await send("DELETE", `/api/viejos/${viejo.id}`, undefined, viejo.ownerCode);
     expect(await gunpowderIn(9)).toBe(0);
   });
 });

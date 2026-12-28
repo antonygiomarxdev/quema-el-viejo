@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { ReportedViejo, ReportReason } from "../contract";
+import type { Decision, ReportedViejo, ReportReason } from "../contract";
 import { failure } from "./http";
 import { hashKey, isKey } from "./keys";
 import { keyIn } from "./viejos";
@@ -20,15 +20,15 @@ export async function addReport(id: unknown, reason: ReportReason): Promise<bool
   return meta.changes > 0;
 }
 
-/** Null when the key in the header is from a moderator's phone, or the error response. */
-export async function onlyModerators(request: Request): Promise<Response | null> {
+/** The name of the moderator's phone whose key comes in the header, or the error response. */
+export async function moderatorOf(request: Request): Promise<string | Response> {
   const key = keyIn(request);
-  const known =
+  const name =
     isKey(key) &&
-    (await env.DB.prepare("SELECT 1 FROM moderators WHERE key_hash = ?")
+    (await env.DB.prepare("SELECT name FROM moderators WHERE key_hash = ?")
       .bind(await hashKey(key))
-      .first());
-  return known ? null : failure(403, "Este teléfono todavía no tiene permiso.");
+      .first<string>("name"));
+  return name || failure(403, "Este teléfono todavía no tiene permiso.");
 }
 
 type Row = Pick<ReportedViejo, "id" | "name" | "phrase" | "sign" | "reportedAt"> &
@@ -60,19 +60,34 @@ export async function reportedViejos(): Promise<ReportedViejo[]> {
   }));
 }
 
-/** Takes a viejo out of sight. Returns whether it exists. */
-export async function hide(id: string): Promise<boolean> {
-  const { meta } = await env.DB.prepare("UPDATE viejos SET hidden_at = coalesce(hidden_at, ?) WHERE id = ?")
-    .bind(Date.now(), id)
-    .run();
-  return meta.changes > 0;
+type DecisionRow = Omit<Decision, "hidden"> & { hidden: number };
+const DECISIONS = `SELECT viejos.name AS viejo, decisions.hidden, moderator, decided_at AS at
+                   FROM decisions JOIN viejos ON viejos.id = viejo_id`;
+const toDecision = (row: DecisionRow): Decision => ({ ...row, hidden: Boolean(row.hidden) });
+
+/** Who decided what, the latest first. */
+export async function lastDecisions(): Promise<Decision[]> {
+  const { results } = await env.DB.prepare(`${DECISIONS} ORDER BY n DESC LIMIT ?`).bind(MOST).all<DecisionRow>();
+  return results.map(toDecision);
 }
 
-/** Leaves a viejo in sight, or brings it back, and clears its reports. Returns whether it exists. */
-export async function keep(id: string): Promise<boolean> {
-  const [viejo] = await env.DB.batch([
-    env.DB.prepare("UPDATE viejos SET hidden_at = NULL WHERE id = ?").bind(id),
-    env.DB.prepare("DELETE FROM reports WHERE viejo_id = ?").bind(id),
+/**
+ * Hides a viejo, or leaves him in sight and clears his reports, and writes down who did it.
+ * This is the only place that hides anything: whoever calls it has to go through `moderatorOf` first.
+ * Returns null when he doesn't exist.
+ */
+export async function decide(id: string, hidden: boolean, moderator: string): Promise<Decision | null> {
+  const now = Date.now();
+  const results = await env.DB.batch<DecisionRow>([
+    env.DB.prepare(
+      "INSERT INTO decisions (viejo_id, hidden, moderator, decided_at) SELECT id, ?2, ?3, ?4 FROM viejos WHERE id = ?1",
+    ).bind(id, Number(hidden), moderator, now),
+    hidden
+      ? env.DB.prepare("UPDATE viejos SET hidden_at = coalesce(hidden_at, ?) WHERE id = ?").bind(now, id)
+      : env.DB.prepare("UPDATE viejos SET hidden_at = NULL WHERE id = ?").bind(id),
+    ...(hidden ? [] : [env.DB.prepare("DELETE FROM reports WHERE viejo_id = ?").bind(id)]),
+    env.DB.prepare(`${DECISIONS} WHERE viejo_id = ? ORDER BY n DESC LIMIT 1`).bind(id),
   ]);
-  return Boolean(viejo?.meta.changes);
+  const made = results.at(-1)?.results[0];
+  return made ? toDecision(made) : null;
 }

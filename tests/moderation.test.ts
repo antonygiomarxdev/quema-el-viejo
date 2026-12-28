@@ -34,6 +34,7 @@ beforeEach(async () => {
   localStorage.clear();
   vi.stubGlobal("fetch", (path: string, init?: RequestInit) => server.fetch(path, init as never));
   await (await db()).exec("DELETE FROM viejos");
+  await (await db()).exec("DELETE FROM moderators");
 });
 
 describe("reporting from the page of a viejo", () => {
@@ -63,6 +64,30 @@ describe("reporting from the page of a viejo", () => {
     localStorage.setItem(`viejo:${id}`, JSON.stringify({ owner: ownerCode }));
     await openViejo(id);
     expect(text("#report")).toBe("");
+  });
+});
+
+describe("the page of a hidden viejo", () => {
+  const openHidden = (id: string) => show(`/v/${id}`, () => import("../src/viejo-page/hidden"));
+  const hide = async (id: string) =>
+    (await db()).prepare("UPDATE viejos SET hidden_at = 1 WHERE id = ?").bind(id).run();
+
+  it("lets its owner delete it, in two taps", async () => {
+    const { id, ownerCode } = await create();
+    localStorage.setItem(`viejo:${id}`, JSON.stringify({ owner: ownerCode }));
+    await hide(id);
+    await openHidden(id);
+    button("Borrar el viejo").click();
+    expect((await server.fetch(`/v/${id}`)).status).toBe(410);
+    button("Tocá otra vez").click();
+    await vi.waitFor(async () => expect((await server.fetch(`/v/${id}`)).status).toBe(404));
+  });
+
+  it("offers nothing to anyone else", async () => {
+    const { id } = await create();
+    await hide(id);
+    await openHidden(id);
+    expect(document.querySelector("button")).toBeNull();
   });
 });
 
@@ -103,12 +128,17 @@ describe("the page of a moderator", () => {
     button("Ocultar").click();
     await vi.waitFor(() => expect(text(".reported")).toContain("Oculto: nadie lo ve."));
     expect((await server.fetch(`/v/${id}`)).status).toBe(410);
+    expect(text(".log li")).toMatch(/^Don Feo Oculto por Test phone, 2\d .*202\d/);
     button("Volver a mostrarlo").click();
     await vi.waitFor(() => expect(text(".reported")).toContain("Se queda a la vista."));
     expect((await server.fetch(`/v/${id}`)).status).toBe(200);
 
     button("Buscar reportes nuevos").click();
     await vi.waitFor(() => expect(text("#moderation")).toContain("No hay reportes por revisar."));
+    expect([...document.querySelectorAll(".log li")].map((item) => item.textContent?.split(",")[0])).toEqual([
+      "Don Feo A la vista por Test phone",
+      "Don Feo Oculto por Test phone",
+    ]);
   });
 
   it("renders what people write as text, never as code", async () => {

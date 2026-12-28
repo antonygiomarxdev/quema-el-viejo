@@ -14,8 +14,18 @@ CREATE TABLE reports (
 -- The phones that can hide a viejo. Only the SHA-256 of the key of each one, which never leaves that phone.
 CREATE TABLE moderators (
   key_hash TEXT PRIMARY KEY CHECK (length(key_hash) = 64),
-  name TEXT NOT NULL
+  name TEXT NOT NULL UNIQUE
 ) STRICT;
+
+-- Who decided what, and when. The name stays even after that phone loses its permission.
+CREATE TABLE decisions (
+  n INTEGER PRIMARY KEY AUTOINCREMENT,
+  viejo_id TEXT NOT NULL REFERENCES viejos(id) ON DELETE CASCADE,
+  hidden INTEGER NOT NULL,
+  moderator TEXT NOT NULL,
+  decided_at INTEGER NOT NULL -- milliseconds, UTC
+) STRICT;
+CREATE INDEX decisions_by_viejo ON decisions (viejo_id);
 
 -- A hidden viejo doesn't count on the map either. Same triggers as in 0004, now looking at `hidden_at`.
 DROP TRIGGER gunpowder_added;

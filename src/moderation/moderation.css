@@ -56,6 +56,16 @@
   gap: 4px;
   color: var(--ember);
 }
+.log {
+  gap: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.log b {
+  display: block;
+  color: var(--text);
+}
 .reported dl {
   display: grid;
   gap: 2px;

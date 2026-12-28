@@ -1,4 +1,4 @@
-import type { ReportedViejo, ReportReason } from "../contract";
+import type { Decision, Moderation, ReportedViejo, ReportReason } from "../contract";
 import { el } from "../el";
 import { REASONS } from "../reasons";
 import { createKey, hashKey } from "../server/keys";
@@ -65,10 +65,22 @@ async function mountModeration(root: HTMLElement, key: string) {
     );
   };
 
+  /** Who hid or kept each one, so with several moderators nothing happens in secret. */
+  const log = el("ul", { class: "why log" });
+  const logTitle = el("h2", {}, "Quién decidió");
+  const when = new Intl.DateTimeFormat("es-NI", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Managua",
+  });
+  const logged = ({ viejo, hidden, moderator, at }: Decision) =>
+    el("li", {}, el("b", {}, viejo), ` ${hidden ? "Oculto" : "A la vista"} por ${moderator}, ${when.format(at)}`);
+
   const card = (viejo: ReportedViejo) => {
     const item = el("li", {});
     const decide = async (hidden: boolean) => {
-      await call<void>("PUT", `/moderation/${viejo.id}`, key, { hidden });
+      log.prepend(logged(await call<Decision>("PUT", `/moderation/${viejo.id}`, key, { hidden })));
+      logTitle.hidden = false;
       viejo.hidden = hidden;
       if (!hidden) viejo.reasons = {};
       paint();
@@ -117,7 +129,9 @@ async function mountModeration(root: HTMLElement, key: string) {
 
   async function load() {
     try {
-      const viejos = await call<ReportedViejo[]>("GET", "/moderation", key);
+      const { viejos, decisions } = await call<Moderation>("GET", "/moderation", key);
+      log.replaceChildren(...decisions.map(logged));
+      logTitle.hidden = !decisions.length;
       const again = el("button", { type: "button", class: "secondary" }, "Buscar reportes nuevos");
       press(again, load);
       status.textContent = "";
@@ -131,6 +145,8 @@ async function mountModeration(root: HTMLElement, key: string) {
           "Ocultos",
           viejos.filter(({ hidden }) => hidden),
         ),
+        logTitle,
+        log,
       );
     } catch (error) {
       if (!(error instanceof Refused && error.status === 403)) throw error;
