@@ -27,7 +27,8 @@ Después entrá a `http://localhost:4000`. Arriba están las pantallas: portada,
 | `doll/pieces.js` | Las piezas del viejo |
 | `doll/powder.js` | La pólvora: nombre, forma, animación y sonido de cada una |
 | `doll/effects.js` | Chispas, papel, paja, humo y luz |
-| `doll/sound.js` | Los sonidos |
+| `doll/sound.js` | Los sonidos: cuál suena, qué tan fuerte y cuánto cambia |
+| `sounds/` | Las grabaciones, en MP3 |
 | `doll/scene.js` | Lo viste, lo alumbra y lo hace explotar |
 | `index.html`, `prototype.js` y `prototype.css` | El prototipo |
 
@@ -86,7 +87,13 @@ Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, s
 
 ## Cambiar un sonido
 
-Los de ahora se hacen con código. Para usar una grabación, poné su archivo en `RECORDINGS`, en `doll/sound.js`. Si no carga, suena el de código.
+Son grabaciones de pólvora de verdad. Para cambiar una:
+
+1. Poné tu archivo en `sounds/`, con el nombre del sonido y su número: `burst-1.mp3`.
+2. Si trae más tomas, numeralas y cambiá `takes` en `RECORDINGS`, en `doll/sound.js`. Suena una al azar.
+3. Anotá en [CREDITS.md](../CREDITS.md) de quién es. Tiene que ser tuya, CC0 o CC BY.
+
+Que empiece justo en el trueno, en mono y sin voces de nadie. Si no carga, suena uno hecho con código.
 
 ## En un teléfono modesto
 
