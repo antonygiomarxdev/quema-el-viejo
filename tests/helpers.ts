@@ -1,0 +1,40 @@
+import { createTestServer } from "@cloudflare/test-server";
+import { afterAll, beforeAll } from "vitest";
+import type { CreatedViejo } from "../src/contract";
+
+/** Serves the output of `astro build`, with an empty database for each test file. */
+export function useServer() {
+  const server = createTestServer({ workers: [{ projectDir: "./" }] });
+  const worker = () => server.getWorker("quema-el-viejo");
+
+  beforeAll(async () => {
+    await server.listen();
+    await worker().applyD1Migrations("DB");
+  });
+  afterAll(() => server.close());
+
+  // Each request comes from a new address, so tests never hit the per-visitor limit
+  let visitors = 0;
+  const newVisitor = () => `10.0.${visitors >> 8}.${visitors++ & 255}`;
+
+  const send = (method: string, path: string, body?: unknown, key?: string, ip = newVisitor()) =>
+    server.fetch(path, {
+      method,
+      headers: {
+        "CF-Connecting-IP": ip,
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(key && { Authorization: `Bearer ${key}` }),
+      },
+      ...(body !== undefined && { body: typeof body === "string" ? body : JSON.stringify(body) }),
+    });
+
+  return {
+    server,
+    send,
+    db: async () => (await worker().getEnv<{ DB: D1Database }>()).DB,
+    create: async (body: unknown = { name: "Don Chepe" }) => {
+      const created = (await (await send("POST", "/api/viejos", body)).json()) as CreatedViejo;
+      return { ...created, buildKey: created.buildUrl?.split("#build=")[1] ?? "" };
+    },
+  };
+}

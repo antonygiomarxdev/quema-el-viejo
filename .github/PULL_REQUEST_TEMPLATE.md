@@ -1,4 +1,4 @@
-<!-- El título va como un commit: feat(hat): agregar sombrero de paja -->
+<!-- El título va en inglés, como un commit: feat(hat): add a straw hat -->
 
 ## Qué cambia
 
@@ -14,7 +14,7 @@ Tarea: #
 
 - [ ] El pull request va contra `develop`
 - [ ] `pnpm check` pasa, o no toqué código
-- [ ] Si cambia lo que se ve o se usa, trae su nota: `pnpm changeset`. Si no sabés hacerla, dejalo sin marcar y la escribe quien revisa
+- [ ] Si cambia lo que se ve o se usa, trae su nota en inglés: `pnpm changeset`. Si no sabés hacerla, dejalo sin marcar y la escribe quien revisa
 - [ ] Si mandé un dibujo, mi nombre está en `CREDITS.md` y acepto que quede con licencia CC BY 4.0
 - [ ] Lo que no hice yo está en `CREDITS.md`, con su licencia
 - [ ] No hay personas reales, partidos ni marcas

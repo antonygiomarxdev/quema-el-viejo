@@ -12,6 +12,12 @@ export const COLORED_PARTS: readonly Part[] = ["hat", "shirt", "pants"];
 /** Las partes que se pueden repetir en un mismo viejo. */
 export const REPEATABLE_PARTS: readonly Part[] = ["props", "gunpowder"];
 
+/** How many characters fit in each text, counted the way `maxlength` does. */
+export const LIMITS = { name: 24, phrase: 100, author: 20, sign: 34, message: 60 } as const;
+
+/** A high cap, only so nobody can take a viejo down with contributions. */
+export const MAX_CONTRIBUTIONS = 500;
+
 export interface Contribution {
   n: number;
   /** Hasta 20 letras. */
@@ -23,7 +29,7 @@ export interface Contribution {
   color?: string;
   /** Solo en el cartel: lo que dice, hasta 34 letras. */
   text?: string;
-  /** Solo con pólvora, hasta 60 letras. Llega en null hasta que pasa `burnsAt`. */
+  /** Gunpowder only, up to 60 characters. It is null until `burnsAt`, and missing when there is no message. */
   message?: string | null;
 }
 
@@ -36,6 +42,16 @@ export interface Viejo {
   /** Instante en UTC, en milisegundos. */
   burnsAt: number;
   contributions: Contribution[];
+}
+
+/** What the creator of a viejo receives. It is the only time the server sends the keys. */
+export interface CreatedViejo {
+  id: string;
+  viewUrl: string;
+  /** The view link, with the key after `#build=`. */
+  buildUrl: string;
+  /** The owner's key: it removes pieces, replaces the build link or deletes the viejo. */
+  ownerCode: string;
 }
 
 export interface MapPoint {

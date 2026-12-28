@@ -11,7 +11,7 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-7 | 2026-12-27 | Se trabaja con Git Flow y Conventional Commits, sin líneas de coautoría. | CONTRIBUTING.md |
 | D-8 | 2026-12-27 | Primero van la landing, el design system y el logo. | docs/visual-guide.md |
 | D-9 | 2026-12-27 | Los dibujos llevan licencia CC BY 4.0, y el código, MIT. | LICENSE-ART.md |
-| D-10 | 2026-12-27 | Los nombres de archivos, carpetas, ramas, código y etiquetas van en inglés; el contenido, en español. | CONTRIBUTING.md |
+| D-10 | 2026-12-27 | El código y su historial van en inglés: archivos, ramas, comentarios, pruebas, commits, títulos de pull request, changesets y etiquetas. El contenido va en español: los textos de la página, los documentos y las tareas. | CONTRIBUTING.md |
 | D-14 | 2026-12-27 | La página se hace con Astro en Cloudflare Workers y D1. Lo fijo se genera al construir; la página del viejo y la API, al pedirlas. | docs/tp/TP.md |
 | D-17 | 2026-12-27 | Las piezas del viejo se hacen en 3D, como funciones de `design/doll/pieces.js`; quien dibuja manda su dibujo y alguien lo pasa. | docs/contract.md |
 | D-19 | 2026-12-27 | Nadie sube directo a `main`, tampoco quien mantiene el proyecto. Todo entra por pull request, con las pruebas en verde y la revisión de quien mantiene el proyecto. | CONTRIBUTING.md |

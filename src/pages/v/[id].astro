@@ -1,0 +1,46 @@
+---
+import "../../../design/styles.css";
+import "../../viejo-page/viejo.css";
+import "../../viejo-page/builder.css";
+import Countdown from "../../landing/Countdown.astro";
+import Base from "../../layouts/Base.astro";
+import { findViejo, hasBurned } from "../../server/viejos";
+
+export const prerender = false;
+
+const viejo = await findViejo(Astro.params.id);
+if (viejo) Astro.response.headers.set("Cache-Control", "public, max-age=60");
+else Astro.response.status = 404;
+---
+
+{viejo ? (
+  <Base title={viejo.name} description="Se quema a las doce del 31, a la misma hora para todos.">
+    <main class="viejo">
+      <header>
+        <h1>{viejo.name}</h1>
+        {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
+      </header>
+      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(hasBurned(viejo.burnsAt))}></div>
+      <footer>
+        <Countdown />
+        <p class="hint">Se quema a la medianoche de Nicaragua.</p>
+      </footer>
+      <section id="build" class="builder" aria-label="Armar el viejo" hidden></section>
+    </main>
+    <div class="more">
+      <div class="while-building"><Countdown /></div>
+      <section id="pieces"></section>
+      <section id="care" class="care"></section>
+    </div>
+    <script>
+      import "../../viejo-page/main";
+    </script>
+  </Base>
+) : (
+  <Base title="No está">
+    <main class="not-found">
+      <h1>Aquí no hay ningún viejo</h1>
+      <p>Puede que el link esté cortado o que lo hayan borrado. Pedí que te lo manden otra vez, o <a href="/">volvé al inicio</a>.</p>
+    </main>
+  </Base>
+)}
