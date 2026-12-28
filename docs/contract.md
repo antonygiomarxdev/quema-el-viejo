@@ -9,6 +9,7 @@ Si tu pieza cumple esto, encaja con las demás. Alcanza para trabajar por separa
 | `src/burn/` | Explosión, cenizas y sonido |
 | `src/map/` | Dibujo de Nicaragua y su animación |
 | `src/landing/` | La portada: cuenta regresiva y el viejo en 3D |
+| `src/clock.ts` | La hora corregida y la fase de un viejo |
 | `design/` | Colores, letra, logo y el prototipo. La página los toma de aquí |
 | `design/doll/` | El viejo en 3D: las piezas en `pieces.js`, la pólvora en `powder.js` y los sonidos en `sound.js` |
 | `src/viejo-page/` | Lo que corre en la página de un viejo: la pantalla de armar, la lista de aportes y lo de quien lo creó |
@@ -209,7 +210,7 @@ erDiagram
 
 ## Rutas
 
-Ya existen todas menos `GET /api/map/:id` y `GET /api/time`, que son lo acordado para quien las construya.
+Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la construya.
 
 | Ruta | Qué hace | Caché |
 |---|---|---|
@@ -247,3 +248,39 @@ sequenceDiagram
     J->>S: ¿Hay algo nuevo? (cada 15 segundos)
     S-->>J: La pólvora de María
 ```
+
+## La hora
+
+El reloj de un teléfono puede estar mal, así que nadie usa `Date.now()` para saber si ya es medianoche. `src/clock.ts` le pregunta la hora al servidor y desde ahí cuenta solo.
+
+```mermaid
+sequenceDiagram
+    participant T as Teléfono
+    participant S as Servidor
+    loop 4 veces
+        T->>S: GET /api/time
+        S-->>T: La hora, en milisegundos
+    end
+    Note over T: Se queda con la respuesta que menos tardó<br/>y le suma la mitad del viaje
+    Note over T: Sigue contando solo, aunque muevan su reloj
+    T->>S: Al volver a la pestaña o a la conexión, pregunta otra vez
+```
+
+| Función | Qué hace |
+|---|---|
+| `keepInSync()` | Pone el reloj en hora y lo mantiene así. Espera el primer intento, que puede fallar |
+| `now()` | La hora corregida. Si el servidor no ha respondido, la del teléfono |
+| `phase(burnsAt, now())` | `waiting`, `burning` durante 90 segundos, o `ashes` |
+
+```ts
+await keepInSync();
+const draw = () => {
+  if (phase(viejo.burnsAt, now()) === "burning") drawBurn(ctx, { elapsed: now() - viejo.burnsAt, ...rest });
+  requestAnimationFrame(draw);
+};
+draw();
+```
+
+- **Esperá `keepInSync()` antes de quemar.** Un teléfono adelantado reventaría el viejo antes de tiempo.
+- **Preguntá la fase en cada cuadro**, sin un `setTimeout` hasta la medianoche: en una pestaña de fondo puede atrasarse hasta un minuto.
+- **La fase puede volver a `waiting`** si el servidor responde tarde y corrige a un teléfono adelantado.

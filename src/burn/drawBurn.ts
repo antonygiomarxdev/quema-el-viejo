@@ -1,4 +1,4 @@
-export const BURN_MS = 90_000;
+import { BURN_MS } from "../clock";
 
 export interface BurnFrame {
   /** De 0 a BURN_MS. */
