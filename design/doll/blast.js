@@ -1,19 +1,58 @@
-/* The blast, told like a film: everybody's gunpowder falls over itself, faster and faster; then nothing is heard, very
-   close to his face; the blow, in slow motion, coming at whoever is looking; and from above, the whole town answering.
-   `at` is the second of the blast. Everything here is written around it */
+/* The end of the year, told like an event that happens only once. In the last minute the lanterns count in the sky and he
+   grows, a bit each ten seconds, until he sits among the houses like a mountain. At three nothing is heard, and all the
+   light of the town goes into him. At midnight sharp, the blow, in slow motion, coming at whoever is looking; and it
+   throws the camera up, to see the whole town answering.
+   `at` is the second of the blast. Everything here is written around it, and where he stands, how big he is and what the
+   sky says come only from the time, so whoever arrives late finds the same as the others */
 import * as THREE from "three";
+import { spotsOf } from "./count.js";
 import { Fire } from "./fire.js";
 import { POWDER } from "./powder.js";
 import { random } from "./random.js";
 import { V } from "./shapes.js";
-import { dotsOf } from "./show.js";
-import { Street } from "./street.js";
+import { OTHERS, Street } from "./street.js";
 import { Wishes } from "./wishes.js";
 
 /* The scenes, in seconds from the blast */
-const CLOSE = -2.3; // the noise stops and the camera is on his face
+const HUSH = -3; // the noise stops
+const CLOSE = -1.3; // and the camera is on his face
 const BLOW = 0.1; // the blow stays still for a moment
 const COVER = 3.05; // his sign hits the lens
+/* The gunpowder of the last minute, while there is room for one by one */
+const LAST = [
+  [-58, "fountain"],
+  [-54, "rocket"],
+  [-47.5, "zigzag"],
+  [-45, "romanCandle"],
+  [-37.5, "butterfly"],
+  [-34.5, "rocket"],
+  [-28.4, "romanCandle"],
+  [-26.8, "fountain"],
+  [-24.6, "zigzag"],
+  [-23.2, "rocket"],
+  [-18.6, "butterfly"],
+  [-17.4, "rocket"],
+  [-15.6, "romanCandle"],
+  [-14.2, "fountain"],
+  [-12.8, "zigzag"],
+  [-9.2, "bigBang"],
+  [-8.4, "rocket"],
+  [-7, "butterfly"],
+  [-5.6, "rocket"],
+];
+const THROWN = 0.62; // how big the town looks from above, next to the blast
+/* When he grows, and how many times his size he is from there on */
+const GROWS = [
+  [-50, 1.3],
+  [-40, 1.7],
+  [-30, 2.2],
+  [-20, 2.9],
+  [-10, 4.2],
+];
+const STRETCH = 1.1; // each time takes this long
+/* When the lanterns leave to write, and when they write the year */
+const GATHER = -61.5;
+const YEAR = 6.2;
 const HOT = ["#ff7a4c", "#ffd27a", "#fff0c8"];
 const SKY = [
   ["#ff8f9c", "#ffd27a"],
@@ -22,42 +61,53 @@ const SKY = [
   ["#ffd27a", "#ff8a5c"],
   ["#d79bff", "#ffd9a0"],
 ];
-/* The other viejos of the town, in the order they go off: the fire jumps from one to the next, down to the volcano */
-const OTHERS = [
-  [2.6, -13],
-  [-11.5, -19],
-  [12, -24],
-  [-2.2, -29],
-  [-15.5, -36],
-  [14.5, -38],
-  [2, -44],
-  [-9, -47],
-  [19, -50],
-  [-21, -54],
-  [9.5, -56],
-  [-3, -60],
-  [26, -63],
-  [-13, -64],
-  [17, -65],
-  [-28, -65],
-];
 const any = (n) => (random() - 0.5) * n;
 const soft = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
 const mix = (a, b, k) => a + (b - a) * k;
 
-/* Where the camera is: [from, to, where it is, what it looks at, how wide it sees, and the same at the end], and `hand`
-   is how much it moves, because someone is holding it */
-const SHOTS = [
-  [-99, -4.5, [-2.6, 1.1, 8.4], [0, 2.0, 0], 50, [1.6, 0.9, 7.2], [0, 2.15, 0], 50, 0.05],
-  [-4.5, CLOSE, [2.3, 0.15, 5.4], [0, 2.3, -0.3], 60, [0.5, 0.1, 4.2], [0, 2.5, -0.3], 64, 0.13],
-  [CLOSE, 0, [0.12, 2.8, 5.0], [0.02, 2.86, 0], 34, [0.02, 2.75, 3.6], [0, 2.86, 0], 33, 0.012],
-  [0, COVER, [0.5, 0.5, 7.2], [0, 2.4, 0], 62, [0.15, 0.75, 8.1], [0, 2.7, 0], 63, 0.02],
-  [COVER, 5.6, [0, 8, 13], [0, 2.8, -6], 58, [0, 16, 25], [0, 2.5, -12], 56, 0.05],
-  [5.6, 99, [0, 16, 25], [0, 2.5, -12], 56, [0, 17, 26], [0.3, 8.5, -40], 61, 0.03],
-];
+/* How big he is next to the town. He overshoots a bit and settles, like something that was pushed out */
+export function tallAt(t) {
+  let tall = 1;
+  for (const [at, next] of GROWS) {
+    if (t < at) break;
+    const k = (t - at) / STRETCH;
+    tall += (next - tall) * (k > 3 ? 1 : 1 - Math.exp(-4.2 * k) * Math.cos(7 * k));
+  }
+  return tall;
+}
 
-/* The wishes, hanging over the street instead of around the camera. The blast sends them up */
+/* Where the camera is: [from, to, where it is, what it looks at, how wide it sees, and the same at the end], and `hand`
+   is how much it moves, because someone is holding it. With `board`, the camera stands in the town, and he grows in
+   front of it. `board` is where the lanterns write, also in the town: [x, y, z, how tall] */
+const SHOTS = [
+  [-99, -41, [3.6, 2.2, 21], [0, 4.6, 0], 56, [1.6, 1.9, 17], [0, 4.4, 0], 56, 0.02, [0, 12.6, -14, 7.4]],
+  [-41, -31, [-3.2, 1.3, 19], [0, 4, 0], 62, [-2.4, 1.1, 17], [0, 4, 0], 62, 0.035, [1.5, 17.5, -14, 8.5]],
+  [-31, -21, [11.5, 12, 18.5], [0, 3.5, 0], 58, [10, 11, 17], [0, 3.5, 0], 58, 0.02, [-13, 21, -22, 9.5]],
+  [-21, -11, [-1.8, 1.7, 40], [0, 4, 0], 54, [-0.9, 1.6, 36], [0, 4.1, 0], 56, 0.03, [0, 28, -14, 13]],
+  [-11, HUSH, [2.6, 1.5, 41], [0, 4.2, 0], 58, [0.8, 1.3, 34], [0, 4.2, 0], 64, 0.1, [0, 33.5, -14, 15.5]],
+  [HUSH, CLOSE, [0, 1.7, 44], [0, 4, 0], 55, [0, 1.6, 42], [0, 4, 0], 55, 0.006, [0, 31.5, -14, 15]],
+  [CLOSE, 0, [0.08, 2.78, 4.3], [0.02, 2.86, 0], 34, [0.02, 2.75, 3.5], [0, 2.86, 0], 33, 0.008],
+  [0, COVER, [0.5, 0.5, 7.2], [0, 2.4, 0], 62, [0.15, 0.75, 8.1], [0, 2.7, 0], 63, 0.02],
+  [COVER, 5.8, [0, 2.4, 9.5], [0, 2.6, -2], 62, [0, 16, 25], [0, 2.5, -12], 56, 0.05],
+  [5.8, 99, [0, 16, 25], [0, 2.5, -12], 56, [0, 17, 26], [0.3, 8.5, -40], 61, 0.03],
+];
+/* When each of the other viejos goes off */
+const burstOf = (i) => COVER + 0.55 + 2.7 * (i / OTHERS.length) ** 0.8;
+const shotAt = (t) => SHOTS.find(([a, b]) => t >= a && t < b) ?? SHOTS.at(-1);
+
+/* How many write, by how many numbers there are, and how many write the year */
+const WRITERS = [40, 54];
+const YEARLINGS = 84;
+const written = new Map();
+const spots = (text, n) => {
+  if (!written.has(text)) written.set(text, spotsOf(text, n));
+  return written.get(text);
+};
+const wordAt = (t) => String(Math.max(1, Math.ceil(-t)));
+
+/* The wishes, over the street instead of around the camera. They write the last minute, he swallows them, and they come
+   out with the blast to write the year */
 class Sky extends Wishes {
   measure() {
     this.away = 1;
@@ -65,28 +115,72 @@ class Sky extends Wishes {
   reach() {
     return 1;
   }
-  home(one, rank, into) {
-    // the first ones are paper, and hang near; the rest are only a light, far away
+  /* Where it hangs when it has nothing to write. The first ones are paper, and near; the rest only a light, far away */
+  loose(rank, into) {
     const near = rank < 44,
       [k, across, high] = [1, 2, 3].map((q) => {
         const x = Math.sin(rank * 127.1 + q * 311.7) * 43758.5453;
         return x - Math.floor(x);
       }),
-      deep = near ? 3 - 34 * k : -38 - 24 * k,
-      side = rank % 2 ? 1 : -1,
-      { push = 0, rise = 0 } = this;
-    into.set(
-      side * (2.6 + (near ? 8 : 17) * across) * (deep > -6 ? 0.8 : 1),
-      (near ? 7.6 : 9) + (near ? 12 : 22) * high,
-      deep,
-    );
-    // the blast pushes them, more the closer they are, and they open like a curtain
-    const far = Math.hypot(into.x, into.y, into.z);
-    into.x += side * push * (26 / (far + 5) + rise * 0.55);
-    into.y += push * (30 / (far + 5)) + rise * (0.7 + one.put[0] * 0.8);
+      deep = near ? 6 - 34 * k : -34 - 24 * k,
+      side = rank % 2 ? 1 : -1;
+    return into.set(side * (3.4 + (near ? 9 : 19) * across), (near ? 8.4 : 9) + (near ? 12 : 22) * high, deep);
+  }
+  /* Its spot in a number, or null if that number doesn't need it */
+  writes(rank, text, [x, y, z, tall], into) {
+    const n = WRITERS[text.length - 1],
+      list = spots(text, n);
+    if (rank >= n) return null;
+    return into.set(x + list[rank * 2] * tall, y + list[rank * 2 + 1] * tall, z);
+  }
+  home(one, rank, into) {
+    const { t, street, year } = this.blast,
+      size = street.shared.size.value;
+    one.own ??= one.size;
+    one.size = one.own * 1.7 * size;
+    if (t < 0) {
+      const board = shotAt(t)[9] ?? SHOTS[5][9],
+        n = Math.ceil(-t),
+        fresh = clamp((n + t) / 0.42), // since this number began
+        now = this.writes(rank, wordAt(t), board, into),
+        gather = soft(clamp((t - GATHER) / 1.6));
+      if (!now) this.loose(rank, into);
+      if (fresh < 1 || gather < 1) {
+        const was = gather < 1 ? null : this.writes(rank, String(n + 1), board, this.a0);
+        if (!was) this.loose(rank, this.a0);
+        into.lerpVectors(this.a0, into, gather < 1 ? gather : soft(fresh));
+      }
+      if (now) one.size *= mix(1, 1.15, gather);
+      street.place(into.x, into.y, into.z, into);
+      // all the light goes into him: first the ones that weren't writing
+      const from = now ? CLOSE - 0.55 + (rank % 9) * 0.03 : HUSH + 0.15 + (rank % 23) * 0.055,
+        pulled = clamp((t - from) / 0.62) ** 2.6;
+      if (pulled) {
+        into.lerp(this.a0.set(0, 1.9, 0.2), pulled);
+        one.size *= pulled < 1 ? 1 - 0.85 * pulled : 0;
+      }
+    } else {
+      // and it comes out of him
+      const out = t - COVER,
+        a = rank * 2.39996,
+        far = 5 + 15 * one.put[0],
+        open = 1 - Math.exp(-Math.max(0, out) * (0.9 + one.put[1] * 0.5));
+      if (out < 0) one.size = 0;
+      into.set(Math.cos(a) * far * open, 1 + (9 + 17 * one.put[1]) * open, Math.sin(a) * far * 0.8 * open - 8 * open);
+      const list = spots(String(year), YEARLINGS);
+      if (rank < YEARLINGS) {
+        const k = soft(clamp((t - YEAR - one.put[0] * 0.9) / 1.7));
+        this.a0.set(list[rank * 2] * 8.1, 21 + list[rank * 2 + 1] * 9.4, -26);
+        into.lerp(this.a0, k);
+        one.size *= mix(1.5, 1.9, k);
+      }
+    }
+    one.pos = (one.pos ?? new THREE.Vector3()).copy(into); // the time says where it is, and not where it was
     return into;
   }
   step(dt) {
+    if (!this.blast) return;
+    this.a0 ??= new THREE.Vector3();
     super.step(dt);
     this.lamp.intensity = 0;
     this.sky.intensity = 0.25;
@@ -104,8 +198,12 @@ export class Blast {
     this.power = 0;
     this.kick = 0;
     this.sky = new Sky(scene);
+    this.sky.blast = this;
+    this.year = 2027;
     for (const o of [this.sky.papers, this.sky.halos]) o.visible = false;
-    scene.extras.push(this);
+    // the lanterns go after this, because they ask it what time it is
+    scene.extras.splice(scene.extras.indexOf(this.sky), 1);
+    scene.extras.push(this, this.sky);
     // everything here gets ready now, and not the first time it shows, in the middle of the show
     scene.prepare();
   }
@@ -113,8 +211,7 @@ export class Blast {
     const { s, street } = this;
     this.at = at;
     street.group.visible = this.sky.papers.visible = this.sky.halos.visible = true;
-    this.sky.show(Array.from({ length: 84 }, (_, i) => i));
-    for (const one of this.sky.list) one.size *= 1.7;
+    this.sky.show(Array.from({ length: 110 }, (_, i) => i));
     s.cam.near = 0.15;
     s.cam.far = 260;
     s.shot = (cam) => this.film(cam);
@@ -124,12 +221,18 @@ export class Blast {
   }
   film(cam) {
     const t = this.t,
-      [a, b, p0, l0, f0, p1, l1, f1, hand] = SHOTS.find(([a, b]) => t >= a && t < b) ?? SHOTS.at(-1),
-      k = b > 90 ? soft(clamp((t - a) / 2.6)) : a < -90 ? clamp((t + 7.5) / 3) : (t - a) / (b - a),
-      e = t >= COVER ? 1 - (1 - k) ** (b > 90 ? 1 : 2.2) : k,
+      shot = shotAt(t),
+      [a, b, p0, l0, f0, p1, l1, f1, hand, board] = shot,
+      k = b > 90 ? soft(clamp((t - a) / 2.6)) : clamp((t - Math.max(a, -62)) / (b - Math.max(a, -62))),
+      e = t >= COVER ? 1 - (1 - k) ** (b > 90 ? 1 : 2.8) : k,
       w = this.s.reduced ? 0 : hand + this.kick,
-      n = (i) => Math.sin(t * 9.1 + i * 5) * 0.5 + Math.sin(t * 17.3 + i * 11) * 0.3 + Math.sin(t * 31 + i * 3) * 0.3;
-    cam.position.set(...p0.map((x, i) => mix(x, p1[i], e) + n(i) * w));
+      n = (i) => Math.sin(t * 9.1 + i * 5) * 0.5 + Math.sin(t * 17.3 + i * 11) * 0.3 + Math.sin(t * 31 + i * 3) * 0.3,
+      from = p0.map((x, i) => mix(x, p1[i], e));
+    if (board) {
+      const size = this.street.shared.size.value;
+      for (const i of [0, 1, 2]) from[i] = i === 1 ? -0.345 + (from[i] + 0.345) * size : from[i] * size;
+    }
+    cam.position.set(...from.map((x, i) => x + n(i) * w));
     cam.up.set(Math.sin(t * 1.7) * hand * 0.3 + n(4) * w * 0.12, 1, 0);
     cam.lookAt(...l0.map((x, i) => mix(x, l1[i], e) + n(i + 3) * w * 0.5));
     cam.fov = mix(f0, f1, e);
@@ -166,9 +269,17 @@ export class Blast {
     // the light on the walls: that of each bang until he goes, and then that of his fire
     const [main, ...rest] = street.lights,
       u = street.shared;
+    street.resize(t < 0 ? 1 / tallAt(t) : t < COVER ? 1 / GROWS.at(-1)[1] : THROWN);
+    u.awake.value = t < HUSH ? 1 : t < 0 ? 1 - soft(clamp((t - HUSH - 0.2) / 2)) : t < COVER ? 0.8 : 1;
     if (t < 0) {
       main.set(fx.lamp.position.x, fx.lamp.position.y + 0.6, fx.lamp.position.z, fx.lamp.intensity * 0.05);
-      u.wave.value = 0;
+      // each time he grows, the ground jumps and more people wake up
+      const i = GROWS.findLastIndex(([at]) => t >= at),
+        since = i < 0 ? 0 : t - GROWS[i][0];
+      u.wave.value = i < 0 ? 0 : i * 9 + 9 * (1 - Math.exp(-since * 2.2));
+      u.ring.value = i < 0 ? 0 : 1.6 * Math.exp(-since * 2.4);
+      u.fallen.value = 0;
+      u.clear.value = i < 0 ? 0 : 1;
     } else {
       const slow = t < COVER,
         after = Math.max(0, t - COVER),
@@ -177,8 +288,9 @@ export class Blast {
       main.set(0, slow ? 2.2 : 3, 0.2, this.power * flick);
       u.wave.value = slow ? 1 + t * 2.2 : 7.6 + after * 15;
       u.glow.value = slow ? 0.5 : 0.35 + 0.2 * Math.min(1, after / 3);
-      this.sky.push = 1 - Math.exp(-(slow ? t * 0.25 : 0.6 + after));
-      this.sky.rise = after;
+      u.ring.value = 1;
+      u.clear.value = slow ? 1 : 0;
+      u.fallen.value = slow ? 0 : OTHERS.findLastIndex((_, i) => t >= burstOf(i)) + 1;
       street.floor.uniforms.burnt.value = clamp(after);
       fire.material.uniforms.under.value = slow ? 1.2 : 1.4 * flick;
       fire.material.uniforms.heart.value.set(0, 1, 0);
@@ -196,41 +308,73 @@ export class Blast {
 
 /* What happens, as in show.js: [second, what to do] */
 export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
+  blast.year = year;
   const { s, street, fire } = blast,
     { fx } = s,
     cues = [],
     cue = (t, f) => cues.push([at + t, f, `blast ${cues.length}`]),
     here = (x, y, z) => s.world.localToWorld(V(x, y, z));
 
-  /* ---------- It falls over itself ---------- */
-  const queue = ["butterfly", "rocket", "fountain", "romanCandle", "zigzag", "rocket", "bigBang"],
-    when = [-7.4, -6.6, -6.1, -5.5, -4.9, -4.3, -3.3];
-  const spots = [
-    [1.9, 0.4],
-    [-1.9, 0.3],
-    [2.4, -0.8],
-    [-2.3, -0.6],
-    [1.4, 1.5],
-    [-1.6, 1.3],
-    [-2.6, 0.9],
-  ];
-  queue.forEach((name, i) => {
-    cue(when[i], () => {
-      const [x, z] = spots[i];
-      POWDER[name].play(fx, V(x, 0.2, z), sound, {});
-      s.jolt(x, 0.8);
-      blast.kick = Math.max(blast.kick, 0.05);
+  /* ---------- The last minute ---------- */
+  // everybody's gunpowder, one here and one there
+  LAST.forEach(([t, name], i) => {
+    const a = (i % 2 ? 0.35 : 2.8) + ((i * 0.37) % 0.5) - 0.25;
+    cue(t, () => {
+      POWDER[name].play(fx, V(Math.cos(a) * 2.5, 0.2, Math.sin(a) * 1.5), sound, {});
+      s.jolt(Math.cos(a), 0.6);
     });
   });
+  // each time he grows, the ground jumps, dust comes out from under him, and the houses make room
+  GROWS.forEach(([t], i) => {
+    cue(t, () => {
+      const force = 0.5 + 0.5 * (i / (GROWS.length - 1));
+      sound("quake", force);
+      blast.kick = 0.16 * force;
+      s.swell = 0.16;
+      s.trembling = 0.6 + i * 0.7;
+      s.motion.stare = 1;
+      s.jolt(0.2, 1);
+      for (let j = 0; j < 14; j++) {
+        const a = (j / 14) * 6.283 + any(0.3),
+          v = 3 + random() * 2.4;
+        fx.smoke(V(Math.cos(a) * 2, 0, Math.sin(a) * 2), 0.9 + random() * 0.6, 0.26, 0.4);
+        fx.smokes[fx.m].userData.v.set(Math.cos(a) * v, 0.3, Math.sin(a) * v);
+      }
+      for (let j = 0; j < 40 * fx.amount; j++) {
+        const a = random() * 6.283,
+          v = 2 + random() * 3;
+        fx.spark(
+          Math.cos(a) * 2.1,
+          0.1,
+          Math.sin(a) * 2.1,
+          Math.cos(a) * v,
+          1 + random() * 3,
+          Math.sin(a) * v,
+          HOT[j % 3],
+          3,
+          0.7,
+          7,
+        );
+      }
+    });
+    cue(t + 1.4, () => {
+      s.motion.stare = 0.2;
+      s.motion.follow(0, -0.7); // so high up, he looks down at them
+    });
+    cue(t + 3.4, () => s.motion.follow(0, 0));
+  });
+
+  /* ---------- It falls over itself ---------- */
   // the little ones, each time closer to the last: from two a second to more than anyone can count
-  let gap = 0.42,
+  const rush = -9.4;
+  let gap = 0.46,
     n = 0;
-  for (let t = -7; t < CLOSE - 0.02; t += gap, gap = Math.max(0.042, gap * 0.925), n++) {
+  for (let t = rush; t < HUSH - 0.02; t += gap, gap = Math.max(0.042, gap * 0.938), n++) {
     const i = n,
-      k = clamp((t + 7) / (CLOSE + 7));
+      k = clamp((t - rush) / (HUSH - rush));
     cue(t, () => {
       const a = i * 2.4 + any(0.7),
-        r = 1.7 + random() * 1.8,
+        r = 1.9 + random() * 1.6,
         p = V(Math.cos(a) * r, 0.05 + random() * 0.5, Math.sin(a) * r * 0.8);
       fx.burst(p, 16 + 16 * k, 2 + 2.4 * k, SKY[i % 5], 1, 8, 0.12 + 0.1 * k);
       if (i % 3 === 0) fx.smoke(V(p.x, 0.4, p.z - 0.5), 1.1 + k, 0.24);
@@ -244,23 +388,19 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
           end: (q) => fx.shell(q, 5.5, SKY[i % 5], { n: 16, size: 13, glitter: false }),
         });
       if (i % 2 === 0) s.jolt(p.x, 0.35 + 0.65 * k);
-      blast.kick = Math.max(blast.kick, 0.03 + 0.09 * k);
+      blast.kick = Math.max(blast.kick, 0.02 + 0.06 * k);
       sound(i % 3 ? "snap" : "pop", 0.45 + 0.5 * k);
     });
   }
-  cue(-7.4, () => {
-    s.trembling = 1.2;
-    s.motion.stare = 0.4;
-  });
-  cue(-4.5, () => {
-    s.trembling = 3.4;
+  cue(-5.2, () => {
+    s.trembling = 3.6;
     s.motion.clutch = 1;
     s.motion.stare = 1;
     s.swellTo = 0.12;
   });
 
   /* ---------- Nothing is heard ---------- */
-  cue(CLOSE, () => {
+  cue(HUSH, () => {
     fx.queue = [];
     fx.comets = [];
     fx.life.fill(0);
@@ -271,15 +411,19 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     s.motion.stare = 0.25;
     s.motion.follow(-0.25, -1);
     s.swellTo = 0.1;
-    s.lightTo("black", 0.05);
-    s.inside = 0.05;
+    s.lightTo("hush", 0.3);
     for (let i = 0; i < 26; i++)
       fx.spark(any(3.4), 1.2 + random() * 3, any(2.4), any(0.2), -0.12, 0, "#ffb45a", 2.4, 1.4 + random() * 1.6, 0.05);
   });
-  cue(-1.42, () => {
+  // the light of the town goes, from the far end to him
+  cue(HUSH + 0.9, () => {
+    s.lightTo("black", 0.9);
+    s.inside = 0.05;
+  });
+  cue(-0.98, () => {
     s.motion.blink = 0;
   });
-  cue(-1.3, () => {
+  cue(-0.86, () => {
     s.motion.follow(0, 0.02);
     s.motion.stare = 0.9;
   });
@@ -451,10 +595,9 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
     );
   // and the town answers: first one here and there, and then all of them
   OTHERS.forEach(([x, z], i) => {
-    const t = COVER + 0.55 + 2.7 * (i / OTHERS.length) ** 0.8;
-    cue(t, () => {
-      const p = V(x, 0.8, z),
-        far = Math.hypot(z - 20, x),
+    cue(burstOf(i), () => {
+      const p = street.place(x, 1.4, z),
+        far = Math.hypot(p.z - 20, p.x),
         size = far / 11,
         n = 60 * fx.amount;
       for (let j = 0; j < n; j++) {
@@ -488,7 +631,7 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
       if (i < 9)
         for (let j = 0; j < 14; j++)
           fx.later(0.9 + j * 0.42, () =>
-            fire.puff(V(x + any(0.7), 0.9, z + any(0.7)), V(any(0.6), 2.2, any(0.6)), {
+            fire.puff(V(p.x + any(0.7), 0.5, p.z + any(0.7)), V(any(0.6), 2.2, any(0.6)), {
               drag: 1,
               size: 0.5,
               big: 1.25,
@@ -501,9 +644,9 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
             }),
           );
       const slot = 1 + (i % 3);
-      street.lights[slot].set(x, 3.4, z, 4.2);
+      street.lights[slot].set(p.x, 3, p.z, 4.2);
       const colors = SKY[i % 5];
-      fx.comet(V(x, 1, z), V(any(2), 19 + random() * 7, 0), colors[1], {
+      fx.comet(p.clone(), V(any(2), 19 + random() * 7, 0), colors[1], {
         life: 0.85,
         g: 4,
         drag: 0.3,
@@ -536,10 +679,6 @@ export function filmCues(blast, at, { sound = () => {}, year = 2027 } = {}) {
         );
       }
     });
-  // the new year, over the town
-  cue(7.5, () =>
-    fx.draw(dotsOf(String(year), V(0, 27.5, -28), 23, 560), V(0, 9, -30), { hold: 3, size: 27, reach: 1 }),
-  );
   for (let i = 0; i < 14; i++)
     cue(5.2 + i * 0.28, () =>
       fx.shell(V(any(30), 17 + random() * 17, -26 - random() * 22), 13, SKY[i % 5], {

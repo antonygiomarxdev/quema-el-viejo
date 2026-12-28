@@ -1,6 +1,8 @@
 /* The street where he burns, in 3D: houses with tile roofs, cables with colored bulbs, the pavers and the volcano at the
    end. It is only for the burn: from day to day, the same street is painted flat behind him (sky.js).
-   It has no lights of its own. It takes them from `lights`, so the blast washes over the walls for almost nothing */
+   It has no lights of its own. It takes them from `lights`, so the blast washes over the walls for almost nothing.
+   When he grows, he stays as he is and the town shrinks around him (`size`), so nothing of his has to be made again. The
+   houses that were too close step aside to make room */
 import * as THREE from "three";
 import { paintSky } from "./sky.js";
 
@@ -10,6 +12,36 @@ const MOST_LIGHTS = 4;
 const WALLS = ["#c9764f", "#d9a55a", "#4f8f90", "#b9616a", "#e0cfa8", "#5a7fa6", "#8f9f63"];
 const TILES = ["#8f4634", "#7d3d33", "#96523a"];
 const BULBS = ["#ffd27a", "#ff8f7a", "#7fe0c4", "#8fb0ff", "#fff0c8"];
+/* The ones who watch him from the sidewalk */
+const WATCHERS = [
+  [-3.9, 22],
+  [4.1, 17.5],
+  [-4.2, 13],
+  [3.8, 25.5],
+  [4.3, 9],
+  [-4, 6.5],
+];
+/* The other viejos of the town, in the order they go off: the fire jumps from one to the next, down to the volcano */
+export const OTHERS = [
+  [2.6, -13],
+  [-11.5, -19],
+  [12, -24],
+  [-2.2, -29],
+  [-15.5, -36],
+  [14.5, -38],
+  [2, -44],
+  [-9, -47],
+  [19, -50],
+  [-21, -54],
+  [9.5, -56],
+  [-3, -60],
+  [26, -63],
+  [-13, -64],
+  [17, -65],
+  [-28, -65],
+];
+/* How much room his base takes when the town is small */
+const ROOM = 2.55;
 const dice = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
@@ -17,10 +49,14 @@ const dice = (seed) => () => {
 
 /* What the walls and the ground share: the light of the night, that of the blast, and the haze of the distance */
 const LIT = `
+uniform float size;uniform float room;uniform float awake;
+vec3 town(vec3 v,vec2 home){vec2 h=home*size;float r=length(h);v.y=${LOW}+(v.y-(${LOW}))*size;v.xz=v.xz*size-h+h*sqrt(r*r+room*room)/max(r,.001);return v;}
 uniform vec4 lights[${MOST_LIGHTS}];uniform vec3 hue[${MOST_LIGHTS}];uniform vec3 haze;uniform float far;
 vec3 lit(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<${MOST_LIGHTS};i++){vec3 d=lights[i].xyz-p;float r=length(d);
 s+=hue[i]*lights[i].w*(.28+.72*max(0.,dot(n,d/r)))/(1.+r*r*.018);}return s;}
-vec3 away(vec3 c,vec3 p){float k=smoothstep(20.,far,length(p-cameraPosition));return mix(c,haze,k*.82);}`;
+vec3 away(vec3 c,vec3 p){float k=smoothstep(20.,far,length(p-cameraPosition)/mix(1.,size,.6));return mix(c,haze*awake,k*.82);}`;
+
+const BROKEN = `bool broken(vec3 v){return clear>.5&&abs(v.x)<5.2&&v.z>-2.&&v.z<30.;}`;
 
 export class Street {
   constructor(scene) {
@@ -35,27 +71,46 @@ export class Street {
       far: { value: 78 },
       wave: { value: 0 }, // how far the blast has got: windows light up as it goes by
       glow: { value: 0 }, // how much the sky answers
+      ring: { value: 1 }, // how bright the edge of the wave is on the ground
+      size: { value: 1 }, // of the town, next to him
+      room: { value: 0 },
+      clear: { value: 0 }, // 1 takes away the garlands in front of him, which break when he grows
+      awake: { value: 1 }, // 0, not a single light left
+      fallen: { value: 0 }, // how many of the other viejos have gone off
     };
     this.ground();
     this.houses();
     this.cables();
+    this.neighbors();
     this.sky();
     scene.add(this.group);
+  }
+  /* How big the town is next to him, from 1 down */
+  resize(size) {
+    this.shared.size.value = size;
+    this.shared.room.value = ROOM * Math.min(1, (1 - size) / 0.6);
+  }
+  /* Where a spot of the town ends up */
+  place(x, y, z, into = new THREE.Vector3()) {
+    const { size, room } = this.shared,
+      r = Math.hypot(x, z) * size.value,
+      k = (size.value * Math.hypot(r, room.value)) / Math.max(r, 0.001);
+    return into.set(x * k, LOW + (y - LOW) * size.value, z * k);
   }
   ground() {
     const m = new THREE.ShaderMaterial({
       uniforms: { ...this.shared, burnt: { value: 0 } },
       vertexShader:
         "varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-      fragmentShader: `varying vec3 p;uniform float wave;uniform float burnt;${LIT}
+      fragmentShader: `varying vec3 p;uniform float wave;uniform float burnt;uniform float ring;${LIT}
 float hex(vec2 q){q=abs(q);return max(q.x*.5+q.y*.866,q.x);}
-void main(){vec2 q=p.xz*1.55;vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(q,r)-h,b=mod(q-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;
-vec2 id=q-g;float edge=smoothstep(.5,.44,hex(g));float near=1.-smoothstep(9.,24.,length(p-cameraPosition));
-float tone=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);float road=step(abs(mod(p.x+11.,22.)-11.),4.7);
-vec3 c=mix(vec3(.047,.135,.16),vec3(.062,.165,.19),road);c*=mix(1.,(.72+.28*edge)*(.86+.28*tone),near);
+void main(){vec2 q=p.xz*1.55/size;vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(q,r)-h,b=mod(q-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;
+vec2 id=q-g;float edge=smoothstep(.5,.44,hex(g));float near=1.-smoothstep(9.,24.,length(p-cameraPosition)/size);
+float tone=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);float road=step(abs(mod(p.x/size+11.,22.)-11.),4.7);
+vec3 c=mix(vec3(.047,.135,.16),vec3(.062,.165,.19),road);c*=mix(1.,(.72+.28*edge)*(.86+.28*tone),near)*awake;
 float d=length(p.xz);c*=1.-.75*burnt*smoothstep(5.5,1.6,d);
 c+=(.55*(.7+.3*edge)*(.8+.4*tone*near)*vec3(.62,.5,.42)*(1.-.5*burnt*smoothstep(5.5,1.6,d)))*lit(p,vec3(0.,1.,0.));
-float ring=exp(-pow((d-wave)/(1.2+wave*.05),2.))*step(.01,wave)*exp(-wave*.045);c+=vec3(1.,.62,.3)*ring*.5;
+float edgy=exp(-pow((d-wave)/(1.2+wave*.05),2.))*step(.01,wave)*exp(-wave*.045);c+=vec3(1.,.62,.3)*edgy*.5*ring;
 gl_FragColor=vec4(away(c,p),1.);}`,
     });
     const o = new THREE.Mesh(new THREE.PlaneGeometry(260, 200).rotateX(-Math.PI / 2), m);
@@ -68,6 +123,8 @@ gl_FragColor=vec4(away(c,p),1.);}`,
       N = [],
       C = [],
       W = [],
+      H = [],
+      home = new THREE.Vector2(),
       roll = dice(4127),
       tint = new THREE.Color();
     // `win` says when a window lights up: 0 it is no window, up to 1 it is on from the start, and more, when the blast wakes them
@@ -79,6 +136,7 @@ gl_FragColor=vec4(away(c,p),1.);}`,
         N.push(n.x, n.y, n.z);
         C.push(tint.r, tint.g, tint.b);
         W.push(win);
+        H.push(home.x, home.y);
       }
     };
     /* `x` is where its front is, `side` which way it looks, and `z` where it starts */
@@ -86,6 +144,7 @@ gl_FragColor=vec4(away(c,p),1.);}`,
       const v = (q, y, e) => new THREE.Vector3(x - side * q, LOW + y, side > 0 ? z + wide * (1 - e) : z + wide * e),
         wall = WALLS[Math.floor(roll() * WALLS.length)],
         tile = TILES[Math.floor(roll() * TILES.length)];
+      home.set(x - (side * deep) / 2, z + wide / 2);
       quad(v(0, 0, 0), v(0, 0, 1), v(0, tall, 1), v(0, tall, 0), wall);
       quad(v(deep, 0, 0), v(0, 0, 0), v(0, tall, 0), v(deep, tall, 0), wall);
       quad(v(0, 0, 1), v(deep, 0, 1), v(deep, tall, 1), v(0, tall, 1), wall);
@@ -123,7 +182,7 @@ gl_FragColor=vec4(away(c,p),1.);}`,
     };
     for (const street of [0, -22, 22, -44, 44])
       for (const side of [1, -1])
-        for (let z = street ? 8 : 26; z > -66; ) {
+        for (let z = street ? 26 : 50; z > -114; ) {
           const wide = 4.4 + roll() * 2.2;
           z -= wide + 0.12;
           if (Math.abs(((((z + wide / 2 + 9) % 24) + 24) % 24) - 12) > 9.4) {
@@ -137,12 +196,13 @@ gl_FragColor=vec4(away(c,p),1.);}`,
     g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
     g.setAttribute("tone", new THREE.Float32BufferAttribute(C, 3));
     g.setAttribute("win", new THREE.Float32BufferAttribute(W, 1));
+    g.setAttribute("home", new THREE.Float32BufferAttribute(H, 2));
     const m = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: this.shared,
-      vertexShader: `attribute vec3 tone;attribute float win;uniform float wave;varying vec3 c;varying vec3 p;varying float w;${LIT}
-void main(){p=position;vec3 n=normal;c=tone*(vec3(.16,.27,.31)+vec3(.2,.3,.34)*max(0.,dot(n,normalize(vec3(-.45,.8,.4))))+vec3(1.25,1.15,1.05)*lit(p,n));
-w=win<.01?0.:win<=1.?1.:smoothstep(0.,3.,wave-length(p.xz)-(win-1.)*14.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      vertexShader: `attribute vec3 tone;attribute float win;attribute vec2 home;uniform float wave;varying vec3 c;varying vec3 p;varying float w;${LIT}
+void main(){p=town(position,home);vec3 n=normal;c=tone*((vec3(.16,.27,.31)+vec3(.2,.3,.34)*max(0.,dot(n,normalize(vec3(-.45,.8,.4)))))*awake+vec3(1.25,1.15,1.05)*lit(p,n));
+w=win<.01?0.:win<=1.?1.:smoothstep(0.,3.,wave-length(position.xz)*mix(size,1.,.5)-(win-1.)*14.);w*=smoothstep(0.,.25,awake-.35*fract(win*37.)*(1.-awake));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `varying vec3 c;varying vec3 p;varying float w;${LIT}
 void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
     });
@@ -173,7 +233,7 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
     };
     const v = (x, y, z) => new THREE.Vector3(x, LOW + y, z),
       posts = [];
-    for (let z = 15; z > -62; z -= 12) {
+    for (let z = 39; z > -98; z -= 12) {
       for (const s of [-1, 1]) {
         posts.push([s * 5.25, z]);
         for (const y of [6.9, 6.5]) hang(v(s * 5.25, y, z), v(s * 5.25, y, z - 12), 0.45);
@@ -183,10 +243,24 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
     }
     const wires = new THREE.BufferGeometry();
     wires.setAttribute("position", new THREE.Float32BufferAttribute(line, 3));
-    this.group.add(new THREE.LineSegments(wires, new THREE.LineBasicMaterial({ color: "#07171d", toneMapped: false })));
+    const thread = new THREE.LineSegments(
+      wires,
+      new THREE.ShaderMaterial({
+        uniforms: this.shared,
+        vertexShader: `uniform float clear;${LIT}${BROKEN}
+void main(){gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(town(position,position.xz),1.);}`,
+        fragmentShader: "void main(){gl_FragColor=vec4(.027,.09,.114,1.);}",
+      }),
+    );
+    thread.frustumCulled = false;
+    this.group.add(thread);
     const post = new THREE.InstancedMesh(
         new THREE.CylinderGeometry(0.07, 0.1, 7.4, 7),
-        new THREE.MeshBasicMaterial({ color: "#0b2229", toneMapped: false }),
+        new THREE.ShaderMaterial({
+          uniforms: this.shared,
+          vertexShader: `${LIT}void main(){vec4 v=instanceMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(town(v.xyz,instanceMatrix[3].xz),1.);}`,
+          fragmentShader: "void main(){gl_FragColor=vec4(.043,.133,.16,1.);}",
+        }),
         posts.length,
       ),
       at = new THREE.Matrix4();
@@ -200,15 +274,81 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { e: { value: 1 }, on: { value: 1 } },
-      vertexShader:
-        "attribute vec3 tone;uniform float e;uniform float on;varying vec3 c;void main(){c=tone*on;vec4 m=viewMatrix*vec4(position,1.);gl_PointSize=min(90.,e*.62/-m.z);gl_Position=projectionMatrix*m;}",
+      uniforms: { ...this.shared, e: { value: 1 } },
+      // they go out from the far end towards him
+      vertexShader: `attribute vec3 tone;uniform float e;uniform float clear;varying vec3 c;${LIT}${BROKEN}
+void main(){c=tone*smoothstep(0.,.12,awake*1.12-.9*(1.-awake)*clamp(length(position.xz)/50.,0.,1.));vec4 m=viewMatrix*vec4(town(position,position.xz),1.);
+// right in front of the camera they would cover everything
+c*=smoothstep(1.5,6.,-m.z/size);gl_PointSize=min(90.,e*.62*size/-m.z);gl_Position=broken(position)?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,
       fragmentShader:
         "varying vec3 c;void main(){float x=smoothstep(.5,0.,length(gl_PointCoord-.5));gl_FragColor=vec4(c*(x*x*.7+pow(x,9.)*1.6),x);}",
     });
     const dots = new THREE.Points(g, this.bulbs);
     dots.frustumCulled = false;
     this.group.add(dots);
+  }
+  /* The other viejos: some watch him grow from the sidewalk, and the rest wait for their turn all over the town */
+  neighbors() {
+    const P = [],
+      N = [],
+      C = [],
+      H = [],
+      roll = dice(311),
+      tint = new THREE.Color(),
+      m = new THREE.Matrix4(),
+      q = new THREE.Quaternion(),
+      v = new THREE.Vector3(),
+      ball = new THREE.SphereGeometry(1, 10, 7).toNonIndexed(),
+      brim = new THREE.CylinderGeometry(0.9, 1, 0.12, 14).toNonIndexed(),
+      crown = new THREE.CylinderGeometry(0.42, 0.55, 0.5, 10).toNonIndexed();
+    const one = (x, z, turn, order) => {
+      const wear = WALLS[Math.floor(roll() * WALLS.length)],
+        legs = roll() < 0.5 ? "#3b4d6b" : "#6b4a3a",
+        hat = roll() < 0.6 ? "#d9c08c" : "#8f4634",
+        lean = (roll() - 0.5) * 0.16;
+      const add = (shape, color, at, scale, tilt = 0) => {
+        q.setFromEuler(new THREE.Euler(tilt, 0, lean));
+        m.compose(new THREE.Vector3(...at), q, new THREE.Vector3(...scale));
+        m.premultiply(new THREE.Matrix4().makeRotationY(turn).setPosition(x, LOW, z));
+        const normal = new THREE.Matrix3().getNormalMatrix(m);
+        tint.set(color);
+        for (let i = 0; i < shape.attributes.position.count; i++) {
+          P.push(...v.fromBufferAttribute(shape.attributes.position, i).applyMatrix4(m).toArray());
+          N.push(...v.fromBufferAttribute(shape.attributes.normal, i).applyMatrix3(normal).normalize().toArray());
+          C.push(tint.r, tint.g, tint.b);
+          H.push(x, z, order);
+        }
+      };
+      add(ball, wear, [0, 0.95, 0], [0.72, 0.8, 0.58]);
+      for (const e of [-1, 1]) {
+        add(ball, wear, [e * 0.72, 0.85, 0.12], [0.25, 0.52, 0.27]);
+        add(ball, legs, [e * 0.36, 0.24, 0.68], [0.25, 0.24, 0.62]);
+        add(ball, "#efe4d2", [e * 0.4, 0.27, 1.28], [0.2, 0.27, 0.17]);
+      }
+      add(ball, "#b9805a", [0, 1.98, 0.02], [0.46, 0.46, 0.44]);
+      add(ball, "#efe4d2", [0, 1.78, 0.2], [0.4, 0.3, 0.32]);
+      add(brim, hat, [0, 2.3, -0.02], [0.88, 1, 0.88], -0.16);
+      add(crown, hat, [0, 2.5, -0.06], [0.95, 1, 0.95], -0.16);
+    };
+    for (const [x, z] of WATCHERS) one(x, z, Math.atan2(-x, -z), 99);
+    for (const [i, [x, z]] of OTHERS.entries()) one(x, z, Math.atan2(-x, 20 - z), i);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute("tone", new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute("home", new THREE.Float32BufferAttribute(H, 3));
+    const o = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: this.shared,
+        vertexShader: `attribute vec3 tone;attribute vec3 home;uniform float fallen;varying vec3 c;varying vec3 p;${LIT}
+void main(){p=town(position,home.xy);if(home.z<fallen)p=vec3(0.,-50.,0.);vec3 n=normal;
+c=tone*((vec3(.13,.21,.25)+vec3(.24,.31,.33)*max(0.,dot(n,normalize(vec3(-.45,.8,.4)))))*awake+vec3(1.3,1.15,1.)*lit(p,n));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        fragmentShader: `varying vec3 c;varying vec3 p;${LIT}void main(){gl_FragColor=vec4(away(c,p),1.);}`,
+      }),
+    );
+    o.frustumCulled = false;
+    this.group.add(o);
   }
   sky() {
     const w = 1024,
@@ -232,8 +372,8 @@ void main(){gl_FragColor=vec4(mix(away(c,p),vec3(1.,.72,.36),w),1.);}`,
         uniforms: { ...this.shared, map: { value: map }, low: { value: 1 - low } },
         vertexShader:
           "varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader: `varying vec2 q;uniform sampler2D map;uniform float glow;uniform float low;
-void main(){vec2 u=vec2(.5+(q.x-.5)*1.6,q.y);u.x=abs(mod(u.x+1.,2.)-1.);vec3 c=texture2D(map,u).rgb;float y=max(0.,q.y-low);
+        fragmentShader: `varying vec2 q;uniform sampler2D map;uniform float glow;uniform float low;uniform float awake;
+void main(){vec2 u=vec2(.5+(q.x-.5)*1.6,q.y);u.x=abs(mod(u.x+1.,2.)-1.);vec3 c=texture2D(map,u).rgb*(.1+.9*awake);float y=max(0.,q.y-low);
 c+=vec3(1.,.42,.16)*glow*exp(-y*7.)*.55+vec3(.5,.2,.35)*glow*exp(-y*2.4)*.16;gl_FragColor=vec4(c,1.);}`,
       }),
     );
