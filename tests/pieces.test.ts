@@ -4,7 +4,7 @@ import viejo from "../fixtures/family-viejo.json";
 import { COLORED_PARTS, type Contribution, WEARABLE_PARTS } from "../src/contract";
 import { toDoll } from "../src/viejo";
 
-// Las telas se pintan en un canvas, y Node no tiene. Este acepta todo y no pinta nada.
+// Cloth is painted on a canvas, and Node has none. This one takes everything and paints nothing.
 const gradient = { addColorStop() {} };
 const context = new Proxy({} as Record<PropertyKey, unknown>, {
   get: (saved, key) => saved[key] ?? (() => gradient),
@@ -28,53 +28,53 @@ function measure(objects: THREE.Object3D[]) {
   return { box: new THREE.Box3().setFromObject(group), triangles };
 }
 
-it("las partes del contrato son las de design/doll.js", () => {
+it("the parts in the contract match design/doll.js", () => {
   expect(Object.keys(catalog)).toEqual([...WEARABLE_PARTS]);
 });
 
 for (const [part, { op }] of Object.entries(catalog)) {
   describe(part, () => {
     for (const [piece, [label, build]] of Object.entries(op)) {
-      it(`${piece} cumple el contrato`, () => {
-        expect(piece, "nombre en inglés y pegado, como strawHat").toMatch(/^[a-z][a-zA-Z0-9]*$/);
-        expect(label.length, "nombre para la gente, de hasta 16 letras").toBeGreaterThan(0);
-        expect(label.length, "nombre para la gente, de hasta 16 letras").toBeLessThanOrEqual(16);
+      it(`${piece} meets the contract`, () => {
+        expect(piece, "name in English camelCase, like strawHat").toMatch(/^[a-z][a-zA-Z0-9]*$/);
+        expect(label.length, "display name, up to 16 characters").toBeGreaterThan(0);
+        expect(label.length, "display name, up to 16 characters").toBeLessThanOrEqual(16);
 
         const objects = build("jade");
         if (piece === "none") return;
-        expect(objects.length, "tiene al menos una forma").toBeGreaterThan(0);
+        expect(objects.length, "has at least one shape").toBeGreaterThan(0);
 
         const { box, triangles } = measure(objects);
-        expect(triangles, "menos de 20 000 triángulos").toBeLessThan(20_000);
+        expect(triangles, "under 20 000 triangles").toBeLessThan(20_000);
         const room = new THREE.Box3(new THREE.Vector3(-1.8, -0.6, -1.8), new THREE.Vector3(1.8, 3.6, 2.2));
-        expect(room.containsBox(box), "entra en el espacio del viejo").toBe(true);
+        expect(room.containsBox(box), "fits in the space of the viejo").toBe(true);
       });
     }
   });
 }
 
-describe("pólvora", () => {
+describe("gunpowder", () => {
   for (const [type, powder] of Object.entries(POWDER)) {
-    it(`${type} trae todo lo suyo`, () => {
+    it(`${type} has everything it needs`, () => {
       expect(type).toMatch(/^[a-z][a-zA-Z0-9]*$/);
-      expect(powder.name.length, "nombre para la gente, de hasta 16 letras").toBeLessThanOrEqual(16);
-      expect(powder.long, "dura unos segundos").toBeGreaterThan(0);
-      expect(powder.long, "dura unos segundos").toBeLessThanOrEqual(4);
+      expect(powder.name.length, "display name, up to 16 characters").toBeLessThanOrEqual(16);
+      expect(powder.long, "lasts a few seconds").toBeGreaterThan(0);
+      expect(powder.long, "lasts a few seconds").toBeLessThanOrEqual(4);
       const { box, triangles } = measure(powder.piece(powder.color));
-      expect(triangles, "menos de 8 000 triángulos").toBeLessThan(8_000);
-      expect(box.max.y, "menos de 1 de alto").toBeLessThan(1);
-      expect(box.max.x - box.min.x, "menos de 1 de ancho").toBeLessThan(1);
+      expect(triangles, "under 8 000 triangles").toBeLessThan(8_000);
+      expect(box.max.y, "less than 1 tall").toBeLessThan(1);
+      expect(box.max.x - box.min.x, "less than 1 wide").toBeLessThan(1);
     });
   }
 
-  it("cada una tiene su turno a las doce, y la mata suegra va de última", () => {
+  it("each one has its turn at midnight, and the mata suegra goes last", () => {
     const order = Object.entries(POWDER).sort(([, a], [, b]) => a.weight - b.weight);
     expect(new Set(order.map(([, { weight }]) => weight)).size).toBe(order.length);
     expect(order.at(-1)?.[0]).toBe("bigBang");
   });
 });
 
-it("cada pieza del viejo de ejemplo existe, y el color va solo donde se elige", () => {
+it("every piece of the sample viejo exists, and only parts with a choice have a color", () => {
   for (const { part, piece, color, text } of viejo.contributions as Contribution[]) {
     if (part === "gunpowder") expect(POWDER).toHaveProperty(piece);
     else if (part === "sign") expect(text?.length).toBeLessThanOrEqual(34);
@@ -84,7 +84,7 @@ it("cada pieza del viejo de ejemplo existe, y el color va solo donde se elige", 
   }
 });
 
-it("los aportes se convierten en el muñeco que entiende la escena", () => {
+it("contributions turn into the doll the scene understands", () => {
   expect(toDoll([])).toMatchObject({ face: "calm", hat: "none", props: [], sign: "", gifts: [] });
   expect(toDoll(viejo.contributions as Contribution[])).toMatchObject({
     hat: "strawHat",
