@@ -80,8 +80,9 @@ describe("the page of a moderator", () => {
     expect(document.body.innerHTML).not.toContain(key);
     expect(document.body.textContent).not.toContain("Don Feo");
 
+    expect(text("#moderation > [role=status]"), "nothing has been tried yet").toBe("");
     button("Ya me dieron permiso").click();
-    await vi.waitFor(() => expect(text("#moderation")).toContain("Este teléfono todavía no tiene permiso."));
+    await vi.waitFor(() => expect(text("#moderation > [role=status]")).toContain("Todavía no."));
     const code = copied.mock.lastCall?.[0];
     await (await db()).prepare("INSERT INTO moderators VALUES (?, 'Test phone')").bind(code).run();
     button("Ya me dieron permiso").click();
@@ -95,6 +96,7 @@ describe("the page of a moderator", () => {
     await send("POST", `/api/viejos/${id}/reports`, { reason: "insult" });
     await openModeration();
     expect(text("#moderation h2")).toBe("Por revisar");
+    expect(text("#moderation > [role=status]"), "it is no longer loading").toBe("");
     expect(text(".reported li")).toContain("Insulta o amenaza (2 veces)");
     expect(text(".reported dl")).toBe("FraseUna frase fea");
 

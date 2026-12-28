@@ -42,17 +42,24 @@ async function mountModeration(root: HTMLElement, key: string) {
       button.disabled = false;
     });
 
+  let isAsking = false;
   /** The code is not a secret: it only says which phone to trust, and opens nothing without the key kept in it. */
   const askForPermission = () => {
-    const retry = el("button", { type: "button", class: "primary" }, "Ya me dieron permiso");
-    press(retry, load);
+    const copy = copyButton(
+      "Copiar el código de este teléfono",
+      () => code,
+      "Ya está copiado. Mandáselo a quien publica la página. No es una clave: solo sirve junto con este teléfono.",
+    );
+    copy.firstElementChild?.setAttribute("class", "primary");
+    const retry = el("button", { type: "button", class: "secondary" }, "Ya me dieron permiso");
+    press(retry, async () => {
+      await load();
+      // Still here, so there was no permission
+      if (retry.isConnected) status.textContent = "Todavía no. Fijate que ya hayan anotado el código.";
+    });
     root.replaceChildren(
       el("p", {}, "Aquí se ocultan los viejos que alguien reportó. Este teléfono todavía no tiene permiso."),
-      copyButton(
-        "Copiar el código de este teléfono",
-        () => code,
-        "Ya está copiado. Mandáselo a quien publica la página. No es una clave: solo sirve junto con este teléfono.",
-      ),
+      copy,
       retry,
       status,
     );
@@ -113,6 +120,8 @@ async function mountModeration(root: HTMLElement, key: string) {
       const viejos = await call<ReportedViejo[]>("GET", "/moderation", key);
       const again = el("button", { type: "button", class: "secondary" }, "Buscar reportes nuevos");
       press(again, load);
+      status.textContent = "";
+      isAsking = false;
       const pending = viejos.filter(({ hidden }) => !hidden);
       root.replaceChildren(
         ...(pending.length ? group("Por revisar", pending) : [el("p", {}, "No hay reportes por revisar.")]),
@@ -125,10 +134,9 @@ async function mountModeration(root: HTMLElement, key: string) {
       );
     } catch (error) {
       if (!(error instanceof Refused && error.status === 403)) throw error;
-      // The first time there is nothing to explain yet; after asking again, there is
-      const isRetry = root.contains(status);
-      askForPermission();
-      if (isRetry) explain(error);
+      status.textContent = "";
+      if (!isAsking) askForPermission();
+      isAsking = true;
     }
   }
 
