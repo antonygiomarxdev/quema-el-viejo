@@ -32,6 +32,7 @@ Short path: migrations/0002_viejos.sql
 Short path: migrations/0003_contributions.sql
 Short path: migrations/0004_viejos_on_map.sql
 Short path: src/el.ts
+Short path: src/landing/comeBack.ts
 Short path: src/middleware.ts
 Short path: src/openDoll.ts
 Short path: src/server/catalog.ts
