@@ -11,6 +11,8 @@ export function phase(burnsAt: number, now: number): Phase {
 }
 
 const SAMPLES = 4;
+/** With a trip this short the time is at most a tenth of a second off, and asking again only spends requests. */
+const GOOD_TRIP_MS = 200;
 /** A response slower than this is no good for telling the time. */
 const MAX_TRIP_MS = 3000;
 
@@ -43,6 +45,7 @@ export async function sync(): Promise<boolean> {
     for (let i = 0; i < SAMPLES; i++) {
       const sample = await measure();
       if (!best || sample.trip < best.trip) best = sample;
+      if (best.trip <= GOOD_TRIP_MS) break;
     }
   } catch {
     // Don't insist without a connection: whatever arrived is enough
@@ -56,6 +59,9 @@ export async function sync(): Promise<boolean> {
   if (offset !== undefined) offset = Math.max(offset, Date.now() + phoneError - performance.now());
   return false;
 }
+
+/** Whether the phone slept or someone moved its clock. While both clocks agree, there is nothing to ask. */
+const isOff = () => offset === undefined || Math.abs(Date.now() + phoneError - now()) > GOOD_TRIP_MS;
 
 const RETRY_MS = 3000;
 const MAX_RETRY_MS = 60_000;
@@ -82,13 +88,14 @@ async function attempt(wait: number) {
 export const whenInSync = () => running ?? Promise.resolve();
 
 /**
- * Keeps the clock right while the page is open: on load, on coming back to it and on getting the connection back.
+ * Keeps the clock right while the page is open: on load, on coming back to it after the phone slept
+ * and on getting the connection back.
  * Safe to call many times. Resolves after the first attempt, whether the server answered or not.
  */
 export function keepInSync() {
   if (!first) {
     first = syncUntilDone();
-    document.addEventListener("visibilitychange", () => !document.hidden && syncUntilDone());
+    document.addEventListener("visibilitychange", () => !document.hidden && isOff() && syncUntilDone());
     addEventListener("pageshow", (event) => event.persisted && syncUntilDone());
     addEventListener("online", () => syncUntilDone());
   }

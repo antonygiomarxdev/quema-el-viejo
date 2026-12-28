@@ -99,6 +99,24 @@ describe("deciding", () => {
     expect((await moderation()).decisions).toEqual([]);
   });
 
+  it("a phone that kept him gets nothing of him once he is hidden", async () => {
+    const viejo = await create(UGLY);
+    await add(viejo, { part: "sign", piece: "sign", text: "Un cartel feo" });
+    const look = (tag: string) => server.fetch(`/api/viejos/${viejo.id}`, { headers: { "If-None-Match": tag } });
+    const before = await look("");
+    const tag = before.headers.get("etag") ?? "";
+    expect(before.headers.get("cache-control"), "no browser shows its copy without asking").toBe("no-cache");
+    expect((await look(tag)).status).toBe(304);
+    await decide(viejo.id, true);
+    for (const kept of [tag, "*", ""]) {
+      const after = await look(kept);
+      expect(after.status).toBe(410);
+      expect(after.headers.get("cache-control")).toBe("no-store");
+      expect(after.headers.get("etag")).toBeNull();
+      expect(await after.text()).not.toMatch(/fe[oa]/i);
+    }
+  });
+
   it("nothing in the code gives permission, and only one file hides", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) =>
       /\.(ts|astro)$/.test(file),

@@ -266,7 +266,7 @@ Ya existen todas menos `GET /api/map/:id`, que es lo acordado para quien la cons
 | `GET /v/:id` | Página del viejo | 60 s |
 | `GET /v/:id/card.png` | La imagen de ese viejo, para la vista previa de su link | 1 día |
 | `POST /api/viejos` | Crea un viejo con `{ name, phrase }` y responde un `CreatedViejo`, con sus llaves | No |
-| `GET /api/viejos/:id` | Responde un `Viejo` | 5 s |
+| `GET /api/viejos/:id` | Responde un `Viejo`, o un 304 vacío si quien pregunta ya tiene lo último | No, siempre pregunta |
 | `POST /api/viejos/:id/contributions` | Con la llave de armar, agrega una pieza o pólvora, con su deseo si trae. Responde 409 si esa parte ya está puesta, desde dos minutos antes de la medianoche o si el viejo ya se quemó | No |
 | `DELETE /api/viejos/:id/contributions/:n` | Con el código privado, quita una pieza | No |
 | `POST /api/viejos/:id/build-key` | Con el código privado, cambia el link de armar y responde `{ buildUrl }`. El anterior deja de servir | No |
@@ -368,9 +368,50 @@ sequenceDiagram
     S-->>M: 409, ya lo puso Juan
     M->>S: Meto pólvora
     S-->>M: Sumada
-    J->>S: ¿Hay algo nuevo? (cada 15 segundos)
+    J->>S: ¿Hay algo nuevo? (al volver a la página)
     S-->>J: La pólvora de María
 ```
+
+## Lo que llegó mientras no estabas
+
+El teléfono guarda un solo número: el del último aporte que mostró. Con eso arma al viejo como lo vio la última vez, y lo nuevo le cae encima.
+
+```mermaid
+flowchart LR
+    A["Lo que responde el servidor"] --> B{"¿Su número es mayor que el guardado?"}
+    B -->|"No"| C["Ya lo lleva puesto al abrir"]
+    B -->|"Sí"| D["Cae sobre él, con su aviso"]
+    D --> E["El teléfono guarda ese número"]
+```
+
+- **Hasta tres cosas caen una por una**, cada 3 segundos. Si son más, caen juntas con un solo aviso. Un toque las trae todas, y nada de esto impide poner algo.
+- **La primera visita no trae novedades**, y tampoco si el teléfono no deja guardar: el viejo sale como está.
+- **Con menos movimiento** en los ajustes del teléfono, sale completo y solo llega el aviso. Desde un minuto antes de la medianoche ya no cae nada.
+- **Todo lo nuevo llega por `land()`**, en `src/viejo-page/arrivals.ts`. Para que caiga de otra manera, se cambia ahí.
+
+## Cuánta gente aguanta
+
+El plan gratis de Cloudflare da [100.000 pedidos](https://developers.cloudflare.com/workers/platform/limits/#daily-requests) y [5 millones de filas leídas](https://developers.cloudflare.com/d1/platform/pricing/) al día, entre todas las páginas de la cuenta. Al acabarse, ningún viejo abre hasta las 6 de la tarde de Nicaragua. Por eso la página no pregunta cada cierto tiempo, solo cuando pasa algo:
+
+```mermaid
+flowchart LR
+    A["Abre la página"] --> P["Pregunta una vez"]
+    B["Vuelve a la página, o le vuelve la señal"] --> P
+    C["Pone o quita algo"] --> P
+    P --> Q["Muestra lo nuevo y no pregunta más"]
+```
+
+- **Dos personas con la página abierta** no ven lo que pone la otra hasta salir y volver, o hasta poner algo.
+- **Quien sale y vuelve en menos de 10 segundos** no vuelve a preguntar.
+- **Si el servidor no contesta**, el viejo y la cuenta regresiva siguen en pantalla con lo último que llegó.
+
+| Una persona | Pedidos | Filas, con 20 aportes |
+|---|---|---|
+| Abre un viejo y se queda lo que quiera | 3 | 44 |
+| Cada vez que vuelve | 1 | 22 |
+| Abre la portada | 1 | 0 |
+
+Son la página, la hora y la pregunta. Con mala señal la hora puede pedirse hasta 4 veces. Cada pregunta lee una fila por aporte y dos más, así que en viejos con más de unos 50 aportes se acaban primero las filas.
 
 ## La hora
 
@@ -380,13 +421,13 @@ El reloj de un teléfono puede estar mal, así que nadie usa `Date.now()` para s
 sequenceDiagram
     participant T as Teléfono
     participant S as Servidor
-    loop 4 veces
+    loop hasta 4 veces, o hasta que una tarde menos de 0,2 segundos
         T->>S: GET /api/time
         S-->>T: La hora, en milisegundos
     end
     Note over T: Se queda con la respuesta que menos tardó<br/>y le suma la mitad del viaje
     Note over T: Sigue contando solo, aunque muevan su reloj
-    T->>S: Al volver a la pestaña o a la conexión, pregunta otra vez
+    T->>S: Al recuperar la señal, o al volver si el teléfono durmió, pregunta otra vez
 ```
 
 | Función | Qué hace |
