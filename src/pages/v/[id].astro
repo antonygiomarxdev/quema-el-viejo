@@ -41,13 +41,13 @@ if (!viejo) {
         <Poster name="sidewalk" />
       </div>
       <footer>
-        <Countdown />
+        <Countdown burnsAt={viejo.burnsAt} />
         <p class="hint">Se quema a la medianoche de Nicaragua.</p>
       </footer>
       <section id="build" class="builder" aria-label="Armar el viejo" hidden></section>
     </main>
     <div class="more">
-      <div class="while-building"><Countdown /></div>
+      <div class="while-building"><Countdown burnsAt={viejo.burnsAt} /></div>
       <section id="pieces"></section>
       <section id="care" class="care"></section>
       <section id="report" class="care" data-id={viejo.id}></section>

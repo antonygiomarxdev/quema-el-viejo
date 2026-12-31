@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { createTestServer } from "@cloudflare/test-server";
 import { afterAll, beforeAll } from "vitest";
+import { siteOf } from "../sites";
 import type { CreatedViejo } from "../src/contract";
 
 /** Every file under a folder, always with `/`: Windows lists them with `\\`. */
@@ -10,7 +11,7 @@ export const filesIn = (folder: string) =>
 /** Serves the output of `astro build`, with an empty database for each test file. */
 export function useServer() {
   const server = createTestServer({ workers: [{ projectDir: "./" }] });
-  const worker = () => server.getWorker("quema-el-viejo");
+  const worker = () => server.getWorker(siteOf(import.meta.env.MODE).worker);
 
   beforeAll(async () => {
     await server.listen();
