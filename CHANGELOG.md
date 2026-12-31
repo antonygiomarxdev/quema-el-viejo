@@ -2,6 +2,13 @@
 
 Lo que cambia en cada versión, de la más nueva a la más vieja. Usa el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.7.0] - 2026-12-31
+
+### Minor Changes
+
+- The page of a viejo burns him by itself, and he bursts right at midnight: the countdown takes over the sky for the last minute while everybody's gunpowder goes off with their name, then two seconds of dark and silence, the blast, the wishes one by one and the ashes. Whoever arrives late joins at the second it is, and it can be seen again. From two minutes before, nothing else can be added.
+- The last minute is an event that everyone sees at the same second. The town of the 31st comes out of the dark, the lanterns of the wishes let go to write the count, each gunpowder makes the viejo grow until he is taller than the houses, and lanterns count down in the sky. Two seconds before midnight he swallows all the light and sound, and then he bursts and throws you up into the air, with the other viejos of the town going off below. Each wish goes up as a lantern, the last one closes the new year, and it dawns over the ashes. Mariposas join the gunpowder: they spin on the ground, take off and open two wings of light. The sound no longer breaks up on a phone.
+
 ## [0.6.0] - 2026-12-28
 
 ### Minor Changes
