@@ -102,7 +102,11 @@ describe("midnight on the page of a viejo", () => {
     expect(scene.explode).toHaveBeenCalledOnce();
     const [gifts, options] = scene.explode.mock.lastCall ?? [];
     expect(gifts).toEqual([{ type: "rocket" }]);
-    expect(options).toMatchObject({ seed: "example", year: 2027, program: { turns: [{ gifts: [0] }], wishes: [{ wishes: [0] }] } });
+    expect(options).toMatchObject({
+      seed: "example",
+      year: 2027,
+      program: { turns: [{ gifts: [0] }], wishes: [{ wishes: [0] }] },
+    });
     at(-13);
     expect(text(".powder")).toBe("Cohetede Kevin");
     at(-5);
