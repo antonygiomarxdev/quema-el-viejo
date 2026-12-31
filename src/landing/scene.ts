@@ -10,6 +10,8 @@ export interface ExplodeOptions {
   clock?: () => number;
   /** The same one gives the same explosion on every phone. */
   seed?: string;
+  /** The one that starts, written in the sky. Without it, the scene goes by the phone's date. */
+  year?: number;
   sound?: (name: string, loud?: number) => void;
   /** When day breaks. Only a scene that keeps its own time calls it: with `followsClock`, the program says. */
   dawn?: () => void;

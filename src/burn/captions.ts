@@ -41,8 +41,9 @@ export interface Caption {
   note?: string;
 }
 
-/** The year that starts with this burn. */
-export const yearOf = ({ burnsAt }: Pick<Viejo, "burnsAt">) => new Date(burnsAt).getUTCFullYear();
+const HALF_A_YEAR = 182 * 86_400_000;
+/** The year that starts with this burn. A rehearsal some days before greets that same one. */
+export const yearOf = ({ burnsAt }: Pick<Viejo, "burnsAt">) => new Date(burnsAt + HALF_A_YEAR).getUTCFullYear();
 
 /** The first few, and how many are left out. */
 const few = <Item>(all: Item[], line: (item: Item) => { text: string; by: string; isWish: boolean }) => ({

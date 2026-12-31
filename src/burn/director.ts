@@ -7,7 +7,7 @@ import type { Scene } from "../landing/scene";
 import { toDoll } from "../viejo";
 import { drawAshes } from "./ashes";
 import { keepAwake } from "./awake";
-import { type Caption, captionAt, isShow, type Program, type Stage, stageAt } from "./captions";
+import { type Caption, captionAt, isShow, type Program, type Stage, stageAt, yearOf } from "./captions";
 import { isSealed, loadViejo, openMessages } from "./messages";
 import { mountSoundButton } from "./soundButton";
 
@@ -117,7 +117,13 @@ export function mountBurn({ main, scene, viejo: first, seconds: liveSeconds, liv
     const doll = toDoll(viejo.contributions);
     scene?.setDoll(doll, false);
     if (scene?.followsClock)
-      scene.explode(doll.gifts, { program, clock: () => seconds(), seed: viejo.id, sound: playSound });
+      scene.explode(doll.gifts, {
+        program,
+        clock: () => seconds(),
+        seed: viejo.id,
+        year: yearOf(viejo),
+        sound: playSound,
+      });
   };
   /**
    * The night with a scene that keeps its own time: a taste of each gunpowder on its turn, and then him. Without

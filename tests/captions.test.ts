@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { programOf } from "../design/doll/program.js";
-import { ashesOf, captionAt, stageAt } from "../src/burn/captions";
+import { ashesOf, captionAt, stageAt, yearOf } from "../src/burn/captions";
 import { type Contribution, NICARAGUA_MIDNIGHT } from "../src/contract";
 
 const POWDER = { crackle: { weight: 1, long: 1.3 }, bigBang: { weight: 9, long: 2 } };
@@ -55,6 +55,11 @@ describe("what is read at midnight", () => {
     expect(at(program.wishes[0]?.at ?? 0).lines).toEqual([{ text: "La clase de mate", by: "Kevin", isWish: true }]);
     expect(at(program.year)).toEqual({ title: "Feliz 2027" });
     expect(stageAt(program, program.end)).toBe("ashes");
+  });
+
+  it("a rehearsal on the days before greets the same year", () => {
+    const days = [27, 31].map((day) => Date.UTC(2026, 11, day, 17));
+    expect(days.map((burnsAt) => yearOf({ burnsAt }))).toEqual([2027, 2027]);
   });
 
   it("a wish that hasn't opened yet leaves its place empty", () => {
