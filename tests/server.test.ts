@@ -1,24 +1,22 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import config from "../cloudflare.config.ts?raw";
 import map from "../fixtures/map.json";
 import { scripts } from "../package.json";
+import { SITES } from "../sites";
 
 // Tests the output of `astro build`, just as Cloudflare will serve it
 const server = createTestServer({ workers: [{ projectDir: "./" }] });
 
 beforeAll(async () => {
   await server.listen();
-  await server.getWorker("quema-el-viejo").applyD1Migrations("DB");
+  await server.getWorker(SITES.production.worker).applyD1Migrations("DB");
 });
 
 afterAll(() => server.close());
 
 // With two different ids, `pnpm dev` would open a local database with no tables
 it("`pnpm dev` migrates the same database that the page opens", () => {
-  const id = config.match(/bindings\.d1\(\{[^}]*id: "([^"]+)"/)?.[1];
-  expect(id).toBeTruthy();
-  expect(scripts["db:local"]).toBe(`cf d1 migrations apply ${id} --local`);
+  expect(scripts["db:local"]).toBe(`cf d1 migrations apply ${SITES.production.database.id} --local`);
 });
 
 it("the server responds", async () => {

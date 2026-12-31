@@ -28,6 +28,8 @@ export function startCountdown() {
     units: [...element.children],
     boxes: element.querySelectorAll("b"),
   }));
+  /** The page of a viejo says when he burns, which in a rehearsal is not the 31st. */
+  const burnsAt = Number(countdowns[0]?.element.getAttribute("data-countdown")) || NICARAGUA_MIDNIGHT;
   let settled = false;
   keepInSync().then(() => {
     settled = true;
@@ -37,11 +39,11 @@ export function startCountdown() {
   const paint = () => {
     requestAnimationFrame(paint);
     const time = now();
-    const current = phase(NICARAGUA_MIDNIGHT, time);
+    const current = phase(burnsAt, time);
     // A phone running fast thinks midnight has passed. Only say so after asking the server
     if (current !== "waiting" && !settled) return;
 
-    const values = timeLeft(NICARAGUA_MIDNIGHT, time);
+    const values = timeLeft(burnsAt, time);
     const next = current === "waiting" ? values.join(":") : current;
     if (next === painted) return;
     painted = next;

@@ -19,3 +19,4 @@ Aquí esperan las decisiones que todavía no están en el documento que les toca
 | D-21 | 2026-12-27 | El viejo es una figura de cerámica con la forma de los viejos de acera: sentado, con saco, barba, gorra, guantes y cartel. Va de noche, solo y sobre un fondo liso. | docs/visual-guide.md |
 | D-22 | 2026-12-27 | A las doce el viejo explota: se infla, revienta y su ropa sale volando. Al amanecer quedan el sombrero y el cartel. | docs/visual-guide.md |
 | D-23 | 2026-12-27 | La pólvora lleva los nombres de aquí, y cada una revienta distinto. Se empieza con ocho. | docs/contract.md |
+| D-27 | 2026-12-28 | Hay dos páginas: la principal, que usa la gente, y una de preview, donde se miran los cambios antes. | CONTRIBUTING.md |

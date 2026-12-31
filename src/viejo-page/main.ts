@@ -71,6 +71,11 @@ if (slot && build && list && care) {
   const arrivals = mountArrivals(slot, app);
   const owner = mountCare(care, app);
   views.push(mountList(list, app), owner, mountWishes(app));
+  // Written out here, and not in a constant, so the build of production drops the whole file
+  if (import.meta.env.MODE === "preview") {
+    const { mountRehearsal } = await import("../preview/rehearsalButton");
+    views.push(mountRehearsal(care, app));
+  }
   openBuilder();
   app.paint();
   if (app.keys.build || app.keys.owner) saveKeys(viejo.id, { ...app.keys, name: viejo.name, seen: Date.now() });

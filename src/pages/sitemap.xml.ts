@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 
-/** The pages that search engines may list. */
-const LISTED = ["/", "/new/"];
+/** The pages that search engines may list. None in the preview. */
+const LISTED = import.meta.env.MODE === "preview" ? [] : ["/", "/new/"];
 
 export const GET: APIRoute = ({ site }) =>
   new Response(

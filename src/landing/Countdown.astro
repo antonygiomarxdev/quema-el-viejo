@@ -1,3 +1,10 @@
-<div class="countdown" data-countdown>
+---
+interface Props {
+  /** The midnight it counts to. Without it, the one of Nicaragua. */
+  burnsAt?: number;
+}
+---
+
+<div class="countdown" data-countdown={Astro.props.burnsAt ?? ""}>
   {["días", "horas", "min", "seg"].map((unit) => <div><b><i>-</i><i>-</i></b>{unit}</div>)}
 </div>
