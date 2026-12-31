@@ -237,6 +237,9 @@ export class Motion {
     this.has = {}; // whether he wears a hat and a sign: without them there is nothing to lift or show
     this.settling = 0;
     this.seen = 0; // seconds left following the finger
+    this.stare = 0; // 1 keeps his eyes wide open
+    this.clutch = 0; // 1 holds on to his hat
+    this.start = { t: 9, side: 0, k: 0 }; // the last noise that made him jump
     this.drag = 0;
   }
   /* A gesture that needs every frame. Breathing and swaying look the same with half of them */
@@ -261,6 +264,10 @@ export class Motion {
     this.goal.x = x * 0.75;
     this.goal.y = y * 0.8;
     this.seen = 1.8;
+  }
+  /* A noise makes him start: he jumps in his seat, shrinks away from it and looks. `side` is -1, 0 or 1 */
+  jolt(side, k) {
+    this.start = { t: 0, side, k };
   }
   /* Before he bursts: whatever he was doing ends */
   hush() {
@@ -310,6 +317,26 @@ export class Motion {
       }
     }
     this.settling = max(0, this.settling - dt);
+    if (this.clutch) {
+      want.arm[-1] = ["hat", this.clutch];
+      want.nod += this.clutch * 0.1;
+    }
+    this.start.t += dt;
+    if (this.start.t < 1.4) {
+      const { t: s, side, k } = this.start,
+        up = sin(span(s, 0.02, 0.34) * PI),
+        away = hold(s, 1.3, 0.07, 0.8);
+      want.rise += up * 0.16 * k * m;
+      want.squash += (exp(-s * 8) * sin(s * 26) * 0.05 - up * 0.02) * k * m;
+      want.hat += sin(span(s, 0.06, 0.55) * PI) * 0.7 * k * m;
+      want.lean += side * away * 0.09 * k;
+      want.roll += side * away * 0.12 * k;
+      want.nod += away * 0.06 * k;
+      want.wide = max(want.wide, away * 0.8);
+      for (const f of [-1, 1]) want.toes[f] -= up * 0.35 * k;
+      want.quick = 1;
+    }
+    if (this.stare) want.wide = max(want.wide, this.stare);
 
     // everything follows the gesture with a little weight, so one can cut another short without a jump
     const k = near(dt, want.quick ? 60 : 16);

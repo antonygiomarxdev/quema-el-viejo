@@ -67,18 +67,25 @@ const RETRY_MS = 3000;
 const MAX_RETRY_MS = 60_000;
 
 let first: Promise<unknown> | undefined;
-let running = false;
+let running: Promise<void> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
-async function syncUntilDone(wait = RETRY_MS) {
-  if (running) return;
-  running = true;
-  clearTimeout(retry);
-  const done = await sync();
-  running = false;
-  // Each phone waits a different time, so they don't all hit a struggling server at once
-  if (!done) retry = setTimeout(syncUntilDone, wait * (0.5 + Math.random()), Math.min(wait * 2, MAX_RETRY_MS));
+function syncUntilDone(wait = RETRY_MS): Promise<void> {
+  running ??= attempt(wait).finally(() => {
+    running = undefined;
+  });
+  return running;
 }
+
+async function attempt(wait: number) {
+  clearTimeout(retry);
+  // Each phone waits a different time, so they don't all hit a struggling server at once
+  if (!(await sync()))
+    retry = setTimeout(() => syncUntilDone(Math.min(wait * 2, MAX_RETRY_MS)), wait * (0.5 + Math.random()));
+}
+
+/** Resolves when nobody is asking for the time. After the phone wakes up, `now()` is only good from there on. */
+export const whenInSync = () => running ?? Promise.resolve();
 
 /**
  * Keeps the clock right while the page is open: on load, on coming back to it after the phone slept

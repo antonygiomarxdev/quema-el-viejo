@@ -194,3 +194,8 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* In the burn, the sky is the one of the 3D, and the words bring their own shadow */
+[data-burn] .sky {
+  display: none;
+}

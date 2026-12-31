@@ -103,5 +103,9 @@ export interface MapFigure {
   pieces: Pick<Contribution, "part" | "piece" | "color">[];
 }
 
+/** This long before midnight, in milliseconds, the fuse is lit and nothing else fits. The show starts a minute later, and
+ *  until then every phone gets the whole list, so they all burn the same viejo. */
+export const CLOSES_BEFORE = 120_000;
+
 /** Midnight of December 31, 2026 in Nicaragua. */
 export const NICARAGUA_MIDNIGHT = Date.UTC(2027, 0, 1, 6);

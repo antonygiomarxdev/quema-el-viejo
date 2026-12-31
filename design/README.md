@@ -30,6 +30,14 @@ Después entrá a `http://localhost:4000`. Arriba están las pantallas: portada,
 | `doll/sound.js` | Los sonidos: cuál suena, qué tan fuerte y cuánto cambia |
 | `sounds/` | Las grabaciones, en MP3 |
 | `doll/scene.js` | Lo viste, lo alumbra y lo hace explotar |
+| `doll/program.js` | A qué segundo pasa cada cosa en la quema |
+| `doll/show.js` | Qué se ve en cada una |
+| `doll/night.js` | La cámara, cuánto crece y qué escriben los faroles en cada segundo |
+| `doll/street.js` | El pueblo del 31: casas, vecinos, volcán y los otros viejos |
+| `doll/fire.js` | El fuego del reventón |
+| `doll/lanterns.js` y `doll/count.js` | Los faroles, y dónde va cada uno para escribir un número |
+| `doll/sky.js` | El cielo |
+| `doll/random.js` | El azar que sale igual en todos los teléfonos |
 | `doll/motion.js` | Lo que lo hace parecer vivo: cómo respira, a dónde mira y qué hace cuando lo tocan |
 | `index.html`, `prototype.js` y `prototype.css` | El prototipo |
 
@@ -41,6 +49,7 @@ flowchart LR
     motion["motion.js"] --> scene
     powder --> scene
     effects["effects.js"] --> scene
+    show["show.js, night.js y el pueblo"] --> scene
     scene --> doll["doll.js"]
     sound["sound.js"] --> doll
     doll --> prototype["prototype.js"]
@@ -85,7 +94,30 @@ Con el proyecto corriendo, `/demo/pieces` te deja ponérsela al viejo, y `pnpm t
 
 ## Agregar una pólvora
 
-Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, su forma, cuánto dura, qué hace y cómo suena. La pantalla, la foto y la medianoche la toman solas.
+Copiá una entrada de `POWDER`, en `doll/powder.js`. Trae su nombre, su color, su forma, cuánto dura, qué hace y cómo suena. La pantalla, la foto y la medianoche la toman solas. Para el azar usá `random()` y no `Math.random()`: así todos ven lo mismo.
+
+## La quema
+
+`explode()` recorre las señales que arma `cuesOf()`, en `doll/show.js`: cada una es un segundo y lo que pasa en ese momento. El 0 es la medianoche.
+
+```mermaid
+flowchart LR
+    A["-60: se apaga la luz y aparece el pueblo"] --> B["-56: cada pólvora lo hace crecer"]
+    B --> C["-10: ya es más alto que las casas y los faroles cuentan"]
+    C --> D["-2: se traga la luz y el sonido"]
+    D --> E["0: revienta y la cámara sale volando"]
+    E --> F["8: cada deseo es un farol"]
+    F --> G["El último cierra el año, y amanece sobre las cenizas"]
+```
+
+- **Manda el reloj, no los cuadros.** Si el teléfono se atrasa, la escena da los pasos que faltan sin dibujarlos ni sonar. Quien llega tarde cae en el segundo que va.
+- **Cada señal trae su propia semilla**, así no importa qué pasó antes ni a cuántos cuadros va cada teléfono.
+- **En una tanda se dibujan 4 pólvoras como mucho.** Con 500 cuesta lo mismo que con 60.
+- **Él no crece: se encoge el pueblo.** Así su ropa, su cartel y su pólvora quedan nítidos, y crece igual aunque tenga poca pólvora.
+- **Un solo destello fuerte**, el del reventón. Lo que agregués no puede pasar de tres por segundo.
+- **Con menos movimiento** en el teléfono, la cámara se queda quieta, nada tiembla y no hay destello.
+
+Para verla en cualquier segundo, abrí `/demo/burn` con `pnpm dev`.
 
 ## Cambiar un sonido
 
