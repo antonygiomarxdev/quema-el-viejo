@@ -14,7 +14,7 @@ export const SITES = {
     worker: "quema-el-viejo-preview",
     domain: "quema-el-viejo-preview.antonygiomarx.dev",
     // Without an id until the database exists. `pnpm deploy:preview` stops while it is missing.
-    database: { name: "quema-el-viejo-preview", id: undefined },
+    database: { name: "quema-el-viejo-preview", id: "67a00d8c-8cd7-4e47-a072-f224241cf054" },
     limits: { create: "2612321", build: "2612322", report: "2612323" },
   },
 } as const;
