@@ -213,14 +213,12 @@ Hay dos páginas con el mismo código, y no comparten nada más:
 | | Preview | Producción |
 |---|---|---|
 | **Para qué** | Mirar los cambios antes que la gente | La que usa la gente |
-| **Dirección** | `quema-el-viejo-preview.antonygiomarx.dev` | [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) |
+| **Dirección** | [quema-el-viejo-preview.antonygiomarx.dev](https://quema-el-viejo-preview.antonygiomarx.dev) | [quema-el-viejo.antonygiomarx.dev](https://quema-el-viejo.antonygiomarx.dev) |
 | **Sale de** | `develop`, o una rama que haya que probar | Solo `main` |
 | **Se publica con** | `pnpm deploy:preview` | `pnpm deploy:production` |
 | **Base de datos** | La suya, con viejos de prueba | La de los viejos de la gente |
 | **Buscadores** | No sale | Salen la portada y `/new/` |
 | **Medianoche** | La del 31, o en 3 minutos si tocás **Ensayar la medianoche** | Solo la del 31 |
-
-La preview todavía no está creada en Cloudflare: falta su base.
 
 ```mermaid
 flowchart LR
