@@ -22,8 +22,12 @@ const {
   title,
   description,
   picture = { src: `/share.jpg?v=${VERSION}`, alt: "Un viejo sentado en la acera, con su cartel y rodeado de pólvora" },
-  listed = false,
+  listed: isListed = false,
 } = Astro.props;
+const isPreview = import.meta.env.MODE === "preview";
+const listed = isListed && !isPreview;
+/** In the preview, also the tab and the chats say so. */
+const name = `${isPreview ? "Preview: " : ""}${title ?? "Quemá el Viejo"}`;
 // A fixed page is made before anyone asks for it, so its address comes from `site`, in astro.config.ts
 const origin = Astro.isPrerendered ? Astro.site : Astro.url;
 const image = new URL(picture.src, origin).href;
@@ -38,7 +42,7 @@ const address = new URL(Astro.url.pathname, Astro.site).href;
     {listed ? <link rel="canonical" href={address} /> : <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0f2d35" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <title>{title ? `${title} | Quemá el Viejo` : "Quemá el Viejo"}</title>
+    <title>{title ? `${name} | Quemá el Viejo` : name}</title>
     {/* No og:url in a viejo: some chats would open that address and lose the key of the build link */}
     {description && (
       <Fragment>
@@ -46,7 +50,7 @@ const address = new URL(Astro.url.pathname, Astro.site).href;
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Quemá el Viejo" />
         <meta property="og:locale" content="es_NI" />
-        <meta property="og:title" content={title ?? "Quemá el Viejo"} />
+        <meta property="og:title" content={name} />
         <meta property="og:description" content={description} />
         {listed && <meta property="og:url" content={address} />}
         <meta property="og:image" content={image} />
@@ -59,5 +63,13 @@ const address = new URL(Astro.url.pathname, Astro.site).href;
     )}
     <slot name="head" />
   </head>
-  <body><slot /></body>
+  <body>
+    {/* On the left edge, where the pages leave a margin. With its style here, production carries nothing of it */}
+    {isPreview && (
+      <p style="position:fixed;left:0;top:50%;z-index:9;margin:0;padding:12px 2px;transform:translateY(-50%);border-radius:0 8px 8px 0;background:var(--ember);color:var(--ink);font:700 11px/1.2 var(--font-body);writing-mode:vertical-rl;pointer-events:none">
+        Preview: todo es de prueba
+      </p>
+    )}
+    <slot />
+  </body>
 </html>

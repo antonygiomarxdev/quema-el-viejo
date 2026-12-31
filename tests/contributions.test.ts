@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLOTH_COLORS, PIECES, POWDER } from "../design/doll.js";
-import { type Contribution, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
+import { CLOSES_BEFORE, type Contribution, LIMITS, MAX_CONTRIBUTIONS, type Viejo } from "../src/contract";
 import { createKey } from "../src/server/keys";
 import { useServer } from "./helpers";
 
@@ -11,12 +11,13 @@ const add = (viejo: Built, body: unknown, key = viejo.buildKey) =>
   send("POST", `/api/viejos/${viejo.id}/contributions`, body, key);
 const look = async ({ id }: Built) => (await (await server.fetch(`/api/viejos/${id}`)).json()) as Viejo;
 const reason = async (response: { json(): Promise<unknown> }) => ((await response.json()) as { error: string }).error;
-/** Moves a viejo past midnight, like in a rehearsal. */
-const burnNow = async ({ id }: Built) =>
+/** Moves the midnight of a viejo to this many milliseconds from now, like in a rehearsal. */
+const burnIn = async ({ id }: Built, ms: number) =>
   (await db())
     .prepare("UPDATE viejos SET burns_at = ? WHERE id = ?")
-    .bind(Date.now() - 1000, id)
+    .bind(Date.now() + ms, id)
     .run();
+const burnNow = (viejo: Built) => burnIn(viejo, -1000);
 
 const HAT = { author: "Juan", part: "hat", piece: "strawHat", color: "bone" };
 const POWDER_WITH_MESSAGE = { author: "María", part: "gunpowder", piece: "crackle", message: "Las deudas del súper" };
@@ -156,6 +157,19 @@ describe("wishes", () => {
     const late = await add(viejo, HAT);
     expect(late.status).toBe(409);
     expect(await reason(late)).toBe("Este viejo ya se quemó.");
+  });
+
+  it("once the fuse is burning: nothing else gets in, and the messages stay sealed", async () => {
+    const viejo = await create();
+    await add(viejo, POWDER_WITH_MESSAGE);
+    await burnIn(viejo, CLOSES_BEFORE + 30_000);
+    expect((await add(viejo, HAT)).status).toBe(201);
+    await burnIn(viejo, CLOSES_BEFORE - 5000);
+    const late = await add(viejo, { author: "Juan", part: "gunpowder", piece: "strip" });
+    expect(late.status).toBe(409);
+    expect(await reason(late)).toBe("Ya se encendió la mecha. Nadie le puede poner nada más.");
+    const { contributions } = await look(viejo);
+    expect(contributions.map(({ message }) => message)).toEqual([null, undefined]);
   });
 });
 

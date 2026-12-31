@@ -3,14 +3,28 @@
    weight  when it goes off at midnight: small ones first, the biggest last
    long    how many seconds it lasts
    piece   its shape, standing at 0,0,0. About 0.2 wide and up to 0.9 tall
-   play    `fx` draws, `p` is where it stands, and `sound(name)` plays one from sound.js. Save the strong light for the end */
+   play    `fx` draws, `p` is where it stands, and `sound(name)` plays one from sound.js. Save the strong light for the end.
+           It also gets `mesh`, its shape, in case it moves, and `path`, the way it hangs, in case it is laid on him.
+           For chance use `random()`, never Math.random(): that way every phone sees the same */
 import * as THREE from "three";
-import { ball, gold, limb, part, ring, satin, turned, V, wick } from "./shapes.js";
+import { random } from "./random.js";
+import { ball, gold, limb, mix, part, ring, satin, turned, V, wick } from "./shapes.js";
 
 const GOLD = ["#ffd27a", "#fff0c8", "#ff9a4a"],
   EMBER = ["#ff7a4c", "#ffd27a", "#fff0c8"];
-const jitter = (n) => (Math.random() - 0.5) * n;
+const jitter = (n) => (random() - 0.5) * n;
 const near = (p, x, y = x, z = x) => p.clone().add(V(jitter(x), jitter(y), jitter(z)));
+
+/* The edge of a butterfly's right wing, from 0 to 1: the big one above and the small one below */
+const wings = (t) => {
+  const k = t % 1;
+  if (k < 0.6) {
+    const a = (k / 0.6) * Math.PI * 2;
+    return [0.62 - 0.6 * Math.cos(a), 0.42 + 0.5 * Math.sin(a) + 0.3 * (1 - Math.cos(a)) * 0.5];
+  }
+  const a = ((k - 0.6) / 0.4) * Math.PI * 2;
+  return [0.42 - 0.4 * Math.cos(a), -0.38 - 0.34 * Math.sin(a) - 0.14 * (1 - Math.cos(a)) * 0.5];
+};
 
 /* A string of triquitracas along a path */
 function strip(path, n, color, size = 1) {
@@ -55,7 +69,7 @@ export const POWDER = {
     // many dry little bangs jumping around
     play: (fx, p, sound) => {
       for (let i = 0; i < 18; i++)
-        fx.later(i * 0.05 + Math.random() * 0.09, () => {
+        fx.later(i * 0.05 + random() * 0.09, () => {
           const q = near(p, 1.1, 0.5, 0.9);
           q.y = Math.max(0.1, q.y - 0.15);
           fx.burst(q, 16, 2, GOLD, 2, 9, 0.75 * (i % 3 ? 0.3 : 0.7));
@@ -196,11 +210,11 @@ export const POWDER = {
               q.y,
               q.z,
               (a[0] - b[0]) * 1.4 + jitter(0.7),
-              0.5 + Math.random() * 1.1,
+              0.5 + random() * 1.1,
               (a[1] - b[1]) * 1.4 + jitter(0.7),
               GOLD[j % 3],
               8,
-              0.4 + Math.random() * 0.5,
+              0.4 + random() * 0.5,
               3,
             );
           if (i % 5 === 0) fx.smoke(q.clone(), 0.42, 0.28, 0.6);
@@ -213,10 +227,171 @@ export const POWDER = {
       });
     },
   },
+  butterfly: {
+    name: "Mariposa",
+    color: "#c98084",
+    weight: 4,
+    long: 3.9,
+    piece: (c) => {
+      const wing = (s) => {
+        const g = new THREE.Shape();
+        g.moveTo(0, -0.03);
+        g.bezierCurveTo(0.1, -0.2, 0.34, -0.2, 0.33, -0.02);
+        g.bezierCurveTo(0.33, 0.04, 0.24, 0.06, 0.2, 0.05);
+        g.bezierCurveTo(0.27, 0.12, 0.2, 0.23, 0.1, 0.19);
+        g.bezierCurveTo(0.04, 0.16, 0.01, 0.1, 0, 0.05);
+        const o = part(
+          new THREE.ExtrudeGeometry(g, {
+            depth: 0.012,
+            bevelEnabled: true,
+            bevelSize: 0.012,
+            bevelThickness: 0.012,
+            bevelSegments: 3,
+            curveSegments: 14,
+          }),
+          satin(c),
+        );
+        o.scale.x = s;
+        o.rotation.set(-Math.PI / 2 + 0.2, s * -0.3, 0, "YXZ");
+        o.position.set(s * 0.04, 0.13, 0);
+        return o;
+      };
+      const body = part(
+        new THREE.CapsuleGeometry(0.052, 0.26, 6, 20).rotateX(Math.PI / 2),
+        satin("#f4eee0", 0.5),
+        0,
+        0.12,
+      );
+      return [
+        body,
+        wing(1),
+        wing(-1),
+        part(new THREE.TorusGeometry(0.056, 0.012, 10, 32), gold(), 0, 0.12, 0.09),
+        part(new THREE.TorusGeometry(0.056, 0.012, 10, 32), gold(), 0, 0.12, -0.09),
+        limb(
+          [
+            [0, 0.13, 0.17],
+            [0.02, 0.17, 0.23],
+            [0.05, 0.2, 0.25],
+          ],
+          [0.011, 0.011, 0.01],
+          gold(),
+          { rad: 8, seg: 12 },
+        ),
+      ];
+    },
+    // spins on the ground, faster and faster, takes off fluttering and opens its wings of light up there
+    play: (fx, p, sound, { mesh } = {}) => {
+      const WINGS = ["#ff9aa0", "#ffd27a", "#ffc0d8"],
+        from = V(p.x, 0.12, p.z),
+        side = p.x < 0 ? -1 : 1,
+        spin = 1.25,
+        up = 1.6,
+        turn = (t) => 7 * t + 9 * t * t; // each second it spins faster
+      const where = (k) =>
+        // once around him, higher and wider, until it is over his head
+        V(
+          mix(from.x, 0, k * k) + Math.sin(k * Math.PI * 2) * -side * 1.35,
+          0.12 + k ** 1.2 * 4.65,
+          mix(from.z, 0.2, k) + Math.sin(k * Math.PI) * 1.1,
+        );
+      sound("butterfly");
+      if (mesh) {
+        const y = mesh.rotation.y;
+        mesh.visible = true;
+        for (let i = 0; i <= 110; i++)
+          fx.later((i / 110) * (spin + up), () => {
+            const t = (i / 110) * (spin + up),
+              k = Math.max(0, (t - spin) / up);
+            mesh.rotation.y = y + turn(Math.min(t, spin + 0.4)) + k * 14;
+            mesh.position.copy(mesh.parent.worldToLocal(where(k))).setY(where(k).y - 0.12);
+            mesh.rotation.z = Math.sin(t * 26) * 0.25 * Math.min(1, k * 4);
+            mesh.scale.setScalar(1.12 + Math.min(1, k * 3) * 0.5);
+            if (i === 110) mesh.visible = false;
+          });
+      }
+      // on the ground: a wheel of lights
+      for (let i = 0; i < 54; i++)
+        fx.later((i / 54) * spin, () => {
+          const t = (i / 54) * spin,
+            a = turn(t),
+            f = 1.5 + t * 2;
+          for (let j = 0; j < 14 * fx.amount; j++) {
+            const b = a + (j % 2) * Math.PI + jitter(0.25),
+              c = Math.cos(b),
+              s = Math.sin(b);
+            fx.spark(
+              from.x + c * 0.2,
+              0.12,
+              from.z + s * 0.2,
+              -s * f + c * 0.9,
+              0.35 + random() * (0.7 + t * 1.4),
+              c * f + s * 0.9,
+              WINGS[j % 3],
+              j % 4 ? 9 : 13,
+              0.4 + random() * 0.5,
+              1.6,
+            );
+          }
+          if (i % 9 === 0) fx.smoke(from, 0.4, 0.22, 0.5);
+          fx.warm(from, 0.22 + t * 0.12);
+        });
+      // in the air: two wings that open and close, and a trail of little lights
+      for (let i = 0; i < 70; i++)
+        fx.later(spin + (i / 70) * up, () => {
+          const k = i / 70,
+            q = where(k),
+            flap = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.55)),
+            big = 0.62 + k * 0.45;
+          for (let j = 0; j < 22 * fx.amount; j++) {
+            const w = wings(random()),
+              s = j % 2 ? 1 : -1;
+            fx.spark(
+              q.x + s * w[0] * big * flap,
+              q.y + w[1] * big + (1 - flap) * w[0] * 0.35,
+              q.z,
+              jitter(0.2),
+              -0.1,
+              jitter(0.2),
+              WINGS[j % 3],
+              9,
+              0.13 + random() * 0.1,
+              0.4,
+            );
+          }
+          for (let j = 0; j < 4; j++)
+            fx.spark(
+              q.x,
+              q.y,
+              q.z,
+              jitter(0.7),
+              -0.4 - random(),
+              jitter(0.7),
+              GOLD[j % 3],
+              6,
+              0.6 + random() * 0.8,
+              1.4,
+            );
+          fx.warm(q, 0.32);
+        });
+      fx.later(spin + up, () => {
+        const q = where(1),
+          n = Math.round(190 * Math.max(0.4, fx.amount)),
+          dots = Array.from({ length: n }, (_, i) => {
+            const w = wings((i / n) * 2);
+            return V(q.x + (i < n / 2 ? 1 : -1) * w[0] * 1.25, q.y + w[1] * 1.25, q.z);
+          });
+        fx.draw(dots, q, { hold: 0.6, size: 10, colors: WINGS, fall: 1.4, reach: 0.5 });
+        fx.burst(q, 40, 2.4, ["#fff0c8", "#ffd27a"], 6, 8, 0.8);
+        sound("pop");
+        sound("glitter");
+      });
+    },
+  },
   fountain: {
     name: "Volcán",
     color: "#b98338",
-    weight: 4,
+    weight: 5,
     long: 2,
     piece: (c) => [
       turned(
@@ -246,16 +421,16 @@ export const POWDER = {
               p.y,
               p.z,
               jitter(1.7) * h,
-              (1 + Math.random() * 0.6) * 5.6 * h,
+              (1 + random() * 0.6) * 5.6 * h,
               jitter(1.6) * h,
               GOLD[j % 3],
               8,
-              0.7 + Math.random() * 0.7,
+              0.7 + random() * 0.7,
               5,
             );
           if (i % 7 === 0) fx.smoke(p.clone().add(V(0, 1.6 * h, 0)), 0.9, 0.22);
           if (h > 0.6 && i % 2) {
-            const q = p.clone().add(V(jitter(1.3), 1.4 + Math.random() * 1.3, jitter(0.8)));
+            const q = p.clone().add(V(jitter(1.3), 1.4 + random() * 1.3, jitter(0.8)));
             fx.spark(q.x, q.y, q.z, 0, 0, 0, "#ffffff", 11, 0.09, 0);
           }
           fx.warm(p.clone().add(V(0, 0.7 * h, 0)), 0.42 * h);
@@ -265,7 +440,7 @@ export const POWDER = {
   romanCandle: {
     name: "Candela romana",
     color: "#dccdb0",
-    weight: 5,
+    weight: 6,
     long: 2,
     piece: (c) => [
       turned(
@@ -309,7 +484,7 @@ export const POWDER = {
   rocket: {
     name: "Cohete",
     color: "#a2483b",
-    weight: 6,
+    weight: 7,
     long: 1.4,
     piece: (c) => [
       turned(
@@ -342,11 +517,11 @@ export const POWDER = {
               q.y,
               q.z,
               jitter(0.5),
-              -1.4 - Math.random() * 1.5,
+              -1.4 - random() * 1.5,
               jitter(0.3),
               GOLD[j % 3],
               7,
-              0.45 + Math.random() * 0.4,
+              0.45 + random() * 0.4,
             );
           if (i % 4 === 0) fx.smoke(q, 0.45, 0.3, 0.3);
           fx.warm(q, 0.3);
@@ -360,12 +535,12 @@ export const POWDER = {
   strip: {
     name: "Carga cerrada",
     color: "#a8332a",
-    weight: 7,
+    weight: 8,
     long: 3,
     piece: (c) => strip(COIL, 30, c),
     laid: (c, path) => strip(path, 58, c, 1.05),
     // bangs in a chain, faster and faster, with a big one at the end
-    play: (fx, p, sound, path) => {
+    play: (fx, p, sound, { path } = {}) => {
       const n = 40;
       let t = 0;
       for (let i = 0; i < n; i++) {
@@ -391,7 +566,7 @@ export const POWDER = {
   bigBang: {
     name: "Mata suegra",
     color: "#5b3a63",
-    weight: 8,
+    weight: 9,
     long: 2,
     piece: (c) => [
       turned(
@@ -417,9 +592,9 @@ export const POWDER = {
       // the sparks gather inwards
       for (let i = 0; i < 44; i++)
         fx.later(i * 0.022, () => {
-          const a = Math.random() * 6.283,
+          const a = random() * 6.283,
             r = 1.7 * (1 - i / 60),
-            q = V(p.x + Math.cos(a) * r, p.y + 0.2 + Math.random() * 1.2, p.z + Math.sin(a) * r);
+            q = V(p.x + Math.cos(a) * r, p.y + 0.2 + random() * 1.2, p.z + Math.sin(a) * r);
           fx.spark(q.x, q.y, q.z, (p.x - q.x) * 3.4, (p.y - q.y) * 3.4, (p.z - q.z) * 3.4, GOLD[i % 3], 7, 0.32, 0);
           fx.warm(p, (i / 44) * 0.35);
         });
@@ -427,7 +602,7 @@ export const POWDER = {
         fx.burst(p, 340, 7, EMBER, 50, 14, 1);
         for (let i = 0; i < 26 * fx.amount; i++) {
           const a = i * 2.4,
-            up = 1.5 + Math.random() * 5;
+            up = 1.5 + random() * 5;
           fx.comet(p, V(Math.cos(a) * 4.6, up, Math.sin(a) * 4.6), EMBER[i % 3], {
             life: 0.9,
             g: 5,
@@ -445,5 +620,3 @@ export const POWDER = {
     },
   },
 };
-/* At midnight they go from smallest to biggest */
-export const byWeight = (type) => POWDER[type]?.weight ?? 0;

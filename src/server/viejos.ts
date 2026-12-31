@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../contract";
+import { CLOSES_BEFORE, type Contribution, NICARAGUA_MIDNIGHT, type Viejo } from "../contract";
 import { failure } from "./http";
 import { createKey, hashKey, isKey } from "./keys";
 
@@ -18,6 +18,9 @@ export async function createViejo(name: string, phrase: string | null) {
 
 /** Server time rules: a phone clock can't open the messages early or keep the viejo open late. */
 export const hasBurned = (burnsAt: number) => Date.now() >= burnsAt;
+
+/** The last two minutes the fuse is already burning: nobody adds anything else. */
+export const isFuseLit = (burnsAt: number) => hasBurned(burnsAt - CLOSES_BEFORE);
 
 type ContributionRow = { [Field in keyof Contribution]-?: Contribution[Field] | null } & { hasMessage: number };
 

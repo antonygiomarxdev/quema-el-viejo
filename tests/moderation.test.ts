@@ -128,7 +128,7 @@ describe("the page of a moderator", () => {
     button("Ocultar").click();
     await vi.waitFor(() => expect(text(".reported")).toContain("Oculto: nadie lo ve."));
     expect((await server.fetch(`/v/${id}`)).status).toBe(410);
-    expect(text(".log li")).toMatch(/^Don Feo Oculto por Test phone, 2\d .*202\d/);
+    expect(text(".log li")).toMatch(/^Don Feo Oculto por Test phone, \d{1,2} .*202\d/);
     button("Volver a mostrarlo").click();
     await vi.waitFor(() => expect(text(".reported")).toContain("Se queda a la vista."));
     expect((await server.fetch(`/v/${id}`)).status).toBe(200);

@@ -39,7 +39,7 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
  * drawing covers the whole first screen, and he stays in his spot. The words are not here: the server keeps them until
  * midnight.
  */
-export function mountWishes(app: App): View {
+export function mountWishes(app: Pick<App, "scene" | "worn" | "write">): View {
   const { scene } = app;
   const slot = document.querySelector<HTMLElement>("#doll");
   const page = slot?.closest<HTMLElement>(".viejo");
@@ -83,6 +83,13 @@ export function mountWishes(app: App): View {
     scene.setRoom({ width: whole.width, height: tall, x: at("x"), y: at("y"), w: at("w"), h: at("h") });
   };
   const measure = () => {
+    // In the burn the drawing is the whole screen, and the street is the one of the 3D
+    if (document.body.dataset.burn) {
+      canvas.removeAttribute("style");
+      scene.setRoom(null);
+      scene.resize(slot.clientWidth, slot.clientHeight);
+      return scene.draw();
+    }
     const [all, spot] = [page.getBoundingClientRect(), slot.getBoundingClientRect()];
     if (!spot.width || !spot.height) return;
     const before = { ...home };
@@ -163,6 +170,8 @@ export function mountWishes(app: App): View {
     const transform = `translate(${(x - cover.left * unit).toFixed(1)}px, ${(y - cover.up * unit).toFixed(1)}px) scale(${k.toFixed(4)})`;
     if (transform !== placed) town.style.transform = transform;
     placed = transform;
+    const light = (1 - (scene.lifted ?? 0)).toFixed(3);
+    if (back.style.opacity !== light) back.style.opacity = light;
     const opacity = lanterns.warmth.toFixed(3);
     if (warm.style.opacity !== opacity) warm.style.opacity = opacity;
   };

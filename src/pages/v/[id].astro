@@ -6,7 +6,7 @@ import Countdown from "../../landing/Countdown.astro";
 import Poster from "../../landing/Poster.astro";
 import Base from "../../layouts/Base.astro";
 import { describe, pictureOf } from "../../server/preview";
-import { findViejo, hasBurned, isHidden } from "../../server/viejos";
+import { findViejo, hasBurned, isFuseLit, isHidden } from "../../server/viejos";
 
 export const prerender = false;
 
@@ -32,17 +32,22 @@ if (!viejo) {
         <h1>{viejo.name}</h1>
         {viejo.phrase && <blockquote>{viejo.phrase}</blockquote>}
       </header>
-      <div id="doll" data-viejo={JSON.stringify(viejo)} data-burned={String(burned)}>
+      <div
+        id="doll"
+        data-viejo={JSON.stringify(viejo)}
+        data-burned={String(burned)}
+        data-closed={String(isFuseLit(viejo.burnsAt))}
+      >
         <Poster name="sidewalk" />
       </div>
       <footer>
-        <Countdown />
+        <Countdown burnsAt={viejo.burnsAt} />
         <p class="hint">Se quema a la medianoche de Nicaragua.</p>
       </footer>
       <section id="build" class="builder" aria-label="Armar el viejo" hidden></section>
     </main>
     <div class="more">
-      <div class="while-building"><Countdown /></div>
+      <div class="while-building"><Countdown burnsAt={viejo.burnsAt} /></div>
       <section id="pieces"></section>
       <section id="care" class="care"></section>
       <section id="report" class="care" data-id={viejo.id}></section>
